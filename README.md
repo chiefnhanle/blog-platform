@@ -51,4 +51,6 @@ It needs one GitHub repository secret (the account ID is in `wrangler.jsonc`):
 
 - `CLOUDFLARE_API_TOKEN`: create at dash.cloudflare.com → My Profile → API Tokens, using the **Edit Cloudflare Workers** template plus **Account → D1 → Edit**
 
+Extra instances deploy too: every committed `wrangler.<name>.jsonc` gets its own job (in parallel with the main deploy, and a failure in one doesn't stop the others). Each needs a token from **its own** account, stored as `CLOUDFLARE_API_TOKEN_<NAME>` (uppercase, dashes become underscores, e.g. `CLOUDFLARE_API_TOKEN_MY_FRIEND` for `wrangler.my-friend.jsonc`), with the same permissions as above. An instance without its secret is skipped with a warning.
+
 Worker secrets (`ADMIN_PASSWORD`, `SESSION_SECRET`, `TURNSTILE_SECRET_KEY`) live in Cloudflare, not GitHub, and survive deploys.

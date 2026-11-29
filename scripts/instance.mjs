@@ -220,6 +220,11 @@ try {
 if (generatedPassword) {
   console.log(`\nDone. Sign in at /login with this password (shown once, not stored anywhere):\n\n  ${generatedPassword}\n`);
   console.log(`Change it any time with: npx wrangler secret put ADMIN_PASSWORD --config ${CONFIG} --profile ${PROFILE}`);
+  const secretName = `CLOUDFLARE_API_TOKEN_${name.toUpperCase().replaceAll("-", "_")}`;
+  console.log(`\nTo auto-deploy this instance on every push to main:`);
+  console.log(`  1. commit ${CONFIG}`);
+  console.log(`  2. in the NEW account, create an API token (Edit Cloudflare Workers template + Account → D1 → Edit)`);
+  console.log(`  3. add it as the GitHub repository secret ${secretName}`);
 } else {
   console.log(`\nDeployed "${name}".`);
 }

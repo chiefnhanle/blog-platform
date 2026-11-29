@@ -59,3 +59,68 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           command: deploy
+
+  # Finds the extra instances created with `npm run instance -- <name>`
+  # (one committed wrangler.<name>.jsonc each) so they deploy alongside the main site.
+  instances:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.find.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: find
+        run: |
+          list=$(for f in wrangler.*.jsonc; do
+            [ -e "$f" ] || continue
+            name=${f#wrangler.}; name=${name%.jsonc}
+            secret="CLOUDFLARE_API_TOKEN_$(echo "$name" | tr 'a-z-' 'A-Z_')"
+            printf '{"name":"%s","secret":"%s"}\n' "$name" "$secret"
+          done | jq -sc .)
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Instances: $list"
+
+  deploy-instance:
+    needs: instances
+    if: needs.instances.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      fail-fast: false # one broken instance shouldn't stop the others
+      matrix:
+        instance: ${{ fromJSON(needs.instances.outputs.list) }}
+    name: deploy (${{ matrix.instance.name }})
+    # Each instance lives in its own Cloudflare account, so it has its own token secret,
+    # e.g. CLOUDFLARE_API_TOKEN_ALICE for wrangler.alice.jsonc
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets[matrix.instance.secret] }}
+      CONFIG: wrangler.${{ matrix.instance.name }}.jsonc
+    steps:
+      - name: Check for the API token
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Skipping ${{ matrix.instance.name }}: add a ${{ matrix.instance.secret }} repository secret to deploy it"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.ok == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.token.outputs.ok == 'true'
+        run: npm ci
+      - name: Apply database migrations
+        if: steps.token.outputs.ok == 'true'
+        run: npx wrangler d1 migrations apply DB --remote --config "$CONFIG"
+      - name: Build against the instance config
+        if: steps.token.outputs.ok == 'true'
+        run: WRANGLER_CONFIG="$CONFIG" npm run build
+      - name: Deploy Worker
+        if: steps.token.outputs.ok == 'true'
+        run: npx wrangler deploy # follows the redirect the build wrote to dist/<worker>/wrangler.json
