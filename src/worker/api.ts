@@ -105,6 +105,9 @@ api.post("/posts/:id/comments", async (c) => {
 // ---------------------------------------------------------------- session
 
 api.post("/login", async (c) => {
+  if (!c.env.ADMIN_PASSWORD || !c.env.SESSION_SECRET) {
+    return c.json({ error: "Server isn't configured: set the ADMIN_PASSWORD and SESSION_SECRET secrets" }, 503);
+  }
   const ipHash = await sha256Hex(`${clientIp(c.req.raw)}:${c.env.SESSION_SECRET}`);
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
   const fails = await c.env.DB
