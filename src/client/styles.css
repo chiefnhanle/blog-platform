@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@iconify/tailwind4";
 
 /* Same typefaces as Hollo, self-hosted via Fontsource (no Google Fonts call). */
 @import "@fontsource/inter/400.css";

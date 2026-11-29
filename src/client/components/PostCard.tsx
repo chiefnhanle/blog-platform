@@ -188,7 +188,7 @@ function LikeButton({ postId, initialCount }: { postId: string; initialCount: nu
       aria-label={liked ? "Unlike" : "Like"}
       className={`-my-1 flex items-center gap-1.5 rounded-full px-1 py-1 whitespace-nowrap transition-colors ${liked ? "text-rose-500" : "hover:text-rose-500"}`}
     >
-      <Icon name="heart" size={17} className={`transition-transform ${liked ? "scale-110 fill-current" : ""}`} />
+      <Icon name={liked ? "heartFilled" : "heart"} size={17} className={`transition-transform ${liked ? "scale-110" : ""}`} />
       {count > 0 ? count : "Like"}
     </button>
   );

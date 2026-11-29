@@ -81,7 +81,8 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
           onChange={(e) => setText(e.target.value)}
           onPaste={(e) => addFiles(e.clipboardData.files)}
           placeholder="Share a photo…"
-          rows={1}
+          rows={3}
+          autoFocus
           className="w-full resize-none bg-transparent py-1 text-lg outline-none sm:py-2 sm:text-xl placeholder:text-muted"
         />
         {drafts.length > 0 && (

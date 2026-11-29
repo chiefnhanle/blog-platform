@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
 const PASSWORD = process.env.ADMIN_PASSWORD ?? readDevVar("ADMIN_PASSWORD") ?? "change-me";
 const CACHE = ".wrangler/seed-cache";
+const RUN = Date.now().toString(36); // keeps ids unique when the seed is run more than once
 
 function readDevVar(name) {
   if (!existsSync(".dev.vars")) return null;
@@ -124,13 +125,13 @@ async function main() {
       n++;
       const at = new Date(created.getTime() + (c + 1) * 3_600_000 * (1 + (n % 5)));
       statements.push(
-        `INSERT INTO comments (id, post_id, author_name, body, created_at) VALUES (${sql(`seed${String(n).padStart(4, "0")}`)}, ${sql(post.id)}, ${sql(pick(NAMES, n))}, ${sql(pick(COMMENTS, n * 3))}, ${sql(at.toISOString())});`,
+        `INSERT INTO comments (id, post_id, author_name, body, created_at) VALUES (${sql(`seed-${RUN}-${n}`)}, ${sql(post.id)}, ${sql(pick(NAMES, n))}, ${sql(pick(COMMENTS, n * 3))}, ${sql(at.toISOString())});`,
       );
     }
     const likes = ((i * 13) % 17) + 1; // 1–17 likes, varied
     for (let l = 0; l < likes; l++) {
       statements.push(
-        `INSERT INTO likes (post_id, visitor_hash, created_at) VALUES (${sql(post.id)}, ${sql(`seed-${i}-${l}`)}, ${sql(created.toISOString())});`,
+        `INSERT INTO likes (post_id, visitor_hash, created_at) VALUES (${sql(post.id)}, ${sql(`seed-${RUN}-${i}-${l}`)}, ${sql(created.toISOString())});`,
       );
     }
     console.log(`post ${i + 1}/${POSTS.length} (${ids.length} photo${ids.length > 1 ? "s" : ""}, ${count} comments)`);
