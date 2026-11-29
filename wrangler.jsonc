@@ -12,8 +12,9 @@
   "vars": {
     // Shown as @<HANDLE> on your profile
     "HANDLE": "me",
-    // Cloudflare's always-pass test key. Replace with your real Turnstile site key.
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+    // Public Turnstile site key (the matching secret is the TURNSTILE_SECRET_KEY secret).
+    // Local dev overrides this with Cloudflare's always-pass test key via .dev.vars.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGX5AQ9FJBd8toOh"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "blog-platform", "database_id": "5ca84f21-ca3e-48f4-a003-757fab5872e0", "migrations_dir": "migrations" }

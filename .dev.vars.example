@@ -2,3 +2,5 @@ ADMIN_PASSWORD=change-me
 SESSION_SECRET=generate-a-long-random-string
 # Cloudflare's always-pass test secret; use your real one in production
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Always-pass test site key so the comment form works on localhost
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
