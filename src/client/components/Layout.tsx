@@ -45,7 +45,6 @@ export function Layout() {
       {profile?.isAdmin ? (
         <nav className="-mr-2 flex items-center justify-end gap-1 py-2">
           <OwnerButton icon="home" label="Home" to="/" />
-          <OwnerButton icon="settings" label="Settings" to="/settings" />
           <OwnerButton icon="logout" label="Sign out" onClick={logout} />
         </nav>
       ) : (

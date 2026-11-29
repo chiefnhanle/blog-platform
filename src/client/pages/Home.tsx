@@ -170,14 +170,26 @@ function ProfileCard({ profile }: { profile: Profile }) {
         {profile.headerUrl && <img src={profile.headerUrl} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="px-5 pb-5 sm:px-8 sm:pb-6">
-        <div className="-mt-12 mb-4 w-fit rounded-full border-4 border-card sm:-mt-16">
-          <div className="h-20 w-20 overflow-hidden rounded-full sm:h-28 sm:w-28">
-            {profile.avatarUrl ? (
-              <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <Avatar src={null} name={profile.displayName} size={112} />
-            )}
+        <div className="mb-4 flex items-start justify-between">
+          <div className="-mt-12 w-fit rounded-full border-4 border-card sm:-mt-16">
+            <div className="h-20 w-20 overflow-hidden rounded-full sm:h-28 sm:w-28">
+              {profile.avatarUrl ? (
+                <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Avatar src={null} name={profile.displayName} size={112} />
+              )}
+            </div>
           </div>
+          {profile.isAdmin && (
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Edit profile & settings"
+              className="-mr-2 mt-3 rounded-full p-2.5 text-muted transition-colors hover:bg-bg hover:text-fg"
+            >
+              <Icon name="settings" size={20} />
+            </Link>
+          )}
         </div>
         <h1 className="text-2xl font-bold">{profile.displayName}</h1>
         <p className="text-muted">@{profile.handle}</p>
