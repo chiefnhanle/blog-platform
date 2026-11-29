@@ -36,7 +36,7 @@ export function Home() {
   return (
     <>
       {/* Profile card */}
-      <section className="overflow-hidden rounded-2xl border border-line bg-card">
+      <section className="overflow-hidden rounded-xl border border-line bg-card">
         <div className="aspect-[3/1] bg-gradient-to-br from-slate-800 to-slate-600">
           {profile.headerUrl && <img src={profile.headerUrl} alt="" className="h-full w-full object-cover" />}
         </div>
