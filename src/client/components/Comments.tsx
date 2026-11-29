@@ -17,18 +17,36 @@ function useTurnstile(siteKey: string) {
   const ref = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let tries = 0;
     const mount = () => {
       if (cancelled || !ref.current) return;
-      if (!window.turnstile) return void setTimeout(mount, 200); // script still loading
+      if (!window.turnstile) {
+        // Script still loading, or blocked (ad blockers sometimes block challenges.cloudflare.com).
+        if (++tries > 50) return setFailure("The bot check couldn't load. Disable content blockers for this site and reload.");
+        return void setTimeout(mount, 200);
+      }
       widget.current = window.turnstile.render(ref.current, {
         sitekey: siteKey,
-        appearance: "interaction-only",
-        callback: (t: string) => setToken(t),
+        // Always visible, so visitors can see the check and click it if Cloudflare asks.
+        appearance: "always",
+        theme: "auto",
+        size: "flexible",
+        callback: (t: string) => {
+          setToken(t);
+          setFailure(null);
+        },
         "expired-callback": () => setToken(null),
-        "error-callback": () => setToken(null),
+        "timeout-callback": () => setToken(null),
+        "unsupported-callback": () => setFailure("This browser isn't supported by the bot check."),
+        "error-callback": (code: string) => {
+          setToken(null);
+          setFailure(`The bot check failed (error ${code}). Reload the page to try again.`);
+          return true; // handled; don't throw in the console
+        },
       });
     };
     mount();
@@ -42,7 +60,7 @@ function useTurnstile(siteKey: string) {
     setToken(null);
     if (widget.current) window.turnstile?.reset(widget.current);
   };
-  return { ref, token, reset };
+  return { ref, token, failure, reset };
 }
 
 export function CommentForm({ postId, profile, onAdded }: { postId: string; profile: Profile; onAdded: (c: Comment) => void }) {
@@ -54,7 +72,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!turnstile.token) return setError("Hang on, checking you're human…");
+    if (!turnstile.token) return setError(turnstile.failure ?? "Complete the check above first.");
     setBusy(true);
     setError(null);
     try {
@@ -93,7 +111,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
             className="w-full resize-none bg-transparent text-[17px] outline-none placeholder:text-muted"
           />
           <div ref={turnstile.ref} />
-          {error && <p className="text-[14px] text-red-500">{error}</p>}
+          {(error ?? turnstile.failure) && <p className="text-[14px] text-red-500">{error ?? turnstile.failure}</p>}
           <div className="flex items-center justify-end gap-3">
             <span className="text-[13px] text-muted">{body.length > LIMITS.commentBody - 100 && LIMITS.commentBody - body.length}</span>
             <Button type="submit" disabled={busy || !body.trim()}>
