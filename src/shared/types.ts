@@ -1,0 +1,58 @@
+// Shapes returned by /api/*, shared by the Worker and the React app.
+
+export interface Profile {
+  handle: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string | null;
+  headerUrl: string | null;
+  postCount: number;
+  joinedAt: string | null;
+  turnstileSiteKey: string;
+  isAdmin: boolean;
+}
+
+export interface MediaItem {
+  id: string;
+  url: string;
+  contentType: string;
+  width: number | null;
+  height: number | null;
+  alt: string | null;
+}
+
+export interface Post {
+  id: string;
+  content: string;
+  createdAt: string;
+  media: MediaItem[];
+  commentCount: number;
+}
+
+export interface Comment {
+  id: string;
+  authorName: string | null;
+  body: string;
+  hidden: boolean;
+  createdAt: string;
+}
+
+export interface PostPage {
+  posts: Post[];
+  nextCursor: string | null;
+}
+
+export interface PostDetail {
+  post: Post;
+  comments: Comment[];
+}
+
+export const LIMITS = {
+  commentBody: 1000,
+  commentName: 40,
+  postContent: 2000,
+  mediaPerPost: 4,
+  mediaBytes: 15 * 1024 * 1024,
+  bio: 300,
+  displayName: 50,
+} as const;

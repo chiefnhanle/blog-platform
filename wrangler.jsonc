@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blog-platform",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+  "vars": {
+    // Shown as @<HANDLE> on your profile
+    "HANDLE": "me",
+    // Cloudflare's always-pass test key. Replace with your real Turnstile site key.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "blog-platform", "database_id": "local", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }]
+  // Secrets (set with `wrangler secret put`, or .dev.vars locally):
+  //   ADMIN_PASSWORD, SESSION_SECRET, TURNSTILE_SECRET_KEY
+}

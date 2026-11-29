@@ -1,0 +1,32 @@
+# blog-platform
+
+A self-hosted, single-owner photo microblog on Cloudflare Workers. You post photos; visitors can leave anonymous comments. No accounts, no federation, no third-party services beyond Cloudflare.
+
+- **Worker:** Hono, D1 for data, R2 for photos
+- **Frontend:** React 19 + React Router + Tailwind v4, served as Workers static assets. Single-column layout inspired by Hollo's profile page
+- **Comments:** anonymous (optional nickname), protected by Cloudflare Turnstile and rate-limited per hashed IP; you can hide or delete any comment
+
+## Run locally
+
+```sh
+npm install
+cp .dev.vars.example .dev.vars   # default password: change-me
+npm run db:migrate:local
+npm run dev                      # http://localhost:5173
+```
+
+Sign in at `/login`, then post from the composer on the home page. Photos are resized to 2048px and re-encoded to WebP in the browser, which also strips EXIF/GPS data.
+
+## Deploy
+
+```sh
+npx wrangler d1 create blog-platform        # put the id into wrangler.jsonc
+npx wrangler r2 bucket create blog-platform-media
+npm run db:migrate:remote
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put SESSION_SECRET       # long random string
+npx wrangler secret put TURNSTILE_SECRET_KEY # from the Turnstile dashboard
+npm run deploy
+```
+
+Also set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` to your real site key, and `HANDLE` to the username you want.

@@ -1,0 +1,105 @@
+import type { Comment, MediaItem, Post } from "../shared/types";
+import { mediaUrl } from "./util";
+
+interface PostRow {
+  id: string;
+  content: string;
+  created_at: string;
+  comment_count: number;
+}
+interface MediaRow {
+  id: string;
+  post_id: string;
+  r2_key: string;
+  content_type: string;
+  width: number | null;
+  height: number | null;
+  alt: string | null;
+}
+interface CommentRow {
+  id: string;
+  author_name: string | null;
+  body: string;
+  hidden: number;
+  created_at: string;
+}
+
+const POST_SELECT = `
+  SELECT p.id, p.content, p.created_at,
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count
+  FROM posts p`;
+
+async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Promise<Post[]> {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const { results } = await db
+    .prepare(`SELECT * FROM media WHERE post_id IN (${ids.map(() => "?").join(",")}) ORDER BY position`)
+    .bind(...ids)
+    .all<MediaRow>();
+  const byPost = new Map<string, MediaItem[]>();
+  for (const m of results) {
+    const list = byPost.get(m.post_id) ?? [];
+    list.push({
+      id: m.id,
+      url: mediaUrl(origin, m.r2_key),
+      contentType: m.content_type,
+      width: m.width,
+      height: m.height,
+      alt: m.alt,
+    });
+    byPost.set(m.post_id, list);
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    content: r.content,
+    createdAt: r.created_at,
+    media: byPost.get(r.id) ?? [],
+    commentCount: r.comment_count,
+  }));
+}
+
+export async function listPosts(db: D1Database, origin: string, before: string | null, limit = 20) {
+  const stmt = before
+    ? db.prepare(`${POST_SELECT} WHERE p.created_at < ? ORDER BY p.created_at DESC LIMIT ?`).bind(before, limit + 1)
+    : db.prepare(`${POST_SELECT} ORDER BY p.created_at DESC LIMIT ?`).bind(limit + 1);
+  const { results } = await stmt.all<PostRow>();
+  const page = results.slice(0, limit);
+  return {
+    posts: await attachMedia(db, origin, page),
+    nextCursor: results.length > limit ? page[page.length - 1].created_at : null,
+  };
+}
+
+export async function getPost(db: D1Database, origin: string, id: string): Promise<Post | null> {
+  const row = await db.prepare(`${POST_SELECT} WHERE p.id = ?`).bind(id).first<PostRow>();
+  if (!row) return null;
+  return (await attachMedia(db, origin, [row]))[0];
+}
+
+export async function listComments(db: D1Database, postId: string, includeHidden: boolean): Promise<Comment[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM comments WHERE post_id = ? ${includeHidden ? "" : "AND hidden = 0"} ORDER BY created_at ASC`,
+    )
+    .bind(postId)
+    .all<CommentRow>();
+  return results.map((r) => ({
+    id: r.id,
+    authorName: r.author_name,
+    body: r.body,
+    hidden: r.hidden === 1,
+    createdAt: r.created_at,
+  }));
+}
+
+export async function getSettings(db: D1Database): Promise<Record<string, string>> {
+  const { results } = await db.prepare("SELECT key, value FROM settings").all<{ key: string; value: string }>();
+  return Object.fromEntries(results.map((r) => [r.key, r.value]));
+}
+
+export async function setSetting(db: D1Database, key: string, value: string) {
+  await db
+    .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+    .bind(key, value)
+    .run();
+}

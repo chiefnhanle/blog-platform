@@ -1,0 +1,28 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router";
+import { Layout } from "./components/Layout";
+import { ProfileProvider } from "./profile";
+import { Home } from "./pages/Home";
+import { Login } from "./pages/Login";
+import { PostPage } from "./pages/PostPage";
+import { Settings } from "./pages/Settings";
+import "./styles.css";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <ProfileProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="users/:handle" element={<Home />} />
+            <Route path="posts/:id" element={<PostPage />} />
+            <Route path="login" element={<Login />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </ProfileProvider>
+    </BrowserRouter>
+  </StrictMode>,
+);
