@@ -19,25 +19,20 @@ export function Layout() {
       <main>
         <Outlet />
       </main>
-      <footer className="mt-12 flex justify-center gap-4 border-t border-line pt-6 text-sm">
-        <Link to="/" className={link}>
-          Home
-        </Link>
-        {profile?.isAdmin ? (
-          <>
-            <Link to="/settings" className={link}>
-              Settings
-            </Link>
-            <button onClick={logout} className={link}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          <Link to="/login" className={link}>
-            Sign in
+      {/* Owner-only links. Visitors see no footer; sign in by going to /login directly. */}
+      {profile?.isAdmin && (
+        <footer className="mt-12 flex justify-center gap-4 border-t border-line pt-6 text-sm">
+          <Link to="/" className={link}>
+            Home
           </Link>
-        )}
-      </footer>
+          <Link to="/settings" className={link}>
+            Settings
+          </Link>
+          <button onClick={logout} className={link}>
+            Sign out
+          </button>
+        </footer>
+      )}
     </div>
   );
 }

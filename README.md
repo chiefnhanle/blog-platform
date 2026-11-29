@@ -16,7 +16,7 @@ npm run dev                      # http://localhost:5173
 npm run seed:local               # optional: sample posts, photos and comments (dev server must be running)
 ```
 
-Sign in at `/login`, then post from the composer on the home page. Photos are resized to 2048px and re-encoded to WebP in the browser, which also strips EXIF/GPS data.
+Sign in at `/login` (deliberately not linked anywhere on the site), then post from the composer on the home page. Photos are resized to 2048px and re-encoded to WebP in the browser, which also strips EXIF/GPS data.
 
 ## Deploy
 
