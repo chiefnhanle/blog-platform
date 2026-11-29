@@ -33,6 +33,16 @@ npm run deploy
 
 Also set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` to your real site key, and `HANDLE` to the username you want.
 
+## Deploy another instance (separate Cloudflare account)
+
+```sh
+npm run instance -- <name>
+```
+
+The first run signs in to the other account as a named wrangler auth profile (`<name>`), so your normal `wrangler login` stays as it is. It then creates that account's D1 database and R2 bucket, asks for a Turnstile site key and secret (it prints the hostname to put on the widget), writes `wrangler.<name>.jsonc`, applies migrations, builds and deploys. The admin password is generated and printed once. Running it again for the same name redeploys the current code: migrate, build, deploy.
+
+If R2 isn't enabled on the new account yet, enable it in the dashboard (R2 → enable) and run the command again.
+
 ## CI/CD
 
 `.github/workflows/deploy.yml` runs on every push to `main`: typecheck + build, Playwright e2e tests, apply D1 migrations, then `wrangler deploy`. Pull requests run the typecheck, build and e2e tests without deploying.
