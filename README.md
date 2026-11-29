@@ -14,6 +14,7 @@ cp .dev.vars.example .dev.vars   # default password: change-me
 npm run db:migrate:local
 npm run dev                      # http://localhost:5173
 npm run seed:local               # optional: sample posts, photos and comments (dev server must be running)
+npm run test:e2e                 # Playwright end-to-end tests, desktop + mobile (starts the dev server if needed)
 ```
 
 Sign in at `/login` (deliberately not linked anywhere on the site), then post from the composer on the home page. Photos are resized to 2048px and re-encoded to WebP in the browser, which also strips EXIF/GPS data.
@@ -34,7 +35,7 @@ Also set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` to your real site key, and `HA
 
 ## CI/CD
 
-`.github/workflows/deploy.yml` runs on every push to `main`: typecheck + build, apply D1 migrations, then `wrangler deploy`. Pull requests only run the typecheck + build.
+`.github/workflows/deploy.yml` runs on every push to `main`: typecheck + build, Playwright e2e tests, apply D1 migrations, then `wrangler deploy`. Pull requests run the typecheck, build and e2e tests without deploying.
 
 It needs one GitHub repository secret (the account ID is in `wrangler.jsonc`):
 

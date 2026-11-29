@@ -38,6 +38,11 @@ export interface Comment {
   createdAt: string;
 }
 
+export interface TimelineMonth {
+  month: string; // "2026-11"
+  count: number;
+}
+
 export interface PostPage {
   posts: Post[];
   nextCursor: string | null;

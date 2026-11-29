@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { LIMITS, type PostDetail, type Profile } from "../shared/types";
+import { LIMITS, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
 import type { Env } from "./env";
@@ -53,6 +53,14 @@ api.get("/profile", async (c) => {
 api.get("/posts", async (c) => {
   const origin = new URL(c.req.url).origin;
   return c.json(await listPosts(c.env.DB, origin, c.req.query("before") ?? null));
+});
+
+// Months that have posts, newest first: drives the timeline on the right.
+api.get("/timeline", async (c) => {
+  const { results } = await c.env.DB
+    .prepare("SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS count FROM posts GROUP BY month ORDER BY month DESC")
+    .all<TimelineMonth>();
+  return c.json(results);
 });
 
 api.get("/posts/:id", async (c) => {

@@ -1,0 +1,166 @@
+import { expect, test, type Page } from "@playwright/test";
+import { deflateSync } from "node:zlib";
+
+const PASSWORD = process.env.ADMIN_PASSWORD ?? "change-me";
+
+/** A small solid-colour PNG, generated so the tests need no fixture files. */
+function png(width = 120, height = 80): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf: Buffer) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, Buffer.from([0x3b, 0x82, 0xf6]))]);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByPlaceholder("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("navigation", { name: "Owner controls" })).toBeVisible();
+}
+
+async function noHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe("visitor", () => {
+  test("sees the profile and feed, but no owner controls or sign-in link", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Feed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gallery" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Owner controls" })).toHaveCount(0);
+    await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+    await expect(page.locator("footer:not(article footer)")).toHaveCount(0);
+    await noHorizontalScroll(page);
+  });
+
+  test("letter placeholder avatar fits inside its circle", async ({ page }) => {
+    // Pretend no profile photo is set, so the letter placeholder renders
+    await page.route("**/api/profile", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), avatarUrl: null } });
+    });
+    await page.goto("/");
+    const circle = page.locator("section .rounded-full.overflow-hidden").first();
+    const inner = circle.locator("> *").first();
+    const [c, i] = await Promise.all([circle.boundingBox(), inner.boundingBox()]);
+    expect(c && i).toBeTruthy();
+    expect(Math.abs(i!.width - c!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(i!.x - c!.x)).toBeLessThanOrEqual(1);
+  });
+
+  test("admin API is locked", async ({ request }) => {
+    const res = await request.post("/api/admin/posts", { data: { content: "nope" } });
+    expect(res.status()).toBe(401);
+  });
+
+  test("gallery view shows a photo grid", async ({ page }) => {
+    await page.goto("/?view=gallery");
+    await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+    await noHorizontalScroll(page);
+  });
+});
+
+test.describe("owner", () => {
+  test("post a photo, like it, get an anonymous comment, moderate, delete", async ({ page, context }) => {
+    const caption = `e2e post ${Date.now()}`;
+    await signIn(page);
+
+    // New post from the floating + button
+    await page.getByRole("button", { name: "New post" }).click();
+    const dialog = page.getByRole("dialog", { name: "New post" });
+    await expect(dialog).toBeVisible();
+    await dialog.locator("textarea").fill(caption);
+    await dialog.locator('input[type="file"]').setInputFiles({ name: "blue.png", mimeType: "image/png", buffer: png() });
+    await dialog.getByPlaceholder("Describe this image (alt text)").fill("a blue rectangle");
+    await dialog.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const card = page.locator("article", { hasText: caption });
+    await expect(card).toBeVisible();
+    await expect(card.locator('img[alt="a blue rectangle"]')).toBeVisible();
+
+    // Like / unlike
+    await card.getByRole("button", { name: "Like" }).click();
+    await expect(card.getByRole("button", { name: "Unlike" })).toContainText("1");
+    await card.getByRole("button", { name: "Unlike" }).click();
+    await expect(card.getByRole("button", { name: "Like" })).toContainText("Like");
+
+    // Open the post and comment anonymously from a separate, signed-out browser context
+    await card.getByRole("link").first().click();
+    const postUrl = page.url();
+    const visitor = await context.browser()!.newContext();
+    const vpage = await visitor.newPage();
+    await vpage.goto(postUrl);
+    await vpage.getByPlaceholder("Leave a comment").fill("lovely shot");
+    await vpage.getByRole("button", { name: "Reply" }).click();
+    await expect(vpage.locator("article", { hasText: "lovely shot" })).toBeVisible();
+    await expect(vpage.locator("article", { hasText: "lovely shot" })).toContainText("Anonymous");
+    await visitor.close();
+
+    // Owner hides the comment
+    await page.reload();
+    const comment = page.locator("article", { hasText: "lovely shot" });
+    await comment.getByTitle("Hide").click();
+    await expect(comment).toContainText("(hidden)");
+
+    // Delete the post
+    page.once("dialog", (d) => d.accept());
+    await page.locator("article", { hasText: caption }).getByRole("button", { name: "Delete post" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("article", { hasText: caption })).toHaveCount(0);
+  });
+
+  test("settings opens from the profile card and has a way back", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe("desktop timeline", () => {
+  test("jumps to a month and back to latest", async ({ page, isMobile }) => {
+    test.skip(isMobile, "timeline is desktop-only");
+    await page.goto("/");
+    const timeline = page.getByRole("complementary", { name: "Timeline" });
+    await expect(timeline).toBeVisible();
+    const months = timeline.locator("li button");
+    const n = await months.count();
+    test.skip(n < 2, "needs posts in at least two months (run npm run seed:local)");
+
+    await months.nth(n - 1).click(); // oldest month
+    await expect(months.nth(n - 1)).toHaveAttribute("aria-current", "true");
+    await timeline.getByRole("button", { name: "Latest" }).click();
+    await expect(months.first()).toHaveAttribute("aria-current", "true");
+  });
+
+  test("is hidden on phones", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phone-only check");
+    await page.goto("/");
+    await expect(page.getByRole("complementary", { name: "Timeline" })).toBeHidden();
+  });
+});

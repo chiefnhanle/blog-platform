@@ -10,7 +10,8 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "cf-typegen": "wrangler types",
-    "seed:local": "node scripts/seed.mjs"
+    "seed:local": "node scripts/seed.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -26,6 +27,7 @@
     "@iconify-json/lucide": "^1.2.161",
     "@iconify-json/ph": "^1.2.2",
     "@iconify/tailwind4": "^1.2.3",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
