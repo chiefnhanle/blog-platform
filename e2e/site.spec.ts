@@ -103,10 +103,11 @@ test.describe("owner", () => {
     await expect(card.locator('img[alt="a blue rectangle"]')).toBeVisible();
 
     // Like / unlike
-    await card.getByRole("button", { name: "Like" }).click();
-    await expect(card.getByRole("button", { name: "Unlike" })).toContainText("1");
-    await card.getByRole("button", { name: "Unlike" }).click();
-    await expect(card.getByRole("button", { name: "Like" })).toContainText("Like");
+    // exact: a plain "Like" name would also match the "Unlike" button
+    await card.getByRole("button", { name: "Like", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Unlike", exact: true })).toContainText("1");
+    await card.getByRole("button", { name: "Unlike", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Like", exact: true })).toContainText("Like");
 
     // Open the post and comment anonymously from a separate, signed-out browser context
     await card.getByRole("link").first().click();

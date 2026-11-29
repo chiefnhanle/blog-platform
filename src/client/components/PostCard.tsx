@@ -184,6 +184,8 @@ function LikeButton({ postId, initialCount }: { postId: string; initialCount: nu
   return (
     <button
       onClick={toggle}
+      // Disabled (not silently ignoring clicks) while the request is in flight
+      disabled={pending}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
       className={`-my-1 flex items-center gap-1.5 rounded-full px-1 py-1 whitespace-nowrap transition-colors ${liked ? "text-rose-500" : "hover:text-rose-500"}`}
