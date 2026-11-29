@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { LIMITS } from "../../shared/types";
 import { api } from "../api";
 import { Button, PageHeader, Spinner } from "../components/ui";
@@ -7,6 +7,7 @@ import { useProfile } from "../profile";
 
 export function Settings() {
   const { profile, refresh } = useProfile();
+  const navigate = useNavigate();
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [avatar, setAvatar] = useState<File | null>(null);
@@ -50,7 +51,7 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" back={() => navigate("/")} />
       <form onSubmit={save} className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-6">
         <h2 className="text-lg font-bold">Profile</h2>
         <label className="block space-y-1">

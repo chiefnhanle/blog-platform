@@ -1,23 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import type { Post } from "../../shared/types";
 import { api } from "../api";
 import { useProfile } from "../profile";
 import { Composer } from "./Composer";
-import { Icon, type IconName } from "./ui";
-
-function OwnerButton({ icon, label, to, onClick }: { icon: IconName; label: string; to?: string; onClick?: () => void }) {
-  const cls = "rounded-full p-2.5 text-muted transition-colors hover:bg-card hover:text-fg";
-  return to ? (
-    <Link to={to} aria-label={label} title={label} className={cls}>
-      <Icon name={icon} size={20} />
-    </Link>
-  ) : (
-    <button onClick={onClick} aria-label={label} title={label} className={cls}>
-      <Icon name={icon} size={20} />
-    </button>
-  );
-}
+import { OwnerBar } from "./OwnerBar";
+import { Icon } from "./ui";
 
 export function Layout() {
   const { profile, refresh } = useProfile();
@@ -40,31 +28,13 @@ export function Layout() {
   };
 
   return (
-    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${profile?.isAdmin ? "pb-28" : "pb-10 sm:pb-16"}`}>
-      {/* Owner-only controls. Visitors see nothing; sign in at /login directly. */}
-      {profile?.isAdmin ? (
-        <nav className="-mr-2 flex items-center justify-end gap-1 py-2">
-          <OwnerButton icon="home" label="Home" to="/" />
-          <OwnerButton icon="logout" label="Sign out" onClick={logout} />
-        </nav>
-      ) : (
-        <div className="h-6 sm:h-10" />
-      )}
+    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${profile?.isAdmin ? "pb-24" : "pb-10 sm:pb-16"}`}>
+      <div className="h-6 sm:h-10" />
       <main>
         <Outlet />
       </main>
 
-      {/* Floating "new post" button, bottom center, owner only */}
-      {profile?.isAdmin && !composing && (
-        <button
-          onClick={() => setComposing(true)}
-          aria-label="New post"
-          title="New post"
-          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 rounded-full bg-fg p-4 text-bg shadow-lg shadow-black/30"
-        >
-          <Icon name="plus" size={26} />
-        </button>
-      )}
+      {profile?.isAdmin && !composing && <OwnerBar onCompose={() => setComposing(true)} onLogout={logout} />}
 
       {composing && profile?.isAdmin && (
         <Sheet onClose={() => setComposing(false)}>
@@ -108,3 +78,4 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
     </div>
   );
 }
+
