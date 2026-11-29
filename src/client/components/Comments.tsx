@@ -16,8 +16,15 @@ declare global {
 function useTurnstile(siteKey: string) {
   const ref = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setTokenState] = useState<string | null>(null);
+  const tokenRef = useRef<string | null>(null);
+  const setToken = (t: string | null) => {
+    tokenRef.current = t;
+    setTokenState(t);
+  };
   const [failure, setFailure] = useState<string | null>(null);
+  const failureRef = useRef<string | null>(null);
+  failureRef.current = failure;
 
   useEffect(() => {
     let cancelled = false;
@@ -31,8 +38,9 @@ function useTurnstile(siteKey: string) {
       }
       widget.current = window.turnstile.render(ref.current, {
         sitekey: siteKey,
-        // Always visible, so visitors can see the check and click it if Cloudflare asks.
-        appearance: "always",
+        // Invisible unless Cloudflare needs the visitor to click something.
+        // Cloudflare's test keys (1x…/2x…/3x…, used on localhost) stay visible for debugging.
+        appearance: /^[123]x/.test(siteKey) ? "always" : "interaction-only",
         theme: "auto",
         size: "flexible",
         callback: (t: string) => {
@@ -60,7 +68,15 @@ function useTurnstile(siteKey: string) {
     setToken(null);
     if (widget.current) window.turnstile?.reset(widget.current);
   };
-  return { ref, token, failure, reset };
+  /** Resolves with a token, waiting up to 15s for the background check to finish. */
+  const getToken = async (): Promise<string | null> => {
+    for (let waited = 0; waited < 15_000; waited += 250) {
+      if (tokenRef.current || failureRef.current) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return tokenRef.current;
+  };
+  return { ref, token, failure, reset, getToken };
 }
 
 export function CommentForm({ postId, profile, onAdded }: { postId: string; profile: Profile; onAdded: (c: Comment) => void }) {
@@ -72,11 +88,15 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!turnstile.token) return setError(turnstile.failure ?? "Complete the check above first.");
     setBusy(true);
     setError(null);
+    const token = await turnstile.getToken();
+    if (!token) {
+      setBusy(false);
+      return setError(turnstile.failure ?? "Couldn't confirm you're human. If a checkbox appeared above, tick it and try again.");
+    }
     try {
-      const comment = await api.comment(postId, { name: name.trim() || undefined, body, turnstileToken: turnstile.token });
+      const comment = await api.comment(postId, { name: name.trim() || undefined, body, turnstileToken: token });
       try {
         localStorage.setItem("comment-name", name.trim());
       } catch {}
