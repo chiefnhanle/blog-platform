@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
 import { api } from "../api";
@@ -54,9 +54,20 @@ export function MediaGrid({ media }: { media: MediaItem[] }) {
 
 function Lightbox({ media, index, onClose, onIndex }: { media: MediaItem[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
   const m = media[index];
+  const touchX = useRef<number | null>(null);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+      className="fixed inset-0 z-50 flex touch-pan-y items-center justify-center bg-black/90"
+      // Swipe left/right to move between photos on touch screens
+      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touchX.current === null) return;
+        const dx = e.changedTouches[0].clientX - touchX.current;
+        touchX.current = null;
+        if (Math.abs(dx) < 50) return;
+        if (dx < 0 && index < media.length - 1) onIndex(index + 1);
+        if (dx > 0 && index > 0) onIndex(index - 1);
+      }}
       onClick={(e) => {
         e.stopPropagation();
         onClose();
@@ -72,8 +83,8 @@ function Lightbox({ media, index, onClose, onIndex }: { media: MediaItem[]; inde
       <button className="absolute top-4 left-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70" aria-label="Close">
         <Icon name="close" />
       </button>
-      <img src={m.url} alt={m.alt ?? ""} className="max-h-[92vh] max-w-[95vw] object-contain" onClick={(e) => e.stopPropagation()} />
-      {m.alt && <p className="absolute bottom-6 max-w-xl rounded-lg bg-black/70 px-3 py-2 text-sm text-white">{m.alt}</p>}
+      <img src={m.url} alt={m.alt ?? ""} className="max-h-[92dvh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+      {m.alt && <p className="absolute inset-x-4 bottom-8 mx-auto max-w-xl rounded-lg bg-black/70 px-3 py-2 text-center text-sm text-white">{m.alt}</p>}
       {media.length > 1 && (
         <div className="absolute bottom-3 flex gap-1.5">
           {media.map((_, i) => (
@@ -111,7 +122,7 @@ export function PostCard({
   };
 
   return (
-    <article className="border-b border-line py-6">
+    <article className="border-b border-line py-5 sm:py-6">
       <header className="flex items-center gap-3">
         <Avatar src={profile.avatarUrl} name={profile.displayName} size={48} />
         <div className="min-w-0">
@@ -119,7 +130,7 @@ export function PostCard({
           <div className="truncate text-muted">@{profile.handle}</div>
         </div>
         {profile.isAdmin && (
-          <button onClick={remove} className="ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500" aria-label="Delete post">
+          <button onClick={remove} className="-mr-2 ml-auto rounded-full p-2.5 text-muted hover:bg-red-500/10 hover:text-red-500" aria-label="Delete post">
             <Icon name="trash" size={18} />
           </button>
         )}
@@ -130,12 +141,12 @@ export function PostCard({
         </p>
       )}
       <MediaGrid media={post.media} />
-      <footer className="mt-4 flex items-center gap-2 text-[15px] text-muted">
-        <Link to={`/posts/${post.id}`} className="hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
+      <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
+        <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
           {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
         </Link>
         <span>·</span>
-        <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 hover:text-fg">
+        <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
           <Icon name="comment" size={17} />
           {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
         </Link>

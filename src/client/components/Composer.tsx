@@ -71,7 +71,9 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
         addFiles(e.dataTransfer.files);
       }}
     >
-      <Avatar src={profile.avatarUrl} name={profile.displayName} />
+      <div className="hidden sm:block">
+        <Avatar src={profile.avatarUrl} name={profile.displayName} />
+      </div>
       <div className="min-w-0 flex-1">
         <textarea
           ref={textarea}
@@ -80,7 +82,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
           onPaste={(e) => addFiles(e.clipboardData.files)}
           placeholder="Share a photo…"
           rows={1}
-          className="w-full resize-none bg-transparent py-2 text-xl outline-none placeholder:text-muted"
+          className="w-full resize-none bg-transparent py-1 text-lg outline-none sm:py-2 sm:text-xl placeholder:text-muted"
         />
         {drafts.length > 0 && (
           <div className={`mt-2 grid gap-2 ${drafts.length > 1 ? "grid-cols-2" : ""}`}>
@@ -101,7 +103,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
                   onChange={(e) => setDrafts((all) => all.map((x) => (x.key === d.key ? { ...x, alt: e.target.value } : x)))}
                   placeholder="Describe this image (alt text)"
                   maxLength={1500}
-                  className="w-full border-t border-line bg-transparent px-3 py-2 text-[14px] outline-none"
+                  className="w-full border-t border-line bg-transparent px-3 py-2 text-base outline-none sm:text-[14px]"
                 />
               </div>
             ))}

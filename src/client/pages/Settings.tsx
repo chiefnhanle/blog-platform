@@ -51,7 +51,7 @@ export function Settings() {
   return (
     <>
       <PageHeader title="Settings" />
-      <form onSubmit={save} className="space-y-4 rounded-xl border border-line bg-card p-6">
+      <form onSubmit={save} className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-6">
         <h2 className="text-lg font-bold">Profile</h2>
         <label className="block space-y-1">
           <span className="text-[14px] text-muted">Display name</span>
@@ -61,7 +61,7 @@ export function Settings() {
           <span className="text-[14px] text-muted">Bio</span>
           <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={LIMITS.bio} rows={3} className={`${field} resize-none`} />
         </label>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1">
             <span className="text-[14px] text-muted">Avatar</span>
             <input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] ?? null)} className="block w-full text-[13px]" />

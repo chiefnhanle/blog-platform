@@ -113,14 +113,16 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
   return (
     <form onSubmit={submit} className="mt-2 rounded-xl border border-line bg-card p-4">
       <div className="flex gap-3">
-        <Avatar src={null} name={name || "?"} size={36} />
+        <div className="hidden sm:block">
+          <Avatar src={null} name={name || "?"} size={36} />
+        </div>
         <div className="min-w-0 flex-1 space-y-2">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={LIMITS.commentName}
             placeholder="Name (optional, leave empty to stay anonymous)"
-            className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted"
+            className="w-full bg-transparent text-base outline-none placeholder:text-muted sm:text-[15px]"
           />
           <textarea
             value={body}
@@ -160,18 +162,18 @@ export function CommentItem({ comment, profile, onChange }: { comment: Comment; 
     <article className={`flex gap-3 border-b border-line py-4 ${comment.hidden ? "opacity-50" : ""}`}>
       <Avatar src={null} name={name} size={36} />
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline gap-2 text-[15px]">
-          <span className={`truncate font-semibold ${comment.authorName ? "" : "text-muted"}`}>{name}</span>
+        <div className="flex min-w-0 items-center gap-2 text-[15px]">
+          <span className={`min-w-0 truncate font-semibold ${comment.authorName ? "" : "text-muted"}`}>{name}</span>
           <span className="shrink-0 text-muted" title={fullDate(comment.createdAt)}>
             {timeAgo(comment.createdAt)}
           </span>
           {comment.hidden && <span className="text-[13px] text-muted">(hidden)</span>}
           {profile.isAdmin && (
-            <span className="ml-auto flex shrink-0 gap-0.5 self-center">
-              <button onClick={toggle} className="rounded-full p-1.5 text-muted hover:bg-card" title={comment.hidden ? "Show" : "Hide"}>
+            <span className="-my-1 -mr-2 ml-auto flex shrink-0">
+              <button onClick={toggle} className="rounded-full p-2 text-muted hover:bg-card" title={comment.hidden ? "Show" : "Hide"}>
                 <Icon name={comment.hidden ? "eye" : "eyeOff"} size={16} />
               </button>
-              <button onClick={remove} className="rounded-full p-1.5 text-muted hover:bg-red-500/10 hover:text-red-500" title="Delete">
+              <button onClick={remove} className="rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500" title="Delete">
                 <Icon name="trash" size={16} />
               </button>
             </span>

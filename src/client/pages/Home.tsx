@@ -37,10 +37,10 @@ export function Home() {
     <>
       {/* Profile card */}
       <section className="overflow-hidden rounded-xl border border-line bg-card">
-        <div className="aspect-[3/1] bg-gradient-to-br from-slate-800 to-slate-600">
+        <div className="aspect-[5/2] bg-gradient-to-br sm:aspect-[3/1] from-slate-800 to-slate-600">
           {profile.headerUrl && <img src={profile.headerUrl} alt="" className="h-full w-full object-cover" />}
         </div>
-        <div className="px-6 pb-6 sm:px-8">
+        <div className="px-5 pb-5 sm:px-8 sm:pb-6">
           <div className="-mt-12 mb-4 w-fit rounded-full border-4 border-card sm:-mt-16">
             <div className="h-20 w-20 overflow-hidden rounded-full sm:h-28 sm:w-28">
               {profile.avatarUrl ? (
