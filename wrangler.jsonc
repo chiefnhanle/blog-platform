@@ -16,7 +16,7 @@
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "blog-platform", "database_id": "local", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "blog-platform", "database_id": "5ca84f21-ca3e-48f4-a003-757fab5872e0", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }]
   // Secrets (set with `wrangler secret put`, or .dev.vars locally):

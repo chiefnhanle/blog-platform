@@ -31,3 +31,14 @@ npm run deploy
 ```
 
 Also set `TURNSTILE_SITE_KEY` in `wrangler.jsonc` to your real site key, and `HANDLE` to the username you want.
+
+## CI/CD
+
+`.github/workflows/deploy.yml` runs on every push to `main`: typecheck + build, apply D1 migrations, then `wrangler deploy`. Pull requests only run the typecheck + build.
+
+It needs two GitHub repository secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`: create at dash.cloudflare.com → My Profile → API Tokens, using the **Edit Cloudflare Workers** template plus **Account → D1 → Edit**
+
+Worker secrets (`ADMIN_PASSWORD`, `SESSION_SECRET`, `TURNSTILE_SECRET_KEY`) live in Cloudflare, not GitHub, and survive deploys.
