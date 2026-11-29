@@ -27,6 +27,7 @@ export interface Post {
   createdAt: string;
   media: MediaItem[];
   commentCount: number;
+  likeCount: number;
 }
 
 export interface Comment {

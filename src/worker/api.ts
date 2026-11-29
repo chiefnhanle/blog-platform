@@ -102,6 +102,36 @@ api.post("/posts/:id/comments", async (c) => {
   return c.json(comments.find((x) => x.id === id), 201);
 });
 
+api.post("/posts/:id/like", async (c) => {
+  const postId = c.req.param("id");
+  const body = await c.req.json<{ visitorId?: string; liked?: boolean }>().catch(() => null);
+  const visitorId = body?.visitorId ?? "";
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(visitorId) || typeof body?.liked !== "boolean") {
+    return c.json({ error: "Bad request" }, 400);
+  }
+  const exists = await c.env.DB.prepare("SELECT 1 FROM posts WHERE id = ?").bind(postId).first();
+  if (!exists) return c.json({ error: "Not found" }, 404);
+
+  const visitorHash = await sha256Hex(`visitor:${visitorId}:${c.env.SESSION_SECRET}`);
+  if (body.liked) {
+    // Rate limit: 60 likes per 10 minutes per IP
+    const ipHash = await sha256Hex(`${clientIp(c.req.raw)}:${c.env.SESSION_SECRET}`);
+    const recent = await c.env.DB
+      .prepare("SELECT COUNT(*) AS n FROM likes WHERE ip_hash = ? AND created_at > ?")
+      .bind(ipHash, new Date(Date.now() - 10 * 60_000).toISOString())
+      .first<{ n: number }>();
+    if ((recent?.n ?? 0) >= 60) return c.json({ error: "Slow down a little" }, 429);
+    await c.env.DB
+      .prepare("INSERT OR IGNORE INTO likes (post_id, visitor_hash, ip_hash) VALUES (?, ?, ?)")
+      .bind(postId, visitorHash, ipHash)
+      .run();
+  } else {
+    await c.env.DB.prepare("DELETE FROM likes WHERE post_id = ? AND visitor_hash = ?").bind(postId, visitorHash).run();
+  }
+  const row = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE post_id = ?").bind(postId).first<{ n: number }>();
+  return c.json({ likeCount: row?.n ?? 0 });
+});
+
 // ---------------------------------------------------------------- session
 
 api.post("/login", async (c) => {

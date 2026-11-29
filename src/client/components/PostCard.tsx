@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
-import { api } from "../api";
+import { api, hasLiked, rememberLike } from "../api";
 import { Avatar, Icon, fullDate, timeAgo } from "./ui";
 
 export function Linkified({ text }: { text: string }) {
@@ -150,7 +150,46 @@ export function PostCard({
           <Icon name="comment" size={17} />
           {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
         </Link>
+        <span>·</span>
+        <LikeButton postId={post.id} initialCount={post.likeCount} />
       </footer>
     </article>
+  );
+}
+
+function LikeButton({ postId, initialCount }: { postId: string; initialCount: number }) {
+  const [liked, setLiked] = useState(() => hasLiked(postId));
+  const [count, setCount] = useState(initialCount);
+  const [pending, setPending] = useState(false);
+
+  const toggle = async () => {
+    if (pending) return;
+    const next = !liked;
+    // Optimistic: update straight away, roll back if the server says no.
+    setLiked(next);
+    setCount((n) => Math.max(0, n + (next ? 1 : -1)));
+    setPending(true);
+    try {
+      const { likeCount } = await api.like(postId, next);
+      setCount(likeCount);
+      rememberLike(postId, next);
+    } catch {
+      setLiked(!next);
+      setCount((n) => Math.max(0, n + (next ? -1 : 1)));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={toggle}
+      aria-pressed={liked}
+      aria-label={liked ? "Unlike" : "Like"}
+      className={`-my-1 flex items-center gap-1.5 rounded-full px-1 py-1 whitespace-nowrap transition-colors ${liked ? "text-rose-500" : "hover:text-rose-500"}`}
+    >
+      <Icon name="heart" size={17} className={`transition-transform ${liked ? "scale-110 fill-current" : ""}`} />
+      {count > 0 ? count : "Like"}
+    </button>
   );
 }

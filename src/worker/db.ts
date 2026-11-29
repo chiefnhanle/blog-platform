@@ -6,6 +6,7 @@ interface PostRow {
   content: string;
   created_at: string;
   comment_count: number;
+  like_count: number;
 }
 interface MediaRow {
   id: string;
@@ -26,7 +27,8 @@ interface CommentRow {
 
 const POST_SELECT = `
   SELECT p.id, p.content, p.created_at,
-    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count,
+    (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count
   FROM posts p`;
 
 async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Promise<Post[]> {
@@ -55,6 +57,7 @@ async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Pro
     createdAt: r.created_at,
     media: byPost.get(r.id) ?? [],
     commentCount: r.comment_count,
+    likeCount: r.like_count,
   }));
 }
 

@@ -19,6 +19,9 @@ export const api = {
   comment: (postId: string, body: { name?: string; body: string; turnstileToken: string }) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json(body) }),
 
+  like: (postId: string, liked: boolean) =>
+    request<{ likeCount: number }>(`/posts/${postId}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
+
   login: (password: string) => request("/login", { method: "POST", body: json({ password }) }),
   logout: () => request("/logout", { method: "POST" }),
 
@@ -53,4 +56,40 @@ export async function prepareImage(file: File): Promise<{ blob: Blob; width: num
   bitmap.close();
   const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
   return { blob, width, height };
+}
+
+// ---------------------------------------------------------------- likes
+// Anonymous: the browser keeps a random id and remembers which posts it liked.
+
+function store<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function visitorId(): string {
+  let id = store<string | null>("visitor-id", null);
+  if (!id) {
+    id = crypto.randomUUID();
+    try {
+      localStorage.setItem("visitor-id", JSON.stringify(id));
+    } catch {}
+  }
+  return id;
+}
+
+export function hasLiked(postId: string): boolean {
+  return store<string[]>("liked-posts", []).includes(postId);
+}
+
+export function rememberLike(postId: string, liked: boolean) {
+  const set = new Set(store<string[]>("liked-posts", []));
+  if (liked) set.add(postId);
+  else set.delete(postId);
+  try {
+    localStorage.setItem("liked-posts", JSON.stringify([...set]));
+  } catch {}
 }
