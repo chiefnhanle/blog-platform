@@ -26,6 +26,8 @@ jobs:
         run: |
           cp .dev.vars.example .dev.vars
           npx wrangler d1 migrations apply DB --local
+          # Two posts in different months so the timeline has something to show
+          npx wrangler d1 execute DB --local --command "INSERT INTO posts (id, content, created_at) VALUES ('ci-1', 'CI fixture (older)', '2026-01-15T12:00:00.000Z'), ('ci-2', 'CI fixture (newer)', '2026-02-15T12:00:00.000Z')"
           npx playwright install --with-deps chromium
           npm run test:e2e
       - uses: actions/upload-artifact@v7

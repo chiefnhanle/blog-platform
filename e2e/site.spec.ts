@@ -146,9 +146,10 @@ test.describe("desktop timeline", () => {
   test("jumps to a month and back to latest", async ({ page, isMobile }) => {
     test.skip(isMobile, "timeline is desktop-only");
     await page.goto("/");
+    await expect(page.getByRole("button", { name: "Feed" })).toBeVisible(); // page loaded
     const timeline = page.getByRole("complementary", { name: "Timeline" });
-    await expect(timeline).toBeVisible();
     const months = timeline.locator("li button");
+    await page.waitForLoadState("networkidle");
     const n = await months.count();
     test.skip(n < 2, "needs posts in at least two months (run npm run seed:local)");
 
