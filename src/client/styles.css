@@ -44,3 +44,111 @@ body {
     overflow: hidden;
   }
 }
+
+/* ---------------------------------------------------------------- landing page (Splash.tsx)
+   Dark and typographic whatever the system theme. The only transition is the
+   glow on "Echo of"; the images inside it hard-cut. */
+html.splash-page,
+html.splash-page body {
+  background: #0b0b0b;
+  color-scheme: dark;
+}
+
+.splash {
+  display: flex;
+  flex-direction: column;
+  min-height: max(100dvh, 900px);
+  padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
+  background: #0b0b0b;
+  color: #edede8;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+}
+
+.splash a {
+  color: inherit;
+  text-decoration: none;
+}
+.splash a:focus-visible {
+  outline: 2px solid #e9b77a;
+  outline-offset: 12px;
+}
+
+.splash-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.splash-headline {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 0.25em;
+  margin: 0;
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+  font-size: clamp(36px, 10vw, 190px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: #edede8;
+}
+
+.splash-echo {
+  display: block;
+  cursor: pointer;
+}
+
+/* drop-shadow on this wrapper (not text-shadow) so the glow follows the letters
+   without muddying the images. Same shadows at zero alpha by default, so the
+   0.25s fade interpolates cleanly. */
+.splash-echo-glow {
+  display: block;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0)) drop-shadow(0 0 14px rgba(255, 255, 255, 0))
+    drop-shadow(0 0 40px rgba(255, 244, 220, 0)) drop-shadow(0 0 90px rgba(255, 236, 200, 0));
+  transition: filter 0.25s ease;
+}
+.splash-echo:hover .splash-echo-glow,
+.splash-echo:focus-visible .splash-echo-glow {
+  filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 14px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 40px rgba(255, 244, 220, 0.75)) drop-shadow(0 0 90px rgba(255, 236, 200, 0.45));
+}
+
+/* The letters as a clipping mask over the current image */
+.splash-echo-mask {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-size: cover;
+  background-position: center;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.splash-nav {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  font-size: 14px;
+  color: #9c9c96;
+}
+.splash-nav a:hover {
+  color: #edede8;
+}
+
+/* Phones: exactly one screen tall (no 900px floor), and the headline grows to
+   fill the width instead of sitting at 10vw. "Echo of Lamb" is about 6.25em
+   wide, so dividing the usable width by 6.6 keeps it on one line with room to spare. */
+@media (max-width: 640px) {
+  .splash {
+    min-height: 100dvh;
+  }
+  .splash-headline {
+    font-size: clamp(28px, calc((100vw - 48px) / 6.6), 190px);
+  }
+  .splash-nav {
+    gap: 24px;
+  }
+}

@@ -35,7 +35,7 @@ export function PostPage() {
     return () => document.documentElement.classList.remove("lock-scroll");
   }, []);
 
-  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/gallery"));
 
   return (
     <>
@@ -51,7 +51,7 @@ export function PostPage() {
         // comment box stays pinned to the bottom of the right column.
         <div className="lg:grid lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10">
           <div className={`${column} min-w-0 lg:[&>article]:border-b-0 lg:[&>article]:pt-0`}>
-            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/")} />
+            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/gallery")} />
             {profile.isAdmin && <div className="hidden h-16 lg:block" />}
           </div>
           <aside aria-label="Comments" className="lg:flex lg:h-full lg:flex-col lg:border-l lg:border-line lg:pl-6">

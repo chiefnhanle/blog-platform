@@ -18,7 +18,7 @@ export function Login() {
     try {
       await api.login(password);
       await refresh();
-      navigate("/");
+      navigate("/gallery");
     } catch (err) {
       setError((err as Error).message);
     } finally {

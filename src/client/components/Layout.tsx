@@ -16,13 +16,14 @@ export function Layout() {
   const logout = async () => {
     await api.logout();
     await refresh();
-    navigate("/");
+    navigate("/gallery");
   };
 
   const posted = (post: Post) => {
     setComposing(false);
     refresh(); // post count
-    if (location.pathname !== "/") navigate("/");
+    // Show the new post in the feed (the gallery tab is the default)
+    navigate("/gallery?view=feed");
     // Home listens for this and puts the post at the top of the feed
     setTimeout(() => window.dispatchEvent(new CustomEvent("post-created", { detail: post })), 0);
   };

@@ -7,6 +7,7 @@ import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { PostPage } from "./pages/PostPage";
 import { Settings } from "./pages/Settings";
+import { Splash } from "./pages/Splash";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
@@ -14,8 +15,9 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <ProfileProvider>
         <Routes>
+          <Route index element={<Splash />} />
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route path="gallery" element={<Home />} />
             <Route path="users/:handle" element={<Home />} />
             <Route path="posts/:id" element={<PostPage />} />
             <Route path="login" element={<Login />} />

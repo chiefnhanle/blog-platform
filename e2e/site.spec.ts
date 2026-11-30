@@ -45,8 +45,19 @@ async function noHorizontalScroll(page: Page) {
 }
 
 test.describe("visitor", () => {
-  test("sees the feed, but no profile card, owner controls or sign-in link", async ({ page }) => {
+  test("landing page links Echo of to the gallery; Lamb is plain text", async ({ page }) => {
     await page.goto("/");
+    const echo = page.getByRole("link", { name: "Echo of: open the gallery" });
+    await expect(echo).toHaveAttribute("href", "/gallery");
+    await expect(page.locator(".splash-headline a")).toHaveCount(1); // Lamb doesn't link anywhere yet
+    await noHorizontalScroll(page);
+    await echo.click();
+    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("sees the gallery, but no profile card, owner controls or sign-in link", async ({ page }) => {
+    await page.goto("/gallery");
     await expect(page.locator("h1")).toHaveCount(1); // screen-reader-only site heading
     await expect(page.locator("section h1")).toHaveCount(0); // profile card is suppressed
     await expect(page.getByRole("button", { name: "Feed" })).toBeVisible();
@@ -62,11 +73,12 @@ test.describe("visitor", () => {
     expect(res.status()).toBe(401);
   });
 
-  test("gallery view shows a photo grid", async ({ page }) => {
-    await page.goto("/?view=gallery");
+  test("gallery is the default view; feed is the other tab", async ({ page }) => {
+    await page.goto("/gallery");
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Feed" }).click();
     await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/view=feed/);
     await noHorizontalScroll(page);
   });
 });
@@ -118,7 +130,7 @@ test.describe("owner", () => {
     // Delete the post
     page.once("dialog", (d) => d.accept());
     await page.locator("article", { hasText: caption }).getByRole("button", { name: "Delete post" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/gallery$/);
     await expect(page.locator("article", { hasText: caption })).toHaveCount(0);
   });
 
@@ -163,14 +175,14 @@ test.describe("owner", () => {
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/gallery$/);
   });
 });
 
 test.describe("desktop timeline", () => {
   test("jumps to a month and back to latest", async ({ page, isMobile }) => {
     test.skip(isMobile, "timeline is desktop-only");
-    await page.goto("/");
+    await page.goto("/gallery");
     await expect(page.getByRole("button", { name: "Feed" })).toBeVisible(); // page loaded
     const timeline = page.getByRole("complementary", { name: "Timeline" });
     const months = timeline.locator("li button");
@@ -186,7 +198,7 @@ test.describe("desktop timeline", () => {
 
   test("is hidden on phones", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phone-only check");
-    await page.goto("/");
+    await page.goto("/gallery");
     await expect(page.getByRole("complementary", { name: "Timeline" })).toBeHidden();
   });
 });

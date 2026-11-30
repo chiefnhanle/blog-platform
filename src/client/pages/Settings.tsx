@@ -50,7 +50,7 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" back={() => navigate("/")} />
+      <PageHeader title="Settings" back={() => navigate("/gallery")} />
       <ProfileForm
         displayName={displayName}
         setDisplayName={setDisplayName}

@@ -12,7 +12,7 @@ type View = "feed" | "gallery";
 export function Home() {
   const { profile, refresh } = useProfile();
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("view") === "gallery" ? "gallery" : "feed";
+  const view: View = params.get("view") === "feed" ? "feed" : "gallery"; // gallery is the main view
   const feed = usePostPages();
   const { prepend } = feed;
   const tabsAnchor = useRef<HTMLDivElement>(null);
@@ -64,11 +64,11 @@ export function Home() {
       {/* Single-owner site: no visible profile card, but keep a heading for screen readers */}
       <h1 className="sr-only">{profile.displayName}</h1>
 
-      {/* Feed / Gallery switcher, Instagram-style */}
+      {/* Gallery / Feed switcher, Instagram-style */}
       <div ref={tabsAnchor} />
       <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-line bg-bg/90 backdrop-blur">
-        <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", null)} />
-        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", "gallery")} />
+        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
+        <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
 
       {feed.posts && feed.posts.length > 0 && (
