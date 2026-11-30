@@ -15,7 +15,7 @@
     "HANDLE": "me",
     // Public Turnstile site key (the matching secret is the TURNSTILE_SECRET_KEY secret).
     // Local dev overrides this with Cloudflare's always-pass test key via .dev.vars.
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZDiW6AK4gaBK3d"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZEu1owYddINOho"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "blog-platform", "database_id": "5d66eac3-8114-45f7-9b37-1c684fba80e9", "migrations_dir": "migrations" }
