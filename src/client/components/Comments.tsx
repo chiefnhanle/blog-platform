@@ -41,7 +41,7 @@ function useTurnstile(siteKey: string) {
         // Invisible unless Cloudflare needs the visitor to click something.
         // Cloudflare's test keys (1x…/2x…/3x…, used on localhost) stay visible for debugging.
         appearance: /^[123]x/.test(siteKey) ? "always" : "interaction-only",
-        theme: "auto",
+        theme: "light", // post pages are silver in dark mode too
         size: "flexible",
         callback: (t: string) => {
           setToken(t);

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
+import { SilverPage } from "../components/SilverPage";
 import { Button, Icon, Spinner, type IconName } from "../components/ui";
 import { useProfile } from "../profile";
 import { matchesTags, parseTagQuery, postTags } from "../../shared/tags";
@@ -22,13 +23,6 @@ export function Home() {
   const [edits, setEdits] = useState<Record<string, PostLayout> | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  // Silver page and colours, only while this page is up (before paint, so no white flash)
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("silver-page");
-    return () => root.classList.remove("silver-page");
-  }, []);
 
   // The tab bar is clear until posts scroll under it
   const [stuck, setStuck] = useState(false);
@@ -91,7 +85,7 @@ export function Home() {
 
   return (
     <div className="relative">
-      <div className="splash-metal" aria-hidden="true" />
+      <SilverPage />
       <Timeline
         onJump={async (month) => {
           await feed.jumpTo(month ? startOfNextMonth(month) : null);

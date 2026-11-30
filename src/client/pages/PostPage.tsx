@@ -4,6 +4,7 @@ import type { PostDetail } from "../../shared/types";
 import { api } from "../api";
 import { CommentForm, CommentItem } from "../components/Comments";
 import { PostCard } from "../components/PostCard";
+import { SilverPage } from "../components/SilverPage";
 import { PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
 
@@ -50,6 +51,7 @@ export function PostPage() {
 
   return (
     <>
+      <SilverPage />
       <PageHeader title="Post" back={back} />
       {error ? (
         <p className="p-10 text-center text-muted">{error}</p>
