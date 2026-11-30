@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { LIMITS, type ArtVideo } from "../../shared/types";
 import { api } from "../api";
 import { videoInfo } from "../components/Composer";
 import { SiteNav } from "../components/SiteNav";
 import { Icon } from "../components/ui";
+import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 
 /** The art page: a looping video in the dark, seen through a circle that follows the cursor or finger. */
@@ -72,9 +72,7 @@ export function Art() {
         <div className="art-dark" aria-hidden="true" />
       </div>
 
-      <Link to="/" className="art-home">
-        Echo of Lamb
-      </Link>
+      <HomeLink className="art-home" />
 
       {(error || art === null) && (
         <p className="art-message" role={error ? "alert" : undefined}>

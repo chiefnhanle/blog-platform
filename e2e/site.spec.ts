@@ -100,8 +100,8 @@ test.describe("visitor", () => {
     await noHorizontalScroll(page);
   });
 
-  test("Echo of Lamb in the gallery and feed bar goes back to the landing page", async ({ page }) => {
-    for (const url of ["/gallery", "/gallery?view=feed"]) {
+  test("Echo of Lamb on the gallery, feed and art page goes back to the landing page", async ({ page }) => {
+    for (const url of ["/gallery", "/gallery?view=feed", "/lamb"]) {
       await page.goto(url);
       await noHorizontalScroll(page);
       await page.getByRole("link", { name: "Echo of Lamb", exact: true }).click();

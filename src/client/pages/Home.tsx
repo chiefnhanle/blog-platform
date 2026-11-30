@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
 import { SilverPage } from "../components/SilverPage";
 import { Button, Icon, Spinner, type IconName } from "../components/ui";
+import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 import { matchesTags, parseTagQuery } from "../../shared/tags";
 import type { PostLayout } from "../../shared/layout";
@@ -101,17 +102,13 @@ export function Home() {
         className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
       >
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
-        <Link
-          to="/"
-          title="Home page"
+        <HomeLink
           onClick={(e) => {
             const unsaved = edits !== null && Object.keys(edits).length > 0;
             if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
           }}
-          className="flex items-center justify-center self-start px-3 pt-3 pb-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
-        >
-          Echo of Lamb
-        </Link>
+          className="justify-center self-start"
+        />
         <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
 
