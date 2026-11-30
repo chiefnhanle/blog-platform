@@ -49,7 +49,7 @@ test.describe("visitor", () => {
     await page.goto("/");
     const echo = page.getByRole("link", { name: "Echo of: open the gallery" });
     await expect(echo).toHaveAttribute("href", "/gallery");
-    await expect(page.getByRole("link", { name: "Lamb: open the art page" })).toHaveAttribute("href", "/art");
+    await expect(page.getByRole("link", { name: "Lamb: open the art page" })).toHaveAttribute("href", "/lamb");
     await noHorizontalScroll(page);
     await echo.click();
     await expect(page).toHaveURL(/\/gallery$/);
@@ -60,13 +60,15 @@ test.describe("visitor", () => {
     await page.route("**/api/art", (r) => r.fulfill({ json: { video: { url: "/media/none.mp4", posterUrl: null } } }));
     await page.goto("/");
     await page.getByRole("link", { name: "Lamb: open the art page" }).click();
-    await expect(page).toHaveURL(/\/art$/);
+    await expect(page).toHaveURL(/\/lamb$/);
     await expect(page.locator("video")).toHaveCount(1);
     await page.mouse.move(120, 200);
     const x = () => page.locator(".art-stage").evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
     await expect.poll(x).toBe(120);
     await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(0); // no pause, and no owner controls
     await noHorizontalScroll(page);
+    await page.goto("/art"); // the old address still works
+    await expect(page).toHaveURL(/\/lamb$/);
   });
 
   test("sees the gallery, but no profile card, owner controls or sign-in link", async ({ page }) => {

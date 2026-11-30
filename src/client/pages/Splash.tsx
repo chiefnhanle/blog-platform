@@ -21,7 +21,7 @@ const FOOTER_LINKS = [
 ];
 
 const GALLERY_URL = "/gallery";
-const ART_URL = "/art";
+const ART_URL = "/lamb";
 
 // ---------------------------------------------------------------- page
 
