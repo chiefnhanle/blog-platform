@@ -203,7 +203,6 @@ html.silver-page body {
   position: relative;
   display: block;
   isolation: isolate;
-  transition: transform 0.25s ease;
 }
 .splash-lamb::before,
 .splash-lamb-face {
@@ -246,16 +245,9 @@ html.silver-page body {
     background-position: 0 0;
   }
 }
-.splash-echo:hover .splash-lamb,
-.splash-echo:focus-visible .splash-lamb {
-  transform: translate(-0.015em, -0.02em);
-}
 @media (prefers-reduced-motion: reduce) {
   .splash-lamb-face {
     animation: none;
-  }
-  .splash-lamb {
-    transition: none;
   }
 }
 /* High contrast modes drop backgrounds: show plain text instead */
