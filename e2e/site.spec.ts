@@ -65,7 +65,7 @@ test.describe("visitor", () => {
     await page.mouse.move(120, 200);
     const x = () => page.locator(".art-stage").evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
     await expect.poll(x).toBe(120);
-    await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(1); // just play/pause
+    await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(0); // no pause, and no owner controls
     await noHorizontalScroll(page);
   });
 

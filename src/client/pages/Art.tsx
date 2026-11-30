@@ -13,7 +13,7 @@ export function Art() {
   const video = useRef<HTMLVideoElement>(null);
   const [art, setArt] = useState<ArtVideo | null | undefined>(undefined); // undefined = loading
   const [error, setError] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [needsPlay, setNeedsPlay] = useState(false); // it didn't start by itself
 
   useEffect(() => {
     api
@@ -29,13 +29,21 @@ export function Art() {
     return () => root.classList.remove("art-page");
   }, []);
 
-  // Start by itself, unless the visitor asked for less motion (then they press play).
-  // Browsers can refuse, e.g. iOS low power mode; the play button covers that too.
-  const play = useCallback(() => void video.current?.play().catch(() => {}), []);
+  // Start by itself, unless the visitor asked for less motion. Browsers can also refuse,
+  // e.g. iOS low power mode. Only then is there a play button; there's no pausing after.
+  const play = useCallback(
+    () =>
+      void video.current?.play().catch((e: DOMException) => {
+        if (e.name === "NotAllowedError") setNeedsPlay(true);
+      }),
+    [],
+  );
   const url = art?.url; // not `art`: refetching the same video must not reset the button
   useEffect(() => {
-    setPlaying(false);
-    if (url && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) play();
+    setNeedsPlay(false);
+    if (!url) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setNeedsPlay(true);
+    else play();
   }, [url, play]);
 
   useSpotlight(stage);
@@ -56,8 +64,7 @@ export function Art() {
             disablePictureInPicture
             preload="auto"
             aria-label="Art video"
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPlay={() => setNeedsPlay(false)}
             onError={() => setError("The video couldn't be played.")}
           />
         )}
@@ -75,9 +82,9 @@ export function Art() {
       )}
 
       <div className="art-controls">
-        {art && (
-          <button type="button" onClick={() => (playing ? video.current?.pause() : play())} aria-label={playing ? "Pause video" : "Play video"}>
-            <Icon name={playing ? "pause" : "play"} size={16} />
+        {art && needsPlay && (
+          <button type="button" onClick={play} aria-label="Play video">
+            <Icon name="play" size={16} />
           </button>
         )}
         {profile?.isAdmin && art !== undefined && (
