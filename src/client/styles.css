@@ -159,7 +159,9 @@ html.splash-page body {
   margin: 0;
   font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
-  font-size: clamp(24px, min(10vw, 100dvh - 140px), 190px); /* the height only matters on very short screens */
+  /* Fills the width: "Echo of Lamb" is about 6.25em wide, so dividing the usable width by 6.6 keeps it
+     on one line with room to spare. The height only matters on very short screens. */
+  font-size: max(24px, min((100vw - 48px) / 6.6, 100dvh - 140px));
   line-height: 0.9;
   letter-spacing: -0.03em;
   color: #141517;
@@ -330,12 +332,7 @@ html.splash-page body {
   color: #ffffff;
 }
 
-/* Phones: the headline grows to fill the width instead of sitting at 10vw. "Echo of Lamb" is about 6.25em
-   wide, so dividing the usable width by 6.6 keeps it on one line with room to spare. */
 @media (max-width: 640px) {
-  .splash-headline {
-    font-size: clamp(24px, min((100vw - 48px) / 6.6, 100dvh - 140px), 190px);
-  }
   .site-nav {
     gap: 24px;
   }
