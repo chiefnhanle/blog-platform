@@ -73,7 +73,7 @@ test.describe("visitor", () => {
       await page.goto(url);
       await noHorizontalScroll(page);
       await page.getByRole("link", { name: "Home page" }).click();
-      await expect(page).toHaveURL(//$/);
+      await expect(page).toHaveURL("/");
       await expect(page.locator(".splash-headline")).toBeVisible();
     }
   });
