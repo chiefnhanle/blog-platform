@@ -105,13 +105,14 @@ api.post("/posts/:id/comments", async (c) => {
   }).then((r) => r.json<{ success: boolean }>());
   if (!verify.success) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
 
-  // Rate limit: 5 comments per 10 minutes per IP (stored hashed, never raw)
+  // Rate limit: 30 comments per 10 minutes per IP (stored hashed, never raw). Roomy because
+  // people on the same Wi-Fi or mobile carrier can share an IP; Turnstile handles bots.
   const ipHash = await sha256Hex(`${clientIp(c.req.raw)}:${c.env.SESSION_SECRET}`);
   const recent = await c.env.DB
     .prepare("SELECT COUNT(*) AS n FROM comments WHERE ip_hash = ? AND created_at > ?")
     .bind(ipHash, new Date(Date.now() - 10 * 60_000).toISOString())
     .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= 5) return c.json({ error: "Slow down a little, try again in a few minutes" }, 429);
+  if ((recent?.n ?? 0) >= 30) return c.json({ error: "Slow down a little, try again in a few minutes" }, 429);
 
   const id = newId();
   await c.env.DB

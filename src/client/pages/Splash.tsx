@@ -29,7 +29,7 @@ export function Splash() {
   const images = useGalleryImages();
   const current = useFlicker(images);
 
-  // Dark page background, including overscroll, only while this page is up
+  // Silver page background, including overscroll, only while this page is up
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add("splash-page");
@@ -43,6 +43,7 @@ export function Splash() {
 
   return (
     <div className="splash">
+      <div className="splash-metal" aria-hidden="true" />
       <main className="splash-main">
         <h1 className="splash-headline">
           <Link to={GALLERY_URL} className="splash-echo" aria-label="Echo of: open the gallery">
