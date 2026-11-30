@@ -46,8 +46,8 @@ body {
 }
 
 /* ---------------------------------------------------------------- landing page (Splash.tsx)
-   Dark type on smooth steel whatever the system theme. The moving parts are the
-   steel's shine and the glow on "Echo of"; the images inside it hard-cut. */
+   Smooth steel whatever the system theme, with "Lamb" raised out of it. The moving
+   parts are the shine on both and the hover glow; the images in "Echo of" hard-cut. */
 html.splash-page,
 html.splash-page body {
   background: #a3a6aa;
@@ -165,6 +165,105 @@ html.splash-page body {
   background-position: center;
   -webkit-background-clip: text;
   background-clip: text;
+}
+
+/* "Lamb" raised out of the sheet, in the same steel. Two copies of the word: behind
+   (::before), a lit edge, a fine dark outline, the solid sides and the shadow on the
+   sheet; in front, the face. The outline and dark sides keep it readable, because the
+   face is as bright as the sheet around it. */
+.splash-lamb {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  transition: transform 0.25s ease;
+}
+.splash-lamb::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: #505358;
+  text-shadow:
+    -0.006em -0.006em 0 #ffffff,
+    -0.016em -0.016em 0 #1c1e21,
+    -0.016em 0 0 #1c1e21,
+    0 -0.016em 0 #1c1e21,
+    0.012em -0.012em 0 #1c1e21,
+    -0.012em 0.012em 0 #1c1e21,
+    0.006em 0.006em 0 #4c4f54,
+    0.012em 0.012em 0 #494b50,
+    0.018em 0.018em 0 #45484c,
+    0.024em 0.024em 0 #414448,
+    0.030em 0.030em 0 #3d4044,
+    0.036em 0.036em 0 #3a3c40,
+    0.042em 0.042em 0 #36393d,
+    0.048em 0.048em 0 #323539,
+    0.054em 0.054em 0 #2f3135,
+    0.060em 0.060em 0 #2b2d31,
+    0.066em 0.066em 0 #27292d,
+    0.072em 0.072em 0 #232629,
+    0.078em 0.078em 0 #202225,
+    0.084em 0.084em 0 #1c1e21,
+    0.1em 0.11em 0.03em rgb(20 22 26 / 0.5),
+    0.14em 0.17em 0.12em rgb(20 22 26 / 0.4);
+}
+.splash-lamb-face {
+  display: block;
+  /* Room for the last letter, which tight letter-spacing pushes past the box */
+  margin-right: -0.06em;
+  padding-right: 0.06em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  /* The shine (moves), over the sheet's own bands */
+  background:
+    linear-gradient(
+        186deg,
+        rgb(255 255 255 / 0) 35%,
+        rgb(255 255 255 / 0.16) 43%,
+        rgb(255 255 255 / 0.42) 50%,
+        rgb(255 255 255 / 0.16) 57%,
+        rgb(255 255 255 / 0) 65%
+      )
+      0 0 / 100% 300%,
+    linear-gradient(184deg, #b3b5b8 0%, #adb0b3 20%, #a0a3a7 40%, #b3b5b8 58%, #a3a6aa 76%, #abaeb1 90%, #9a9da1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: splash-lamb-shine 14s ease-in-out infinite alternate;
+}
+@keyframes splash-lamb-shine {
+  from {
+    background-position:
+      0 100%,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
+.splash-echo:hover .splash-lamb,
+.splash-echo:focus-visible .splash-lamb {
+  transform: translate(-0.015em, -0.02em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-lamb-face {
+    animation: none;
+  }
+  .splash-lamb {
+    transition: none;
+  }
+}
+/* High contrast modes drop backgrounds: show plain text instead */
+@media (forced-colors: active) {
+  .splash-lamb::before {
+    content: none;
+  }
+  .splash-lamb-face {
+    color: LinkText;
+    -webkit-text-fill-color: LinkText;
+    background: none;
+  }
 }
 
 .splash-nav {
