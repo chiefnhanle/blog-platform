@@ -1,5 +1,5 @@
 import type { PostLayout } from "../shared/layout";
-import type { ArtVideo, Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
+import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -55,9 +55,51 @@ export const api = {
   art: () => request<{ video: ArtVideo | null }>("/art"),
   /** Show an already-uploaded video on the art page, replacing the current one */
   setArtVideo: (mediaId: string) => request<{ video: ArtVideo }>("/admin/art", { method: "PUT", body: json({ mediaId }) }),
+  uploadArtVideo,
   removeArtVideo: () => request<{ video: null }>("/admin/art", { method: "DELETE" }),
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),
 };
+
+/**
+ * Send a large art video in pieces and store it as it is. Each piece is tried
+ * three times; if the upload fails for good, what was sent is thrown away.
+ */
+async function uploadArtVideo(
+  file: File,
+  info: { width: number; height: number; poster: Blob | null },
+  onProgress: (fraction: number) => void,
+): Promise<{ id: string }> {
+  const { key, uploadId } = await request<{ key: string; uploadId: string }>("/admin/art/upload", {
+    method: "POST",
+    body: json({ type: file.type, size: file.size }),
+  });
+  const query = `key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}`;
+  try {
+    const parts: { partNumber: number; etag: string }[] = [];
+    for (let start = 0; start < file.size; start += LIMITS.artPartBytes) {
+      const body = file.slice(start, start + LIMITS.artPartBytes);
+      const send = () =>
+        request<{ partNumber: number; etag: string }>(`/admin/art/upload?${query}&part=${parts.length + 1}`, {
+          method: "PUT",
+          body,
+          headers: { "content-type": "application/octet-stream" },
+        });
+      parts.push(await send().catch(send).catch(send));
+      onProgress((start + body.size) / file.size);
+    }
+    const form = new FormData();
+    form.set("key", key);
+    form.set("uploadId", uploadId);
+    form.set("parts", json(parts));
+    form.set("width", String(info.width));
+    form.set("height", String(info.height));
+    if (info.poster) form.set("poster", info.poster, "poster.jpg");
+    return await request<{ id: string }>("/admin/art/upload/complete", { method: "POST", body: form });
+  } catch (e) {
+    await request(`/admin/art/upload?${query}`, { method: "DELETE" }).catch(() => {});
+    throw e;
+  }
+}
 
 /**
  * Downscale to at most 2048px and re-encode before upload. Re-encoding through

@@ -85,6 +85,8 @@ export const LIMITS = {
   mediaBytes: 12 * 1024 * 1024, // per image or video as stored and served
   videoUploadBytes: 100 * 1024 * 1024, // Cloudflare Media Transformations input limit
   videoSeconds: 60, // longest video Media Transformations will output
+  artVideoBytes: 500 * 1024 * 1024, // art page only: bigger or longer videos are stored and played as they are
+  artPartBytes: 20 * 1024 * 1024, // ...and sent in pieces, as Cloudflare caps each request at 100 MB
   bio: 300,
   displayName: 50,
   categories: 6,

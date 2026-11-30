@@ -232,6 +232,45 @@ test.describe("owner", () => {
     await expect(page).toHaveURL(/\/gallery$/);
   });
 
+  test("a large art video uploads in pieces, plays back byte for byte, and is deleted when removed", async ({ page }) => {
+    await signIn(page);
+    const api = page.request;
+    const before = (await (await api.get("/api/art")).json()).video;
+    test.skip(before !== null, "would replace the local art video");
+
+    const part = 20 * 1024 * 1024;
+    const data = Buffer.alloc(part + 1000, 7);
+    data.fill(9, part);
+    expect((await api.post("/api/admin/art/upload", { data: { type: "video/mp4", size: 501 * 1024 * 1024 } })).status()).toBe(400);
+    expect((await api.post("/api/admin/art/upload", { data: { type: "text/html", size: 10 } })).status()).toBe(400);
+    const { key, uploadId } = await (await api.post("/api/admin/art/upload", { data: { type: "video/mp4", size: data.length } })).json();
+    const parts = [];
+    for (const [i, body] of [data.subarray(0, part), data.subarray(part)].entries()) {
+      const res = await api.put("/api/admin/art/upload", {
+        params: { key, uploadId, part: i + 1 },
+        data: body,
+        headers: { "content-type": "application/octet-stream" },
+      });
+      expect(res.ok()).toBe(true);
+      parts.push(await res.json());
+    }
+    const done = await api.post("/api/admin/art/upload/complete", {
+      multipart: { key, uploadId, parts: JSON.stringify(parts), width: "640", height: "360", poster: { name: "p.png", mimeType: "image/png", buffer: png() } },
+    });
+    expect(done.status()).toBe(201);
+    const { video } = await (await api.put("/api/admin/art", { data: { mediaId: (await done.json()).id } })).json();
+    expect(video.posterUrl).toBeTruthy();
+
+    const tail = await api.get(video.url, { headers: { range: `bytes=${part - 2}-${part + 1}` } });
+    expect(tail.status()).toBe(206);
+    expect([...(await tail.body())]).toEqual([7, 7, 9, 9]);
+    expect(tail.headers()["content-range"]).toBe(`bytes ${part - 2}-${part + 1}/${data.length}`);
+
+    await api.delete("/api/admin/art");
+    expect((await api.get(video.url)).status()).toBe(404);
+    expect((await api.get(video.posterUrl)).status()).toBe(404);
+  });
+
   test("settings opens from the owner bar and has a way back", async ({ page }) => {
     await signIn(page);
     await page.getByRole("navigation", { name: "Owner controls" }).getByRole("button", { name: "Settings" }).click();

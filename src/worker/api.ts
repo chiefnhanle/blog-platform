@@ -400,6 +400,71 @@ api.put("/admin/art", async (c) => {
   return c.json({ video: toArtVideo(row, new URL(c.req.url).origin) });
 });
 
+// Art videos too big or too long for Media Transformations: sent in pieces (an R2
+// multipart upload) and stored as they are. Start, send parts, then complete, which
+// adds the media row; PUT /admin/art puts it on the page.
+const ART_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
+const ART_KEY = /^media\/[0-9a-f-]{36}\.(mp4|webm)$/;
+
+function artUpload(env: Env, key: unknown, uploadId: unknown) {
+  if (typeof key !== "string" || !ART_KEY.test(key) || typeof uploadId !== "string" || !uploadId) return null;
+  return env.MEDIA.resumeMultipartUpload(key, uploadId);
+}
+
+api.post("/admin/art/upload", async (c) => {
+  const body = await c.req.json<{ type?: unknown; size?: unknown }>().catch(() => null);
+  const type = String(body?.type);
+  const ext = Object.hasOwn(ART_TYPES, type) ? ART_TYPES[type] : null;
+  if (!ext) return c.json({ error: "Videos over 100 MB or 60 seconds need to be MP4 or WebM" }, 400);
+  const size = Number(body?.size);
+  if (!(size > 0) || size > LIMITS.artVideoBytes) return c.json({ error: "Videos can be up to 500 MB" }, 400);
+  const up = await c.env.MEDIA.createMultipartUpload(`media/${crypto.randomUUID()}.${ext}`, { httpMetadata: { contentType: type } });
+  return c.json({ key: up.key, uploadId: up.uploadId }, 201);
+});
+
+api.put("/admin/art/upload", async (c) => {
+  const up = artUpload(c.env, c.req.query("key"), c.req.query("uploadId"));
+  const n = Number(c.req.query("part"));
+  const size = Number(c.req.header("content-length"));
+  const maxParts = Math.ceil(LIMITS.artVideoBytes / LIMITS.artPartBytes);
+  if (!up || !Number.isInteger(n) || n < 1 || n > maxParts || !c.req.raw.body || !size || size > LIMITS.artPartBytes) {
+    return c.json({ error: "Bad upload part" }, 400);
+  }
+  const { partNumber, etag } = await up.uploadPart(n, c.req.raw.body);
+  return c.json({ partNumber, etag });
+});
+
+api.post("/admin/art/upload/complete", async (c) => {
+  const form = await c.req.formData();
+  const up = artUpload(c.env, form.get("key"), form.get("uploadId"));
+  let parts: R2UploadedPart[] | null = null;
+  try {
+    parts = JSON.parse(String(form.get("parts")));
+  } catch {}
+  if (!up || !Array.isArray(parts) || parts.length === 0) return c.json({ error: "Bad upload" }, 400);
+  const obj = await up.complete(parts);
+  let posterKey: string | null = null;
+  try {
+    const poster = form.get("poster");
+    if (poster instanceof File) posterKey = await putImage(c.env, poster, "media");
+    const id = crypto.randomUUID();
+    const num = (k: string) => Number(form.get(k)) || null;
+    await c.env.DB
+      .prepare("INSERT INTO media (id, r2_key, content_type, width, height, kind, poster_key) VALUES (?, ?, ?, ?, ?, 'video', ?)")
+      .bind(id, up.key, up.key.endsWith(".webm") ? "video/webm" : "video/mp4", num("width"), num("height"), posterKey)
+      .run();
+    return c.json({ id }, 201);
+  } catch (e) {
+    await c.env.MEDIA.delete(posterKey ? [obj.key, posterKey] : [obj.key]);
+    throw e;
+  }
+});
+
+api.delete("/admin/art/upload", async (c) => {
+  await artUpload(c.env, c.req.query("key"), c.req.query("uploadId"))?.abort();
+  return c.json({ ok: true });
+});
+
 api.delete("/admin/art", async (c) => {
   const old = await getArtRow(c.env);
   await c.env.DB.prepare("DELETE FROM settings WHERE key = 'art_media_id'").run();

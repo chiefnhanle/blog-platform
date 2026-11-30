@@ -113,16 +113,17 @@ function OwnerControls({ hasVideo, onChanged }: { hasVideo: boolean; onChanged: 
   };
 
   const upload = (file: File) =>
-    run("Uploading and compressing… this can take a minute", async () => {
+    run("Uploading… this can take a minute", async () => {
       if (!file.type.startsWith("video/")) throw new Error("Pick a video file.");
-      if (file.size > LIMITS.videoUploadBytes) throw new Error("Videos can be up to 100 MB.");
+      if (file.size > LIMITS.artVideoBytes) throw new Error("Videos can be up to 500 MB.");
       const url = URL.createObjectURL(file);
       try {
         const { duration, width, height } = await videoInfo(url);
-        if (duration > LIMITS.videoSeconds + 0.5) {
-          throw new Error(`Videos can be up to ${LIMITS.videoSeconds} seconds (this one is ${Math.round(duration)}s).`);
-        }
-        const { id } = await api.uploadVideo(file, width, height);
+        // Short, small videos are compressed. Cloudflare can't compress the rest, so they're played as they are.
+        const compress = file.size <= LIMITS.videoUploadBytes && duration <= LIMITS.videoSeconds + 0.5;
+        const { id } = compress
+          ? await api.uploadVideo(file, width, height)
+          : await api.uploadArtVideo(file, { width, height, poster: await firstFrame(url) }, (f) => setBusy(`Uploading… ${Math.round(f * 100)}%`));
         return (await api.setArtVideo(id)).video;
       } finally {
         URL.revokeObjectURL(url);
@@ -160,6 +161,33 @@ function OwnerControls({ hasVideo, onChanged }: { hasVideo: boolean; onChanged: 
       {error && <span role="alert">{error}</span>}
     </>
   );
+}
+
+/** The video's opening frame as a JPEG, or null if the browser can't make one within 10 seconds. */
+function firstFrame(url: string): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const done = (b: Blob | null) => {
+      clearTimeout(timer);
+      v.onloadeddata = v.onerror = null;
+      v.removeAttribute("src");
+      resolve(b);
+    };
+    const timer = setTimeout(() => done(null), 10_000);
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.onerror = () => done(null);
+    v.onloadeddata = () => {
+      const scale = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(v.videoWidth * scale);
+      canvas.height = Math.round(v.videoHeight * scale);
+      canvas.getContext("2d")!.drawImage(v, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(done, "image/jpeg", 0.85);
+    };
+    v.src = url;
+  });
 }
 
 /**
