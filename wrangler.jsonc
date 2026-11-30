@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "blog-platform",
-  "account_id": "46dd24de110a8baded8743f751268aba",
+  "account_id": "9f05a4de4307a7942e424231223ecc1b",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
@@ -15,10 +15,10 @@
     "HANDLE": "me",
     // Public Turnstile site key (the matching secret is the TURNSTILE_SECRET_KEY secret).
     // Local dev overrides this with Cloudflare's always-pass test key via .dev.vars.
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGX6SmmUJWPfkSRy"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGZDiW6AK4gaBK3d"
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "blog-platform", "database_id": "5ca84f21-ca3e-48f4-a003-757fab5872e0", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "blog-platform", "database_id": "5d66eac3-8114-45f7-9b37-1c684fba80e9", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }],
   // Cloudflare Media Transformations, used to shrink uploaded videos. It has no
