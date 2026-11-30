@@ -46,25 +46,23 @@ body {
 }
 
 /* ---------------------------------------------------------------- landing page (Splash.tsx)
-   Dark type on brushed steel whatever the system theme. The moving parts are the
+   Dark type on smooth steel whatever the system theme. The moving parts are the
    steel's shine and the glow on "Echo of"; the images inside it hard-cut. */
 html.splash-page,
 html.splash-page body {
-  background: #b9bcc0;
+  background: #a3a6aa;
   color-scheme: light;
 }
 
-/* Vertically brushed stainless steel, back to front: the sheet's soft light and
-   dark bands (across the grain), a shine drifting up and down it (::before), and
-   faint brush marks on top (::after). Only the shine moves, by transform, so
-   nothing repaints. */
+/* Smooth satin steel: soft light and dark bands, with a shine drifting up and down
+   over them (::before). Only the shine moves, by transform, so nothing repaints. */
 .splash-metal {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(184deg, #b3b6b9 0%, #c3c6c8 20%, #b8bbbe 40%, #c8cacc 58%, #babdc0 76%, #c1c4c6 90%, #b2b5b8 100%);
+  background: linear-gradient(184deg, #9b9ea2 0%, #adb0b3 20%, #a0a3a7 40%, #b3b5b8 58%, #a3a6aa 76%, #abaeb1 90%, #9a9da1 100%);
 }
 .splash-metal::before {
   content: "";
@@ -81,16 +79,6 @@ html.splash-page body {
     rgb(255 255 255 / 0) 80%
   );
   animation: splash-shine 14s ease-in-out infinite alternate;
-}
-/* Noise stretched downwards into fine hairlines: one set dark, one light */
-.splash-metal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.13;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='1024'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .004' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 1.6 0 0 0 -.68'/%3E%3C/filter%3E%3Crect width='512' height='1024' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='1024'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .005' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.8 0 0 0 -.74'/%3E%3C/filter%3E%3Crect width='512' height='1024' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 @keyframes splash-shine {
   from {
