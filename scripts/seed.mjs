@@ -24,17 +24,17 @@ function readDevVar(name) {
 
 // [caption, [picsum ids], days ago]
 const POSTS = [
-  ["Morning light over the harbour. Worth the 5am alarm.", [1015], 41],
-  ["Found this little trail behind the campsite.\n\nNo one else around for hours.", [1018, 1036], 38],
+  ["Morning light over the harbour. Worth the 5am alarm. #sunrise #harbour", [1015], 41],
+  ["Found this little trail behind the campsite.\n\nNo one else around for hours. #hiking #travel", [1018, 1036], 38],
   ["", [1039], 35],
   ["Coffee, notebook, rain. Perfect Sunday.", [1060], 31],
-  ["Road trip, day 3. The car is now 40% snacks.", [1043, 1044, 1047], 28],
-  ["Fog rolling in faster than I could walk.", [1035], 24],
-  ["Some shots from the weekend in the mountains 🏔️", [1016, 1019, 1020, 1022], 20],
-  ["City at dusk. Still can't decide if I prefer this or the beach.", [1031], 16],
-  ["Tried film-style editing on these, thoughts?", [1050, 1053], 12],
-  ["Quiet streets before the market opens.", [1067], 8],
-  ["New lens arrived! First test shot.", [1069], 5],
+  ["Road trip, day 3. The car is now 40% snacks. #travel #roadtrip", [1043, 1044, 1047], 28],
+  ["Fog rolling in faster than I could walk. #hiking #weather", [1035], 24],
+  ["Some shots from the weekend in the mountains 🏔️ #hiking #travel", [1016, 1019, 1020, 1022], 20],
+  ["City at dusk. Still can't decide if I prefer this or the beach. #city #film", [1031], 16],
+  ["Tried film-style editing on these, thoughts? #film #professional", [1050, 1053], 12],
+  ["Quiet streets before the market opens. #city", [1067], 8],
+  ["New lens arrived! First test shot. #gear #professional", [1069], 5],
   ["Last light of the day 🌅 https://example.com/full-gallery", [1074, 1080], 2],
   ["Just a nice tree.", [1082], 0.2],
 ];

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { Post, Profile, TimelineMonth } from "../../shared/types";
+import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
 import { PostCard } from "../components/PostCard";
 import { Icon, Spinner, type IconName } from "../components/ui";
 import { useProfile } from "../profile";
+import { matchesTags, parseTagQuery, postTags } from "../../shared/tags";
 
 type View = "feed" | "gallery";
 
@@ -25,6 +26,29 @@ export function Home() {
 
   if (!profile) return <Spinner />;
 
+  // ?tags= comes from clicking a #tag in a caption
+  const tagTerms = parseTagQuery(params.get("tags") ?? "");
+  // Each picked category option is a tag; a post must have all of them
+  const picked = profile.categories.flatMap((c) => c.options.filter((o) => o.tag === params.get(c.key)));
+
+  /** Change one URL param, keeping the others (view and category filters survive each other). */
+  const setParam = (key: string, value: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const shown =
+    feed.posts?.filter((p) => {
+      const tags = postTags(p);
+      return picked.every((o) => tags.includes(o.tag)) && matchesTags(p, tagTerms);
+    }) ?? null;
+
   return (
     <div className="relative">
       <Timeline
@@ -37,21 +61,45 @@ export function Home() {
         }}
         refreshKey={profile.postCount}
       />
-      <ProfileCard profile={profile} />
+      {/* Single-owner site: no visible profile card, but keep a heading for screen readers */}
+      <h1 className="sr-only">{profile.displayName}</h1>
 
       {/* Feed / Gallery switcher, Instagram-style */}
-      <div ref={tabsAnchor} className="mt-6" />
+      <div ref={tabsAnchor} />
       <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-line bg-bg/90 backdrop-blur">
-        <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParams({}, { replace: true })} />
-        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParams({ view: "gallery" }, { replace: true })} />
+        <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", null)} />
+        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", "gallery")} />
       </div>
 
-      {feed.posts === null ? (
+      {feed.posts && feed.posts.length > 0 && (
+        <>
+          <CategoryFilters categories={profile.categories} value={(key) => params.get(key) ?? ""} onChange={(key, tag) => setParam(key, tag || null)} />
+          {tagTerms.length > 0 && (
+            <div className="border-b border-line px-4 py-2">
+              <button
+                onClick={() => setParam("tags", null)}
+                aria-label="Clear tag filter"
+                className="flex items-center gap-1 rounded-full border border-fg bg-card px-2.5 py-1 text-sm"
+              >
+                {tagTerms.map((t) => `#${t}`).join(" ")} <Icon name="close" size={14} />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {feed.posts === null || shown === null ? (
         <Spinner />
       ) : feed.posts.length === 0 ? (
         <p className="p-10 text-center text-muted">{profile.isAdmin ? "Your first photo goes here." : "Nothing here yet."}</p>
+      ) : shown.length === 0 ? (
+        feed.hasMore ? null : (
+          <p className="p-10 text-center text-muted">
+            No posts match {[...picked.map((o) => o.label), ...tagTerms.map((t) => `#${t}`)].join(" + ")}.
+          </p>
+        )
       ) : view === "feed" ? (
-        feed.posts.map((post) => (
+        shown.map((post) => (
           <div key={post.id} data-created={post.createdAt}>
             <PostCard
               post={post}
@@ -64,7 +112,7 @@ export function Home() {
           </div>
         ))
       ) : (
-        <Gallery posts={feed.posts} />
+        <Gallery posts={shown} />
       )}
 
       {feed.hasMore && <LoadMore onVisible={feed.loadMore} />}
@@ -143,6 +191,70 @@ function LoadMore({ onVisible }: { onVisible: () => void }) {
 
 // ---------------------------------------------------------------- pieces
 
+/** Four category dropdowns in a 2x2 grid above the posts. */
+function CategoryFilters({
+  categories,
+  value,
+  onChange,
+}: {
+  categories: Category[];
+  value: (key: string) => string;
+  onChange: (key: string, tag: string) => void;
+}) {
+  const usable = categories.filter((c) => c.options.length > 0); // a new category shows once it has options
+  if (usable.length === 0) return null;
+  return (
+    <div className="grid grid-cols-2 gap-2 border-b border-line px-4 py-3">
+      {usable.map((c) => (
+        <CategorySelect key={c.key} label={c.label} options={c.options} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A native <select> (so phones get their own picker) laid invisibly over a
+ * styled face. Nothing picked: grey dashed outline, "Type: Any". Picked: solid.
+ */
+function CategorySelect({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { label: string; tag: string }[];
+  value: string;
+  onChange: (tag: string) => void;
+}) {
+  const current = options.find((o) => o.tag === value);
+  return (
+    <div
+      className={`relative flex min-w-0 items-center gap-1 rounded-full border px-3 py-2 text-sm transition-colors focus-within:border-accent ${
+        current ? "border-solid border-fg bg-card text-fg" : "border-dashed border-muted/60 text-muted hover:border-muted hover:text-fg"
+      }`}
+    >
+      <span className="min-w-0 flex-1 truncate">
+        {label}: <span className={current ? "font-semibold" : ""}>{current?.label ?? "Any"}</span>
+      </span>
+      <Icon name="chevronDown" size={16} />
+      <select
+        value={current ? value : ""}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`Filter by ${label.toLowerCase()}`}
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+      >
+        <option value="">Any</option>
+        {options.map((o) => (
+          <option key={o.tag} value={o.tag}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: string; active: boolean; onClick: () => void }) {
   return (
     <button
@@ -186,50 +298,6 @@ function Gallery({ posts }: { posts: Post[] }) {
         );
       })}
     </div>
-  );
-}
-
-function ProfileCard({ profile }: { profile: Profile }) {
-  return (
-    <section className="overflow-hidden rounded-xl border border-line bg-card">
-      <div className="aspect-[5/2] bg-gradient-to-br from-slate-800 to-slate-600 sm:aspect-[3/1]">
-        {profile.headerUrl && <img src={profile.headerUrl} alt="" className="h-full w-full object-cover" />}
-      </div>
-      <div className="px-5 pb-5 sm:px-8 sm:pb-6">
-        <div className="mb-4 flex items-start justify-between">
-          <div className="-mt-12 w-fit rounded-full border-4 border-card sm:-mt-16">
-            <div className="h-20 w-20 overflow-hidden rounded-full sm:h-28 sm:w-28">
-              {profile.avatarUrl ? (
-                <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-line text-4xl font-semibold text-muted sm:text-5xl">
-                  {profile.displayName.trim().charAt(0).toUpperCase() || "?"}
-                </div>
-              )}
-            </div>
-          </div>
-          {profile.isAdmin && (
-            <Link
-              to="/settings"
-              aria-label="Settings"
-              title="Edit profile & settings"
-              className="-mr-2 mt-3 rounded-full p-2.5 text-muted transition-colors hover:bg-bg hover:text-fg"
-            >
-              <Icon name="settings" size={20} />
-            </Link>
-          )}
-        </div>
-        <h1 className="text-2xl font-bold">{profile.displayName}</h1>
-        <p className="text-muted">@{profile.handle}</p>
-        <p className="mt-3 text-muted">
-          <b className="font-semibold text-link">{profile.postCount}</b> posts
-          {profile.joinedAt && (
-            <> · since {new Date(profile.joinedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</>
-          )}
-        </p>
-        {profile.bio && <p className="mt-4 whitespace-pre-wrap">{profile.bio}</p>}
-      </div>
-    </section>
   );
 }
 

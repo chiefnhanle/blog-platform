@@ -1,22 +1,73 @@
 import { useEffect, useRef, useState } from "react";
-import { LIMITS, type Post, type Profile } from "../../shared/types";
+import { categoryTags } from "../../shared/categories";
+import { tagAtCaret } from "../../shared/tags";
+import { LIMITS, type Post, type Profile, type TagCount } from "../../shared/types";
 import { api, prepareImage } from "../api";
-import { Avatar, Button, Icon } from "./ui";
+import { renderPdfPages } from "../pdf";
+import { Button, Icon } from "./ui";
 
 interface Draft {
   key: string;
-  file: File;
+  /** A photo to shrink at post time, or a PDF page that's already rendered */
+  source: File | { blob: Blob; width: number; height: number };
   preview: string;
   alt: string;
 }
+
+const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
 export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (post: Post) => void }) {
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null); // "Reading report.pdf… 3/12"
+  const count = useRef(0); // drafts.length, readable while a PDF is still rendering
+  count.current = drafts.length;
   const fileInput = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const tags = useKnownTags(categoryTags(profile.categories));
+  const [caret, setCaret] = useState(0);
+  const [highlight, setHighlight] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+
+  // #tag autocomplete: suggest known tags that start with what's typed after "#"
+  const typing = tagAtCaret(text, caret);
+  const suggestions =
+    typing && !dismissed ? tags.filter((t) => t.tag.startsWith(typing.tag) && t.tag !== typing.tag).slice(0, 6) : [];
+  const active = Math.min(highlight, suggestions.length - 1);
+
+  const trackCaret = (el: HTMLTextAreaElement) => setCaret(el.selectionStart);
+
+  const pickTag = (tag: string) => {
+    if (!typing) return;
+    const insert = `#${tag} `;
+    const rest = text.slice(caret).replace(/^[\p{L}\p{N}_-]*\s?/u, ""); // drop the rest of the word being replaced
+    const next = text.slice(0, typing.start) + insert + rest;
+    const pos = typing.start + insert.length;
+    setText(next);
+    setCaret(pos);
+    setHighlight(0);
+    requestAnimationFrame(() => {
+      textarea.current?.focus();
+      textarea.current?.setSelectionRange(pos, pos);
+    });
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (suggestions.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setHighlight((active + step + suggestions.length) % suggestions.length);
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      pickTag(suggestions[active].tag);
+    } else if (e.key === "Escape") {
+      e.stopPropagation(); // close the suggestions, not the whole sheet
+      setDismissed(true);
+    }
+  };
 
   useEffect(() => () => drafts.forEach((d) => URL.revokeObjectURL(d.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -28,23 +79,60 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
     }
   }, [text]);
 
-  const addFiles = (files: FileList | null) => {
-    if (!files) return;
-    const next = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
-      .slice(0, LIMITS.mediaPerPost - drafts.length)
-      .map((file) => ({ key: crypto.randomUUID(), file, preview: URL.createObjectURL(file), alt: "" }));
-    setDrafts((d) => [...d, ...next]);
+  /** Photos are added as they are; a PDF is added as one image per page, in order. */
+  const addFiles = async (list: FileList | null) => {
+    if (!list || reading) return;
+    setError(null);
+    const files = Array.from(list).filter((f) => f.type.startsWith("image/") || isPdf(f));
+    for (const file of files) {
+      const room = LIMITS.mediaPerPost - count.current;
+      if (room <= 0) {
+        setError(`A post can hold up to ${LIMITS.mediaPerPost} images, so some were left out.`);
+        return;
+      }
+      if (!isPdf(file)) {
+        const draft = { key: crypto.randomUUID(), source: file, preview: URL.createObjectURL(file), alt: "" };
+        count.current++;
+        setDrafts((d) => [...d, draft]);
+        continue;
+      }
+      const name = file.name.replace(/\.pdf$/i, "");
+      setReading(`Reading ${file.name}…`);
+      try {
+        const { total } = await renderPdfPages(file, room, ({ blob, width, height, page, total }) => {
+          setReading(`Reading ${file.name}… ${page}/${Math.min(total, room)}`);
+          const draft = { key: crypto.randomUUID(), source: { blob, width, height }, preview: URL.createObjectURL(blob), alt: `${name}, page ${page} of ${total}` };
+          count.current++;
+          setDrafts((d) => [...d, draft]);
+        });
+        if (total > room) setError(`Only the first ${room} of ${total} pages fit (up to ${LIMITS.mediaPerPost} images per post).`);
+      } catch (e) {
+        setError(`Couldn't read ${file.name}: ${(e as Error).message}`);
+      } finally {
+        setReading(null);
+      }
+    }
   };
+
+  const move = (key: string, by: -1 | 1) =>
+    setDrafts((all) => {
+      const i = all.findIndex((d) => d.key === key);
+      const j = i + by;
+      if (i < 0 || j < 0 || j >= all.length) return all;
+      const next = [...all];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       const media = [];
-      for (const d of drafts) {
-        const { blob, width, height } = await prepareImage(d.file);
-        const { id } = await api.uploadMedia(blob, width, height);
+      for (const [i, d] of drafts.entries()) {
+        if (drafts.length > 1) setReading(`Uploading ${i + 1}/${drafts.length}…`);
+        const { blob, width, height } = d.source instanceof File ? await prepareImage(d.source) : d.source;
+        const { id } = await api.uploadMedia(blob, width, height, d.source instanceof File ? "photo" : "page");
         media.push({ id, alt: d.alt });
       }
       const post = await api.createPost(text, media);
@@ -56,11 +144,12 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setReading(null);
     }
   };
 
   const remaining = LIMITS.postContent - text.length;
-  const canPost = !busy && remaining >= 0 && (text.trim().length > 0 || drafts.length > 0);
+  const canPost = !busy && !reading && remaining >= 0 && (text.trim().length > 0 || drafts.length > 0);
 
   return (
     <div
@@ -71,54 +160,88 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
         addFiles(e.dataTransfer.files);
       }}
     >
-      <div className="hidden sm:block">
-        <Avatar src={profile.avatarUrl} name={profile.displayName} />
-      </div>
       <div className="min-w-0 flex-1">
         <textarea
           ref={textarea}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            trackCaret(e.target);
+            setHighlight(0);
+            setDismissed(false);
+          }}
+          onSelect={(e) => trackCaret(e.currentTarget)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={suggestions.length > 0}
+          aria-controls="tag-suggestions"
+          aria-activedescendant={suggestions.length > 0 ? `tag-suggestion-${active}` : undefined}
           onPaste={(e) => addFiles(e.clipboardData.files)}
-          placeholder="Share a photo…"
+          placeholder="Share a photo… add #tags to file it"
           rows={3}
           autoFocus
           className="w-full resize-none bg-transparent py-1 text-lg outline-none sm:py-2 sm:text-xl placeholder:text-muted"
         />
-        {drafts.length > 0 && (
-          <div className={`mt-2 grid gap-2 ${drafts.length > 1 ? "grid-cols-2" : ""}`}>
-            {drafts.map((d) => (
-              <div key={d.key} className="overflow-hidden rounded-xl border border-line">
-                <div className="relative">
-                  <img src={d.preview} alt="" className="max-h-72 w-full object-cover" />
-                  <button
-                    onClick={() => setDrafts((all) => all.filter((x) => x.key !== d.key))}
-                    className="absolute top-2 left-2 rounded-full bg-black/70 p-1.5 text-white hover:bg-black/90"
-                    aria-label="Remove image"
-                  >
-                    <Icon name="close" size={16} />
-                  </button>
-                </div>
-                <input
-                  value={d.alt}
-                  onChange={(e) => setDrafts((all) => all.map((x) => (x.key === d.key ? { ...x, alt: e.target.value } : x)))}
-                  placeholder="Describe this image (alt text)"
-                  maxLength={1500}
-                  className="w-full border-t border-line bg-transparent px-3 py-2 text-base outline-none sm:text-[14px]"
-                />
-              </div>
+        {suggestions.length > 0 && (
+          <ul id="tag-suggestions" role="listbox" aria-label="Tag suggestions" className="mb-1 flex flex-wrap gap-1.5">
+            {suggestions.map(({ tag, count }, i) => (
+              <li
+                key={tag}
+                id={`tag-suggestion-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()} // keep the textarea focused
+                onClick={() => pickTag(tag)}
+                className={`cursor-pointer rounded-full border px-2.5 py-1 text-sm transition-colors ${
+                  i === active ? "border-fg text-fg" : "border-line text-muted hover:border-fg hover:text-fg"
+                }`}
+              >
+                #{tag}
+                {count > 0 && <span className="ml-1 text-xs tabular-nums">{count}</span>}
+              </li>
             ))}
+          </ul>
+        )}
+        {drafts.length === 1 && (
+          <div className="mt-2">
+            <DraftCard draft={drafts[0]} onAlt={(alt) => setDrafts([{ ...drafts[0], alt }])} onRemove={() => setDrafts([])} />
           </div>
+        )}
+        {drafts.length > 1 && (
+          // Several images: a scrollable strip, in the order the carousel will show them
+          <ol aria-label="Images in this post" className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
+            {drafts.map((d, i) => (
+              <li key={d.key} className="w-40 shrink-0 snap-start sm:w-44">
+                <DraftCard
+                  draft={d}
+                  index={i}
+                  compact
+                  onAlt={(alt) => setDrafts((all) => all.map((x) => (x.key === d.key ? { ...x, alt } : x)))}
+                  onRemove={() => setDrafts((all) => all.filter((x) => x.key !== d.key))}
+                  onMove={(by) => move(d.key, by)}
+                  first={i === 0}
+                  last={i === drafts.length - 1}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+        {reading && (
+          <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-muted">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent" />
+            {reading}
+          </p>
         )}
         {error && <p className="mt-2 text-[14px] text-red-500">{error}</p>}
         <div className="mt-2 flex items-center border-t border-line pt-2">
-          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
+          <input ref={fileInput} type="file" accept="image/*,application/pdf,.pdf" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
           <button
             onClick={() => fileInput.current?.click()}
-            disabled={drafts.length >= LIMITS.mediaPerPost}
+            disabled={drafts.length >= LIMITS.mediaPerPost || !!reading}
             className="rounded-full p-2 text-link hover:bg-line disabled:opacity-40"
-            aria-label="Add photos"
-            title={`Add photos (up to ${LIMITS.mediaPerPost})`}
+            aria-label="Add photos or a PDF"
+            title={`Add photos or a PDF (up to ${LIMITS.mediaPerPost} images; each PDF page is one)`}
           >
             <Icon name="image" size={20} />
           </button>
@@ -132,6 +255,68 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Tags already used in captions (most used first), then the category tags not used yet. */
+function useKnownTags(extra: string[]): TagCount[] {
+  const [used, setUsed] = useState<TagCount[]>([]);
+  useEffect(() => {
+    api.tags().then(setUsed).catch(console.error);
+  }, []);
+  const seen = new Set(used.map((t) => t.tag));
+  return [...used, ...extra.filter((t) => !seen.has(t)).map((tag) => ({ tag, count: 0 }))];
+}
+
+function DraftCard({
+  draft,
+  index,
+  compact,
+  first,
+  last,
+  onAlt,
+  onRemove,
+  onMove,
+}: {
+  draft: Draft;
+  index?: number;
+  compact?: boolean;
+  first?: boolean;
+  last?: boolean;
+  onAlt: (alt: string) => void;
+  onRemove: () => void;
+  onMove?: (by: -1 | 1) => void;
+}) {
+  const overlay = "rounded-full bg-black/70 p-1.5 text-white hover:bg-black/90 disabled:opacity-30";
+  return (
+    <div className="overflow-hidden rounded-xl border border-line">
+      <div className="relative">
+        <img src={draft.preview} alt="" className={compact ? "aspect-square w-full bg-white object-contain" : "max-h-72 w-full object-cover"} />
+        <button onClick={onRemove} className={`absolute top-2 left-2 ${overlay}`} aria-label="Remove image">
+          <Icon name="close" size={16} />
+        </button>
+        {index !== undefined && (
+          <span className="absolute top-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">{index + 1}</span>
+        )}
+        {onMove && (
+          <div className="absolute right-2 bottom-2 flex gap-1">
+            <button onClick={() => onMove(-1)} disabled={first} className={overlay} aria-label="Move earlier">
+              <Icon name="back" size={14} />
+            </button>
+            <button onClick={() => onMove(1)} disabled={last} className={overlay} aria-label="Move later">
+              <Icon name="back" size={14} className="rotate-180" />
+            </button>
+          </div>
+        )}
+      </div>
+      <input
+        value={draft.alt}
+        onChange={(e) => onAlt(e.target.value)}
+        placeholder={compact ? "Alt text" : "Describe this image (alt text)"}
+        maxLength={1500}
+        className="w-full border-t border-line bg-transparent px-3 py-2 text-base outline-none sm:text-[14px]"
+      />
     </div>
   );
 }

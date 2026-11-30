@@ -7,6 +7,9 @@ import { PostCard } from "../components/PostCard";
 import { PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
 
+// Each column still scrolls (long captions, many comments), just without a visible bar
+const column = "lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden";
+
 export function PostPage() {
   const { id } = useParams<{ id: string }>();
   const { profile } = useProfile();
@@ -26,6 +29,12 @@ export function PostPage() {
     load();
   }, [load]);
 
+  // Desktop only (see styles.css): no page scroll, the two columns scroll instead
+  useEffect(() => {
+    document.documentElement.classList.add("lock-scroll");
+    return () => document.documentElement.classList.remove("lock-scroll");
+  }, []);
+
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
 
   return (
@@ -36,17 +45,32 @@ export function PostPage() {
       ) : !detail || !profile ? (
         <Spinner />
       ) : (
-        <>
-          <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/")} />
-          <CommentForm
-            postId={detail.post.id}
-            profile={profile}
-            onAdded={(c) => setDetail((d) => d && { ...d, comments: [...d.comments, c], post: { ...d.post, commentCount: d.post.commentCount + 1 } })}
-          />
-          {detail.comments.map((c) => (
-            <CommentItem key={c.id} comment={c} profile={profile} onChange={load} />
-          ))}
-        </>
+        // Phones: post, then comments, then the comment box; the page scrolls as usual.
+        // Desktop: the page is locked to the window height; the post (left) and
+        // the comments (right) each scroll inside their own column, and the
+        // comment box stays pinned to the bottom of the right column.
+        <div className="lg:grid lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10">
+          <div className={`${column} min-w-0 lg:[&>article]:border-b-0 lg:[&>article]:pt-0`}>
+            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/")} />
+            {profile.isAdmin && <div className="hidden h-16 lg:block" />}
+          </div>
+          <aside aria-label="Comments" className="lg:flex lg:h-full lg:flex-col lg:border-l lg:border-line lg:pl-6">
+            <div className={`${column} lg:min-h-0 lg:flex-1 lg:[&>article:first-child]:pt-0`}>
+              {detail.comments.length === 0 ? (
+                <p className="py-6 text-center text-muted lg:flex lg:h-full lg:items-center lg:justify-center lg:py-0">No comments</p>
+              ) : (
+                detail.comments.map((c) => <CommentItem key={c.id} comment={c} profile={profile} onChange={load} />)
+              )}
+            </div>
+            <div className="shrink-0 lg:pt-3 lg:[&>form]:mt-0">
+              <CommentForm
+                postId={detail.post.id}
+                profile={profile}
+                onAdded={(c) => setDetail((d) => d && { ...d, comments: [...d.comments, c], post: { ...d.post, commentCount: d.post.commentCount + 1 } })}
+              />
+            </div>
+          </aside>
+        </div>
       )}
     </>
   );

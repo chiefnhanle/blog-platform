@@ -45,30 +45,16 @@ async function noHorizontalScroll(page: Page) {
 }
 
 test.describe("visitor", () => {
-  test("sees the profile and feed, but no owner controls or sign-in link", async ({ page }) => {
+  test("sees the feed, but no profile card, owner controls or sign-in link", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1); // screen-reader-only site heading
+    await expect(page.locator("section h1")).toHaveCount(0); // profile card is suppressed
     await expect(page.getByRole("button", { name: "Feed" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Gallery" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Owner controls" })).toHaveCount(0);
     await expect(page.locator('a[href="/login"]')).toHaveCount(0);
     await expect(page.locator("footer:not(article footer)")).toHaveCount(0);
     await noHorizontalScroll(page);
-  });
-
-  test("letter placeholder avatar fits inside its circle", async ({ page }) => {
-    // Pretend no profile photo is set, so the letter placeholder renders
-    await page.route("**/api/profile", async (route) => {
-      const res = await route.fetch();
-      await route.fulfill({ response: res, json: { ...(await res.json()), avatarUrl: null } });
-    });
-    await page.goto("/");
-    const circle = page.locator("section .rounded-full.overflow-hidden").first();
-    const inner = circle.locator("> *").first();
-    const [c, i] = await Promise.all([circle.boundingBox(), inner.boundingBox()]);
-    expect(c && i).toBeTruthy();
-    expect(Math.abs(i!.width - c!.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(i!.x - c!.x)).toBeLessThanOrEqual(1);
   });
 
   test("admin API is locked", async ({ request }) => {
@@ -79,6 +65,8 @@ test.describe("visitor", () => {
   test("gallery view shows a photo grid", async ({ page }) => {
     await page.goto("/?view=gallery");
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Feed" }).click();
+    await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
     await noHorizontalScroll(page);
   });
 });
@@ -134,10 +122,46 @@ test.describe("owner", () => {
     await expect(page.locator("article", { hasText: caption })).toHaveCount(0);
   });
 
-  test("settings opens from the profile card and has a way back", async ({ page }) => {
+  test("a PDF and a photo post as one document that scrolls down", async ({ page, browser }) => {
+    // Make a 3-page PDF with the browser itself, so no fixture file is needed
+    const gen = await browser.newPage();
+    await gen.setContent([1, 2, 3].map((n) => `<p style="font-size:80px;break-after:page">Page ${n}</p>`).join(""));
+    const pdf = await gen.pdf({ format: "A4" });
+    await gen.close();
+
     await signIn(page);
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "New post" }).click();
+    const caption = `carousel test ${Date.now()}`;
+    await page.locator("textarea").fill(caption);
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: "photo.png", mimeType: "image/png", buffer: png() },
+      { name: "deck.pdf", mimeType: "application/pdf", buffer: pdf },
+    ]);
+    const strip = page.getByRole("list", { name: "Images in this post" }).locator("li");
+    await expect(strip).toHaveCount(4, { timeout: 30_000 }); // photo + 3 pages
+    await expect(page.locator('input[placeholder="Alt text"]').nth(1)).toHaveValue("deck, page 1 of 3");
+    await page.getByRole("button", { name: "Post", exact: true }).click();
+
+    const post = page.locator("article", { hasText: caption });
+    const doc = post.getByRole("region", { name: "4 pages" });
+    await expect(doc).toContainText("1 / 4");
+    await doc.getByRole("button", { name: "Next page" }).click();
+    await expect(doc).toContainText("2 / 4");
+    // It moved down, not sideways
+    const track = doc.locator("div.snap-y");
+    expect(await track.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await noHorizontalScroll(page);
+
+    page.once("dialog", (d) => d.accept());
+    await post.getByRole("button", { name: "Delete post" }).click();
+    await expect(post).toHaveCount(0);
+  });
+
+  test("settings opens from the owner bar and has a way back", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("navigation", { name: "Owner controls" }).getByRole("button", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page).toHaveURL(/\/$/);
   });

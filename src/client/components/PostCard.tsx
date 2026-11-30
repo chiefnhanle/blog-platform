@@ -2,9 +2,10 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
 import { api, hasLiked, rememberLike } from "../api";
-import { Avatar, Icon, fullDate, timeAgo } from "./ui";
+import { splitTags } from "../../shared/tags";
+import { Icon, fullDate, timeAgo } from "./ui";
 
-export function Linkified({ text }: { text: string }) {
+export function Linkified({ text, tags = false }: { text: string; tags?: boolean }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return (
     <>
@@ -14,6 +15,16 @@ export function Linkified({ text }: { text: string }) {
             {p.replace(/^https?:\/\//, "").slice(0, 40)}
             {p.replace(/^https?:\/\//, "").length > 40 ? "…" : ""}
           </a>
+        ) : tags ? (
+          splitTags(p).map((s, j) =>
+            "tag" in s ? (
+              <Link key={`${i}-${j}`} to={`/?tags=${encodeURIComponent(`#${s.tag}`)}`} className="text-link hover:underline">
+                {s.raw}
+              </Link>
+            ) : (
+              s.text
+            ),
+          )
         ) : (
           p
         ),
@@ -22,33 +33,182 @@ export function Linkified({ text }: { text: string }) {
   );
 }
 
-export function MediaGrid({ media }: { media: MediaItem[] }) {
+const MAX_DOTS = 10; // past this, a "3 / 40" counter is clearer than a row of dots
+
+/** One photo on its own; several as a sideways carousel; a PDF as pages you scroll down. */
+export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detail?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   if (media.length === 0) return null;
-  const single = media.length === 1;
   const m0 = media[0];
   return (
     <>
+      {media.some((m) => m.kind === "page") ? (
+        <PageScroller media={media} onOpen={setOpen} detail={detail} />
+      ) : media.length === 1 ? (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(0);
+          }}
+          className="relative mt-4 block w-full overflow-hidden rounded-xl border border-line bg-card first:mt-0"
+          style={m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, 0.75)}` } : undefined}
+        >
+          <img src={m0.url} alt={m0.alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
+          {m0.alt && <AltBadge />}
+        </button>
+      ) : (
+        <Carousel media={media} onOpen={setOpen} />
+      )}
+      {open !== null && <Lightbox media={media} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />}
+    </>
+  );
+}
+
+function AltBadge() {
+  return <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 text-[12px] font-bold text-white">ALT</span>;
+}
+
+/**
+ * Native horizontal scroll with snap points, so swiping on phones and trackpads
+ * just works. Arrows (desktop), a counter and dots follow the scroll position.
+ * Sized to the first image (clamped like Instagram, 4:5 to 1.91:1); every slide
+ * is shown whole (object-contain) so PDF pages are never cropped.
+ */
+function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const m0 = media[0];
+  const ratio = m0.width && m0.height ? Math.min(Math.max(m0.width / m0.height, 0.8), 1.91) : 1;
+
+  const go = (i: number) => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: Math.max(0, Math.min(i, media.length - 1)) * el.clientWidth, behavior: "smooth" });
+  };
+  const arrow = "absolute top-1/2 hidden -translate-y-1/2 rounded-full bg-black/60 p-1.5 text-white transition-opacity hover:bg-black/80 sm:block";
+
+  return (
+    <div
+      className="group relative mt-4 overflow-hidden rounded-xl border border-line bg-card first:mt-0"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={`${media.length} images`}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") go(index + 1);
+        if (e.key === "ArrowLeft") go(index - 1);
+      }}
+    >
       <div
-        className={`mt-4 grid gap-0.5 overflow-hidden rounded-xl border border-line ${single ? "" : "aspect-[16/9] grid-cols-2"} ${media.length > 2 ? "grid-rows-2" : ""}`}
-        style={single && m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, 0.75)}` } : undefined}
+        ref={track}
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ aspectRatio: `${ratio}` }}
       >
         {media.map((m, i) => (
           <button
             key={m.id}
             onClick={(e) => {
               e.stopPropagation();
-              setOpen(i);
+              onOpen(i);
             }}
-            className={`relative block h-full w-full bg-card ${media.length === 3 && i === 0 ? "row-span-2" : ""}`}
+            aria-label={`Image ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
+            className="relative h-full w-full shrink-0 snap-center snap-always"
           >
-            <img src={m.url} alt={m.alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
-            {m.alt && <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 text-[12px] font-bold text-white">ALT</span>}
+            {/* Only images near the current one load, so a 100-page post stays light */}
+            <img src={m.url} alt={m.alt ?? ""} loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"} className="h-full w-full object-contain" />
+            {m.alt && <AltBadge />}
           </button>
         ))}
       </div>
-      {open !== null && <Lightbox media={media} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />}
-    </>
+
+      <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
+        {index + 1} / {media.length}
+      </span>
+      {index > 0 && (
+        <button onClick={() => go(index - 1)} aria-label="Previous image" className={`left-2 ${arrow}`}>
+          <Icon name="back" size={18} />
+        </button>
+      )}
+      {index < media.length - 1 && (
+        <button onClick={() => go(index + 1)} aria-label="Next image" className={`right-2 ${arrow}`}>
+          <Icon name="back" size={18} className="rotate-180" />
+        </button>
+      )}
+      {media.length <= MAX_DOTS && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+          {media.map((m, i) => (
+            <span key={m.id} className={`h-1.5 w-1.5 rounded-full shadow ${i === index ? "bg-white" : "bg-white/50"}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A PDF post: pages stacked top to bottom in a window exactly the shape of the
+ * first page, scrolled one page per swipe (snap points). At the first or last
+ * page, scrolling carries on into the feed rather than getting stuck.
+ *
+ * The window scales with the screen both ways: it's as wide as the column, but
+ * never taller than --doc-h; when that caps it, it gets narrower to keep the
+ * page's shape (and centres), so there are never empty bands beside the page.
+ * On the desktop post page, --doc-h is what's left of the window after the
+ * header, caption and footer, so the post fits without scrolling.
+ */
+function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (i: number) => void; detail: boolean }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const m0 = media[0];
+  const ratio = m0.width && m0.height ? m0.width / m0.height : 0.707; // A4 if unknown
+
+  const go = (i: number) => {
+    const el = track.current;
+    if (el) el.scrollTo({ top: Math.max(0, Math.min(i, media.length - 1)) * el.clientHeight, behavior: "smooth" });
+  };
+  const btn = "rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 disabled:opacity-30";
+
+  return (
+    <div
+      className={`relative mx-auto mt-4 overflow-hidden rounded-xl first:mt-0 [--doc-h:75dvh] ${detail ? "lg:[--doc-h:calc(100dvh_-_17rem)]" : ""}`}
+      style={{ width: `min(100%, calc(var(--doc-h) * ${ratio}))`, aspectRatio: `${ratio}` }}
+      role="region"
+      aria-roledescription="document"
+      aria-label={`${media.length} pages`}
+    >
+      <div
+        ref={track}
+        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollTop / e.currentTarget.clientHeight))}
+        className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {media.map((m, i) => (
+          <button
+            key={m.id}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(i);
+            }}
+            aria-label={`Page ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
+            className="relative h-full w-full flex-none snap-start snap-always"
+          >
+            <img src={m.url} alt={m.alt ?? ""} loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"} className="h-full w-full object-contain" />
+          </button>
+        ))}
+      </div>
+
+      <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
+        {index + 1} / {media.length}
+      </span>
+      {media.length > 1 && (
+        <div className="absolute right-2 bottom-2 flex flex-col gap-1">
+          <button onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous page" className={btn}>
+            <Icon name="back" size={16} className="rotate-90" />
+          </button>
+          <button onClick={() => go(index + 1)} disabled={index === media.length - 1} aria-label="Next page" className={btn}>
+            <Icon name="back" size={16} className="-rotate-90" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -85,7 +245,12 @@ function Lightbox({ media, index, onClose, onIndex }: { media: MediaItem[]; inde
       </button>
       <img src={m.url} alt={m.alt ?? ""} className="max-h-[92dvh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
       {m.alt && <p className="absolute inset-x-4 bottom-8 mx-auto max-w-xl rounded-lg bg-black/70 px-3 py-2 text-center text-sm text-white">{m.alt}</p>}
-      {media.length > 1 && (
+      {media.length > MAX_DOTS && (
+        <span className="absolute top-5 right-4 rounded-full bg-black/50 px-2.5 py-1 text-sm font-semibold text-white tabular-nums">
+          {index + 1} / {media.length}
+        </span>
+      )}
+      {media.length > 1 && media.length <= MAX_DOTS && (
         <div className="absolute bottom-3 flex gap-1.5">
           {media.map((_, i) => (
             <button
@@ -123,24 +288,12 @@ export function PostCard({
 
   return (
     <article className="border-b border-line py-5 sm:py-6">
-      <header className="flex items-center gap-3">
-        <Avatar src={profile.avatarUrl} name={profile.displayName} size={48} />
-        <div className="min-w-0">
-          <div className="truncate text-lg font-semibold">{profile.displayName}</div>
-          <div className="truncate text-muted">@{profile.handle}</div>
-        </div>
-        {profile.isAdmin && (
-          <button onClick={remove} className="-mr-2 ml-auto rounded-full p-2.5 text-muted hover:bg-red-500/10 hover:text-red-500" aria-label="Delete post">
-            <Icon name="trash" size={18} />
-          </button>
-        )}
-      </header>
       {post.content && (
-        <p className={`mt-4 whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
-          <Linkified text={post.content} />
+        <p className={`whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
+          <Linkified text={post.content} tags />
         </p>
       )}
-      <MediaGrid media={post.media} />
+      <MediaGrid media={post.media} detail={detail} />
       <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
         <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
           {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
@@ -152,6 +305,11 @@ export function PostCard({
         </Link>
         <span>·</span>
         <LikeButton postId={post.id} initialCount={post.likeCount} />
+        {profile.isAdmin && (
+          <button onClick={remove} className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500" aria-label="Delete post">
+            <Icon name="trash" size={18} />
+          </button>
+        )}
       </footer>
     </article>
   );

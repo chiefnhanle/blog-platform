@@ -1,4 +1,4 @@
-import type { Comment, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
+import type { Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TagCount, TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -16,6 +16,7 @@ export const api = {
   profile: () => request<Profile>("/profile"),
   posts: (before?: string) => request<PostPage>(`/posts${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   timeline: () => request<TimelineMonth[]>("/timeline"),
+  tags: () => request<TagCount[]>("/tags"),
   post: (id: string) => request<PostDetail>(`/posts/${id}`),
   comment: (postId: string, body: { name?: string; body: string; turnstileToken: string }) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json(body) }),
@@ -26,8 +27,9 @@ export const api = {
   login: (password: string) => request("/login", { method: "POST", body: json({ password }) }),
   logout: () => request("/logout", { method: "POST" }),
 
-  uploadMedia: (file: Blob, width: number, height: number) => {
+  uploadMedia: (file: Blob, width: number, height: number, kind: MediaKind = "photo") => {
     const form = new FormData();
+    form.set("kind", kind);
     form.set("file", file);
     form.set("width", String(width));
     form.set("height", String(height));
@@ -39,6 +41,8 @@ export const api = {
   setCommentHidden: (id: string, hidden: boolean) =>
     request(`/admin/comments/${id}`, { method: "PATCH", body: json({ hidden }) }),
   deleteComment: (id: string) => request(`/admin/comments/${id}`, { method: "DELETE" }),
+  updateCategories: (categories: Category[]) =>
+    request<Category[]>("/admin/categories", { method: "PUT", body: json({ categories }) }),
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),
 };
 

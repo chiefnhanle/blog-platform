@@ -1,5 +1,7 @@
 import { Hono } from "hono";
-import { LIMITS, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
+import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
+import { tagCounts } from "../shared/tags";
+import { LIMITS, type PostDetail, type Profile, type TagCount, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
 import type { Env } from "./env";
@@ -46,9 +48,19 @@ api.get("/profile", async (c) => {
     joinedAt: s.joined_at ?? null,
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY,
     isAdmin: await isAdmin(c),
+    categories: readCategories(s),
   };
   return c.json(profile);
 });
+
+function readCategories(s: Record<string, string>) {
+  if (!s.categories) return DEFAULT_CATEGORIES;
+  try {
+    return cleanCategories(JSON.parse(s.categories));
+  } catch {
+    return DEFAULT_CATEGORIES;
+  }
+}
 
 api.get("/posts", async (c) => {
   const origin = new URL(c.req.url).origin;
@@ -61,6 +73,14 @@ api.get("/timeline", async (c) => {
     .prepare("SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS count FROM posts GROUP BY month ORDER BY month DESC")
     .all<TimelineMonth>();
   return c.json(results);
+});
+
+// Every #tag used in a caption, most used first: feeds the composer's autocomplete.
+// Tags live only in caption text, so count them here rather than in SQL.
+api.get("/tags", async (c) => {
+  const { results } = await c.env.DB.prepare("SELECT content FROM posts WHERE content LIKE '%#%'").all<{ content: string }>();
+  const tags: TagCount[] = tagCounts(results);
+  return c.json(tags);
 });
 
 api.get("/posts/:id", async (c) => {
@@ -187,8 +207,8 @@ api.post("/admin/media", async (c) => {
   const id = crypto.randomUUID();
   const num = (k: string) => (form.get(k) ? Number(form.get(k)) || null : null);
   await c.env.DB
-    .prepare("INSERT INTO media (id, r2_key, content_type, width, height) VALUES (?, ?, ?, ?, ?)")
-    .bind(id, key, file.type, num("width"), num("height"))
+    .prepare("INSERT INTO media (id, r2_key, content_type, width, height, kind) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, key, file.type, num("width"), num("height"), form.get("kind") === "page" ? "page" : "photo")
     .run();
   return c.json({ id, url: mediaUrl(new URL(c.req.url).origin, key) }, 201);
 });
@@ -258,6 +278,19 @@ api.put("/admin/profile", async (c) => {
     }
   }
   return c.json({ ok: true });
+});
+
+api.put("/admin/categories", async (c) => {
+  const body = await c.req.json<{ categories?: unknown }>().catch(() => null);
+  let categories;
+  try {
+    categories = cleanCategories(body?.categories);
+  } catch (e) {
+    if (e instanceof CategoryError) return c.json({ error: e.message }, 400);
+    throw e;
+  }
+  await setSetting(c.env.DB, "categories", JSON.stringify(categories));
+  return c.json(categories);
 });
 
 export default api;

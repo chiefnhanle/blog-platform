@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./ui";
 
 /**
- * Floating owner controls, bottom center: new post + sign out.
+ * Floating owner controls, bottom center: new post, settings, sign out.
  * Small and translucent, slides away while scrolling down so it stays out of the photos' way.
  * Only rendered for the signed-in owner; visitors never see it.
  */
-export function OwnerBar({ onCompose, onLogout }: { onCompose: () => void; onLogout: () => void }) {
+export function OwnerBar({ onCompose, onSettings, onLogout }: { onCompose: () => void; onSettings: () => void; onLogout: () => void }) {
   const hidden = useHideOnScrollDown();
   return (
     <nav
@@ -16,6 +16,7 @@ export function OwnerBar({ onCompose, onLogout }: { onCompose: () => void; onLog
       }`}
     >
       <BarButton icon="plus" label="New post" onClick={onCompose} primary />
+      <BarButton icon="settings" label="Settings" onClick={onSettings} />
       <BarButton icon="logout" label="Sign out" onClick={onLogout} />
     </nav>
   );

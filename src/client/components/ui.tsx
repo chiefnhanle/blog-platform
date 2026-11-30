@@ -82,6 +82,7 @@ const ICONS = {
   grid: "icon-[lucide--grid-3x3]",
   multiple: "icon-[lucide--copy]",
   plus: "icon-[lucide--plus]",
+  chevronDown: "icon-[lucide--chevron-down]",
 } as const;
 
 export type IconName = keyof typeof ICONS;

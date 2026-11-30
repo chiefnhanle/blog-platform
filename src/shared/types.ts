@@ -10,6 +10,14 @@ export interface Profile {
   joinedAt: string | null;
   turnstileSiteKey: string;
   isAdmin: boolean;
+  categories: Category[];
+}
+
+export interface Category {
+  /** URL param name, e.g. ?type=film */
+  key: string;
+  label: string;
+  options: { label: string; tag: string }[];
 }
 
 export interface MediaItem {
@@ -19,7 +27,11 @@ export interface MediaItem {
   width: number | null;
   height: number | null;
   alt: string | null;
+  /** "page" = rendered from a PDF; a post with pages scrolls down like a document */
+  kind: MediaKind;
 }
+
+export type MediaKind = "photo" | "page";
 
 export interface Post {
   id: string;
@@ -36,6 +48,11 @@ export interface Comment {
   body: string;
   hidden: boolean;
   createdAt: string;
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
 }
 
 export interface TimelineMonth {
@@ -57,8 +74,11 @@ export const LIMITS = {
   commentBody: 1000,
   commentName: 40,
   postContent: 2000,
-  mediaPerPost: 4,
+  mediaPerPost: 100, // a carousel: photos and/or PDF pages
   mediaBytes: 15 * 1024 * 1024,
   bio: 300,
   displayName: 50,
+  categories: 6,
+  categoryOptions: 12,
+  categoryLabel: 24,
 } as const;

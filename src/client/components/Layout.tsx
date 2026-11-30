@@ -27,14 +27,17 @@ export function Layout() {
     setTimeout(() => window.dispatchEvent(new CustomEvent("post-created", { detail: post })), 0);
   };
 
+  // A post page on desktop puts comments beside the photo, so it needs more room
+  const wide = location.pathname.startsWith("/posts/");
+
   return (
-    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${profile?.isAdmin ? "pb-24" : "pb-10 sm:pb-16"}`}>
+    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${wide ? "lg:max-w-[1120px]" : ""} ${profile?.isAdmin ? "pb-24" : "pb-10 sm:pb-16"}`}>
       <div className="h-6 sm:h-10" />
       <main>
         <Outlet />
       </main>
 
-      {profile?.isAdmin && !composing && <OwnerBar onCompose={() => setComposing(true)} onLogout={logout} />}
+      {profile?.isAdmin && !composing && <OwnerBar onCompose={() => setComposing(true)} onSettings={() => navigate("/settings")} onLogout={logout} />}
 
       {composing && profile?.isAdmin && (
         <Sheet onClose={() => setComposing(false)}>
