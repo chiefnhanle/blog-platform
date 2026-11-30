@@ -45,15 +45,6 @@ export function Gallery({
             <TileImage cover={post.media[0]} hoverZoom />
             {post.media[0].kind === "video" && post.media.length === 1 && <Badge icon="play" />}
             {post.media.length > 1 && <Badge icon="multiple" />}
-            {/* Hover overlay with counts (desktop) */}
-            <div className="absolute inset-0 hidden items-center justify-center gap-5 bg-black/40 font-semibold text-white group-hover:flex">
-              <span className="flex items-center gap-1.5">
-                <Icon name="heartFilled" size={18} /> {post.likeCount}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="comment" size={18} /> {post.commentCount}
-              </span>
-            </div>
           </Link>
         );
       })}
