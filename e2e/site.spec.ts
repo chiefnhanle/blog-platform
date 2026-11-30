@@ -169,6 +169,46 @@ test.describe("owner", () => {
     await expect(post).toHaveCount(0);
   });
 
+  test("a post's gallery tile takes a shape and size, and the gallery's edit view changes it", async ({ page }) => {
+    const alt = `tile ${Date.now()}`;
+    await signIn(page);
+    await page.getByRole("button", { name: "New post" }).click();
+    const dialog = page.getByRole("dialog", { name: "New post" });
+    await dialog.locator('input[type="file"]').setInputFiles({ name: "tile.png", mimeType: "image/png", buffer: png() });
+    await dialog.getByPlaceholder("Describe this image (alt text)").fill(alt);
+    await dialog.getByRole("radio", { name: "Oval" }).click();
+    await dialog.getByRole("slider").fill("2");
+    await dialog.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.goto("/gallery");
+    const tile = page.locator(`a:has(img[alt="${alt}"])`);
+    await expect(tile).toHaveCSS("border-radius", "50%");
+    const box = await tile.boundingBox();
+    expect(box!.height / box!.width).toBeCloseTo(5 / 4, 1); // oval = 4:5 portrait ellipse
+    await noHorizontalScroll(page);
+
+    // Edit view: make it a square, smaller, and save
+    await page.getByRole("button", { name: "Edit layout" }).click();
+    const editing = page.locator(`div[data-created]:has(img[alt="${alt}"])`);
+    await editing.getByRole("combobox", { name: "Tile shape" }).selectOption("square");
+    await editing.getByRole("button", { name: "Smaller" }).click();
+    await expect(editing).toContainText("1.75×");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Edit layout" })).toBeVisible();
+
+    await page.reload();
+    await expect(tile).not.toHaveCSS("border-radius", "50%");
+    const sq = await tile.boundingBox();
+    expect(sq!.height / sq!.width).toBeCloseTo(1, 1);
+
+    // Clean up
+    await tile.click();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Delete post" }).click();
+    await expect(page).toHaveURL(/\/gallery$/);
+  });
+
   test("settings opens from the owner bar and has a way back", async ({ page }) => {
     await signIn(page);
     await page.getByRole("navigation", { name: "Owner controls" }).getByRole("button", { name: "Settings" }).click();

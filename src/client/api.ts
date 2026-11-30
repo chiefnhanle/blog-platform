@@ -1,3 +1,4 @@
+import type { PostLayout } from "../shared/layout";
 import type { Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -41,8 +42,10 @@ export const api = {
       body: file,
       headers: { "content-type": file.type || "video/mp4" },
     }),
-  createPost: (content: string, media: { id: string; alt?: string }[]) =>
-    request<Post>("/admin/posts", { method: "POST", body: json({ content, media }) }),
+  createPost: (content: string, media: { id: string; alt?: string }[], layout: PostLayout) =>
+    request<Post>("/admin/posts", { method: "POST", body: json({ content, media, layout }) }),
+  saveLayouts: (layouts: { id: string; layout: PostLayout }[]) =>
+    request("/admin/layouts", { method: "PUT", body: json({ layouts }) }),
   deletePost: (id: string) => request(`/admin/posts/${id}`, { method: "DELETE" }),
   setCommentHidden: (id: string, hidden: boolean) =>
     request(`/admin/comments/${id}`, { method: "PATCH", body: json({ hidden }) }),

@@ -30,9 +30,18 @@ export function Layout() {
 
   // A post page on desktop puts comments beside the photo, so it needs more room
   const wide = location.pathname.startsWith("/posts/");
+  // The gallery fills the window on a computer: 4rem in from the left, up to
+  // the timeline on the right (14rem kept for it on xl), at most 1600px wide
+  // and centred once the window is wider than that.
+  const gallery = location.pathname === "/gallery" && new URLSearchParams(location.search).get("view") !== "feed";
+  const width = gallery
+    ? "lg:mx-16 lg:max-w-none xl:mr-56 xl:ml-[max(4rem,calc((100vw_-_1600px_-_14rem)/2))] xl:max-w-[1600px]"
+    : wide
+      ? "lg:max-w-[1120px]"
+      : "";
 
   return (
-    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${wide ? "lg:max-w-[1120px]" : ""} ${profile?.isAdmin ? "pb-24" : "pb-10 sm:pb-16"}`}>
+    <div className={`mx-auto min-h-screen max-w-[680px] px-4 ${width} ${profile?.isAdmin ? "pb-24" : "pb-10 sm:pb-16"}`}>
       <div className="h-6 sm:h-10" />
       <main>
         <Outlet />

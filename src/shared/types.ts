@@ -1,5 +1,7 @@
 // Shapes returned by /api/*, shared by the Worker and the React app.
 
+import type { PostLayout } from "./layout";
+
 export interface Profile {
   handle: string;
   displayName: string;
@@ -42,6 +44,8 @@ export interface Post {
   media: MediaItem[];
   commentCount: number;
   likeCount: number;
+  /** Its tile in the gallery: shape and relative size */
+  layout: PostLayout;
 }
 
 export interface Comment {

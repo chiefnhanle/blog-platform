@@ -84,6 +84,9 @@ const ICONS = {
   plus: "icon-[lucide--plus]",
   play: "icon-[lucide--play]",
   chevronDown: "icon-[lucide--chevron-down]",
+  minus: "icon-[lucide--minus]",
+  resize: "icon-[lucide--move-diagonal-2]",
+  layout: "icon-[lucide--layout-dashboard]",
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
+import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
-import { Icon, Spinner, type IconName } from "../components/ui";
+import { Button, Icon, Spinner, type IconName } from "../components/ui";
 import { useProfile } from "../profile";
 import { matchesTags, parseTagQuery, postTags } from "../../shared/tags";
+import type { PostLayout } from "../../shared/layout";
 
 type View = "feed" | "gallery";
 
@@ -16,6 +18,10 @@ export function Home() {
   const feed = usePostPages();
   const { prepend } = feed;
   const tabsAnchor = useRef<HTMLDivElement>(null);
+  // Gallery edit view (owner only): unsaved tile layouts by post id, or null when not editing
+  const [edits, setEdits] = useState<Record<string, PostLayout> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Posts made from the "+" sheet in the top bar
   useEffect(() => {
@@ -42,6 +48,22 @@ export function Home() {
       },
       { replace: true },
     );
+
+  const saveLayouts = async () => {
+    if (!edits) return;
+    const changed = Object.entries(edits).map(([id, layout]) => ({ id, layout }));
+    setSaving(true);
+    setSaveError(null);
+    try {
+      if (changed.length) await api.saveLayouts(changed);
+      feed.setLayouts(edits);
+      setEdits(null);
+    } catch (e) {
+      setSaveError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const shown =
     feed.posts?.filter((p) => {
@@ -70,6 +92,18 @@ export function Home() {
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
+
+      {profile.isAdmin && view === "gallery" && feed.posts && feed.posts.length > 0 && (
+        <LayoutBar
+          editing={edits !== null}
+          dirty={!!edits && Object.keys(edits).length > 0}
+          saving={saving}
+          error={saveError}
+          onEdit={() => setEdits({})}
+          onCancel={() => (setEdits(null), setSaveError(null))}
+          onSave={saveLayouts}
+        />
+      )}
 
       {feed.posts && feed.posts.length > 0 && (
         <>
@@ -112,7 +146,7 @@ export function Home() {
           </div>
         ))
       ) : (
-        <Gallery posts={shown} />
+        <Gallery posts={shown} edit={edits !== null} layouts={edits ?? undefined} onChange={(id, l) => setEdits((e) => ({ ...e, [id]: l }))} />
       )}
 
       {feed.hasMore && <LoadMore onVisible={feed.loadMore} />}
@@ -169,6 +203,9 @@ function usePostPages() {
     jumpTo,
     prepend: useCallback((post: Post) => setPosts((p) => (p && !p.some((x) => x.id === post.id) ? [post, ...p] : p)), []),
     remove: (id: string) => setPosts((p) => p?.filter((x) => x.id !== id) ?? null),
+    /** Apply saved tile layouts without refetching */
+    setLayouts: (layouts: Record<string, PostLayout>) =>
+      setPosts((p) => p?.map((x) => (layouts[x.id] ? { ...x, layout: layouts[x.id] } : x)) ?? null),
   };
 }
 
@@ -204,7 +241,7 @@ function CategoryFilters({
   const usable = categories.filter((c) => c.options.length > 0); // a new category shows once it has options
   if (usable.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-2 border-b border-line px-4 py-3">
+    <div className="grid grid-cols-2 gap-2 border-b border-line px-4 py-3 lg:grid-cols-4">
       {usable.map((c) => (
         <CategorySelect key={c.key} label={c.label} options={c.options} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
       ))}
@@ -255,6 +292,47 @@ function CategorySelect({
   );
 }
 
+/** Owner-only strip above the gallery: "Edit layout", then Cancel / Save while editing. */
+function LayoutBar({
+  editing,
+  dirty,
+  saving,
+  error,
+  onEdit,
+  onCancel,
+  onSave,
+}: {
+  editing: boolean;
+  dirty: boolean;
+  saving: boolean;
+  error: string | null;
+  onEdit: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  if (!editing) {
+    return (
+      <div className="flex justify-end border-b border-line px-4 py-2">
+        <Button variant="outline" onClick={onEdit} className="flex items-center gap-1.5 py-1.5 text-sm">
+          <Icon name="layout" size={16} /> Edit layout
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="sticky top-[49px] z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur">
+      <p className="mr-auto text-sm text-muted">Pick a shape, use − / +, or drag a corner to resize.</p>
+      {error && <p className="w-full text-sm text-red-500">{error}</p>}
+      <Button variant="outline" onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
+        Cancel
+      </Button>
+      <Button onClick={onSave} disabled={saving || !dirty} className="py-1.5 text-sm">
+        {saving ? "Saving…" : "Save"}
+      </Button>
+    </div>
+  );
+}
+
 function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: string; active: boolean; onClick: () => void }) {
   return (
     <button
@@ -269,44 +347,6 @@ function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: stri
       <Icon name={icon} size={18} />
       <span className="hidden sm:inline">{label}</span>
     </button>
-  );
-}
-
-function Gallery({ posts }: { posts: Post[] }) {
-  const withPhotos = posts.filter((p) => p.media.length > 0);
-  if (withPhotos.length === 0) return <p className="p-10 text-center text-muted">No photos yet.</p>;
-  return (
-    <div className="mt-0.5 grid grid-cols-3 gap-0.5 sm:gap-1">
-      {withPhotos.map((post) => {
-        const cover = post.media[0];
-        return (
-          <Link key={post.id} to={`/posts/${post.id}`} data-created={post.createdAt} className="group relative aspect-square overflow-hidden bg-card">
-            {/* A video's tile is its poster frame */}
-            <img
-              src={cover.kind === "video" ? (cover.posterUrl ?? "") : cover.url}
-              alt={cover.alt ?? ""}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-            {cover.kind === "video" && post.media.length === 1 && (
-              <Icon name="play" size={18} className="absolute top-2 right-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
-            )}
-            {post.media.length > 1 && (
-              <Icon name="multiple" size={18} className="absolute top-2 right-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
-            )}
-            {/* Hover overlay with counts (desktop) */}
-            <div className="absolute inset-0 hidden items-center justify-center gap-5 bg-black/40 font-semibold text-white group-hover:flex">
-              <span className="flex items-center gap-1.5">
-                <Icon name="heartFilled" size={18} /> {post.likeCount}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="comment" size={18} /> {post.commentCount}
-              </span>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 

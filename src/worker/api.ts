@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
+import { cleanLayout } from "../shared/layout";
 import { LIMITS, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
@@ -277,7 +278,7 @@ api.post("/admin/video", async (c) => {
 });
 
 api.post("/admin/posts", async (c) => {
-  const body = await c.req.json<{ content?: string; media?: { id: string; alt?: string }[] }>();
+  const body = await c.req.json<{ content?: string; media?: { id: string; alt?: string }[]; layout?: unknown }>();
   const content = body.content?.trim() ?? "";
   const media = (body.media ?? []).slice(0, LIMITS.mediaPerPost);
   if (!content && media.length === 0) return c.json({ error: "Post is empty" }, 400);
@@ -285,7 +286,7 @@ api.post("/admin/posts", async (c) => {
 
   const id = newId();
   await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO posts (id, content) VALUES (?, ?)").bind(id, content),
+    c.env.DB.prepare("INSERT INTO posts (id, content, layout) VALUES (?, ?, ?)").bind(id, content, JSON.stringify(cleanLayout(body.layout))),
     ...media.map((m, i) =>
       c.env.DB
         .prepare("UPDATE media SET post_id = ?, alt = ?, position = ? WHERE id = ? AND post_id IS NULL")
@@ -296,6 +297,17 @@ api.post("/admin/posts", async (c) => {
   if (!s.joined_at) await setSetting(c.env.DB, "joined_at", new Date().toISOString());
 
   return c.json(await getPost(c.env.DB, new URL(c.req.url).origin, id), 201);
+});
+
+// Save tile shapes and sizes from the gallery's edit view, all at once.
+api.put("/admin/layouts", async (c) => {
+  const body = await c.req.json<{ layouts?: { id?: unknown; layout?: unknown }[] }>().catch(() => null);
+  const list = Array.isArray(body?.layouts) ? body.layouts.filter((l) => typeof l?.id === "string").slice(0, 500) : [];
+  if (list.length === 0) return c.json({ error: "Nothing to save" }, 400);
+  await c.env.DB.batch(
+    list.map((l) => c.env.DB.prepare("UPDATE posts SET layout = ? WHERE id = ?").bind(JSON.stringify(cleanLayout(l.layout)), l.id as string)),
+  );
+  return c.json({ ok: true });
 });
 
 api.delete("/admin/posts/:id", async (c) => {

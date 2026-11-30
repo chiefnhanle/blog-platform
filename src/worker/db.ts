@@ -1,3 +1,4 @@
+import { cleanLayout } from "../shared/layout";
 import type { Comment, MediaItem, Post } from "../shared/types";
 import { mediaUrl } from "./util";
 
@@ -5,6 +6,7 @@ interface PostRow {
   id: string;
   content: string;
   created_at: string;
+  layout: string | null;
   comment_count: number;
   like_count: number;
 }
@@ -28,7 +30,7 @@ interface CommentRow {
 }
 
 const POST_SELECT = `
-  SELECT p.id, p.content, p.created_at,
+  SELECT p.id, p.content, p.created_at, p.layout,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count,
     (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count
   FROM posts p`;
@@ -62,7 +64,17 @@ async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Pro
     media: byPost.get(r.id) ?? [],
     commentCount: r.comment_count,
     likeCount: r.like_count,
+    layout: cleanLayout(parseJson(r.layout)),
   }));
+}
+
+function parseJson(s: string | null): unknown {
+  if (!s) return null;
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
 }
 
 export async function listPosts(db: D1Database, origin: string, before: string | null, limit = 20) {

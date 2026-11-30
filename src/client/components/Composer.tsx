@@ -4,6 +4,8 @@ import { postTags, tagAtCaret } from "../../shared/tags";
 import { LIMITS, type Category, type Post, type Profile } from "../../shared/types";
 import { api, prepareImage } from "../api";
 import { renderPdfPages } from "../pdf";
+import { DEFAULT_LAYOUT, FRAME_LABELS, FRAMES, SIZE, type PostLayout } from "../../shared/layout";
+import { roundness, tileStyle } from "./Gallery";
 import { Button, Icon } from "./ui";
 
 interface Draft {
@@ -32,6 +34,7 @@ function videoInfo(url: string): Promise<{ duration: number; width: number; heig
 export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (post: Post) => void }) {
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [layout, setLayout] = useState<PostLayout>(DEFAULT_LAYOUT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null); // "Reading report.pdf… 3/12"
@@ -184,10 +187,11 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
         const { id } = await api.uploadMedia(blob, width, height, s instanceof File ? "photo" : "page");
         media.push({ id, alt: d.alt });
       }
-      const post = await api.createPost(text, media);
+      const post = await api.createPost(text, media, layout);
       drafts.forEach((d) => URL.revokeObjectURL(d.preview));
       setText("");
       setDrafts([]);
+      setLayout(DEFAULT_LAYOUT);
       onPosted(post);
     } catch (e) {
       setError((e as Error).message);
@@ -275,6 +279,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
             ))}
           </ol>
         )}
+        {drafts.length > 0 && <TilePicker key={drafts[0].key} cover={drafts[0]} layout={layout} onChange={setLayout} />}
         {reading && (
           <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-muted">
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent" />
@@ -324,6 +329,70 @@ function categorySuggestions(categories: Category[], typed: string, text: string
     }
   }
   return out.slice(0, 8);
+}
+
+/** How this post's tile will look in the gallery: shape chips, a size slider, and a live preview. */
+function TilePicker({ cover, layout, onChange }: { cover: Draft; layout: PostLayout; onChange: (l: PostLayout) => void }) {
+  // "Original" follows the cover's own shape, which for a photo is only known once it loads
+  const [dims, setDims] = useState<{ width: number; height: number } | undefined>(
+    "width" in cover.source ? { width: cover.source.width, height: cover.source.height } : undefined,
+  );
+  const style = tileStyle(layout, dims);
+  return (
+    <fieldset className="mt-3 rounded-xl border border-line p-3">
+      <legend className="px-1 text-[13px] font-semibold text-muted">Gallery tile</legend>
+      <div className="flex gap-3">
+        <div className="min-w-0 flex-1">
+          <div role="radiogroup" aria-label="Tile shape" className="flex flex-wrap gap-1.5">
+            {FRAMES.map((f) => (
+              <button
+                key={f}
+                role="radio"
+                aria-checked={layout.frame === f}
+                onClick={() => onChange({ ...layout, frame: f })}
+                className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors ${
+                  layout.frame === f ? "border-fg text-fg" : "border-line text-muted hover:border-fg hover:text-fg"
+                }`}
+              >
+                {FRAME_LABELS[f]}
+              </button>
+            ))}
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-[13px] text-muted">
+            Size
+            <input
+              type="range"
+              min={SIZE.min}
+              max={SIZE.max}
+              step={SIZE.step}
+              value={layout.size}
+              onChange={(e) => onChange({ ...layout, size: Number(e.target.value) })}
+              className="min-w-0 flex-1 accent-accent"
+            />
+            <span className="w-9 text-right text-fg tabular-nums">{layout.size}×</span>
+          </label>
+        </div>
+        {/* Preview at a fixed height per size step, so the slider visibly does something */}
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+          <div
+            style={{ aspectRatio: style.aspectRatio, height: `${Math.min(100, 30 + layout.size * 23)}%`, maxWidth: "100%" }}
+            className={`overflow-hidden bg-card ${roundness(layout.frame)}`}
+          >
+            {isVideoDraft(cover) ? (
+              <video src={cover.preview} muted playsInline className="h-full w-full object-cover" />
+            ) : (
+              <img
+                src={cover.preview}
+                alt=""
+                onLoad={(e) => !dims && setDims({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+                className="h-full w-full object-cover"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </fieldset>
+  );
 }
 
 function DraftCard({
