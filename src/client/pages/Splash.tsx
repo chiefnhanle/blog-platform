@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Post } from "../../shared/types";
 import { api } from "../api";
@@ -29,6 +29,8 @@ const ART_URL = "/art";
 export function Splash() {
   const images = useGalleryImages();
   const current = useFlicker(images);
+  const lamb = useRef<HTMLSpanElement>(null);
+  const em = useFontSize(lamb);
 
   // Silver page background, including overscroll, only while this page is up
   useEffect(() => {
@@ -58,12 +60,13 @@ export function Splash() {
             </span>
           </Link>
           <Link to={ART_URL} className="splash-echo" aria-label="Lamb: open the art page">
-            <span className="splash-lamb" data-text="Lamb">
+            <span ref={lamb} className="splash-lamb" data-text="Lamb">
               <span className="splash-lamb-face">Lamb</span>
             </span>
           </Link>
         </h1>
       </main>
+      <BulgeFilter em={em} />
 
       <nav className="splash-nav" aria-label="Site">
         {FOOTER_LINKS.map((l) => (
@@ -80,6 +83,64 @@ export function Splash() {
         ))}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- "Lamb"
+
+/** Font size of an element in px, kept up to date as the window resizes. */
+function useFontSize(ref: RefObject<HTMLElement | null>): number {
+  const [size, setSize] = useState(144);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize(parseFloat(getComputedStyle(el).fontSize));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+/**
+ * Swells the letters it's applied to (.splash-lamb::before) into rounded, inflated
+ * forms, lit from the top left. Blurring the letters gives a height map that slopes
+ * in from every edge; the lighting shades that. Nothing is offset or extruded.
+ * Sizes are in px, so they're worked out from the font size.
+ */
+function BulgeFilter({ em }: { em: number }) {
+  const light = <feDistantLight azimuth={245} elevation={60} />;
+  return (
+    <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+      <filter id="lamb-bulge" x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.03} result="height" />
+        <feDiffuseLighting in="height" surfaceScale={em * 0.075} diffuseConstant={1.15} lightingColor="#fff">
+          {light}
+        </feDiffuseLighting>
+        {/* Smooths the grain the 8-bit height map leaves in the light */}
+        <feGaussianBlur stdDeviation={em * 0.006} edgeMode="duplicate" result="shade" />
+        <feSpecularLighting
+          in="height"
+          surfaceScale={em * 0.075}
+          specularConstant={0.75}
+          specularExponent={45}
+          lightingColor="#fff"
+        >
+          {light}
+        </feSpecularLighting>
+        <feGaussianBlur stdDeviation={em * 0.006} result="gloss" />
+        {/* k2 is ambient light: it keeps the far edges grey, so they don't read as a cast side */}
+        <feComposite in="SourceGraphic" in2="shade" operator="arithmetic" k1={0.82} k2={0.2} result="shaded" />
+        <feComposite in="gloss" in2="shaded" operator="over" />
+        <feComposite in2="SourceAlpha" operator="in" result="letters" />
+        {/* Soft, even contact shadow where the letters meet the sheet */}
+        <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.01} result="contact" />
+        <feFlood floodColor="#141619" floodOpacity={0.6} />
+        <feComposite in2="contact" operator="in" />
+        <feComposite in="letters" operator="over" />
+      </filter>
+    </svg>
   );
 }
 
