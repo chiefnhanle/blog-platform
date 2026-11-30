@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { Link } from "react-router";
 import type { Post } from "../../shared/types";
 import { api } from "../api";
+import { SiteNav } from "../components/SiteNav";
 
 // ---------------------------------------------------------------- settings
 
@@ -12,13 +13,6 @@ export const FLICKER = {
   /** Same seed, same order of images. */
   seed: 2026,
 };
-
-/** Footer links. Swap in the real destinations. */
-const FOOTER_LINKS = [
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
-  { label: "Shop ↗", href: "#shop", external: true },
-];
 
 const GALLERY_URL = "/gallery";
 const ART_URL = "/lamb";
@@ -69,13 +63,7 @@ export function Splash() {
       <BulgeFilter id="lamb-bulge" em={em} />
       <BulgeFilter id="echo-bulge" em={em} bend={0.07} />
 
-      <nav className="splash-nav" aria-label="Site">
-        {FOOTER_LINKS.map((l) => (
-          <a key={l.label} href={l.href} {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-            {l.label}
-          </a>
-        ))}
-      </nav>
+      <SiteNav />
 
       {/* Preload every image so a cut never lands on a blank frame */}
       <div hidden aria-hidden="true">

@@ -265,15 +265,44 @@ html.silver-page body {
   }
 }
 
-.splash-nav {
+/* Links at the bottom of every page (SiteNav.tsx) */
+.site-nav {
   display: flex;
+  flex-shrink: 0;
   justify-content: center;
   gap: 32px;
+  padding-top: 24px;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 14px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.site-nav a:hover {
+  color: var(--color-fg);
+}
+.splash .site-nav {
+  padding-top: 0;
   color: #2b2d30;
 }
-.splash-nav a:hover {
+.splash .site-nav a:hover {
   color: #000000;
+}
+.art .site-nav {
+  position: fixed;
+  z-index: 1;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 20px;
+  padding-top: 0;
+  color: #a8a8a8;
+  text-shadow: 0 0 6px #000000;
+  pointer-events: none; /* the gaps between links still move the circle */
+}
+.art .site-nav a {
+  pointer-events: auto;
+}
+.art .site-nav a:hover {
+  color: #ffffff;
 }
 
 /* Phones: exactly one screen tall (no 900px floor), and the headline grows to
@@ -286,7 +315,7 @@ html.silver-page body {
   .splash-headline {
     font-size: clamp(28px, calc((100vw - 48px) / 6.6), 190px);
   }
-  .splash-nav {
+  .site-nav {
     gap: 24px;
   }
 }
@@ -368,7 +397,7 @@ html.art-page body {
 }
 .art-controls {
   right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 40px); /* above the links */
   left: max(20px, env(safe-area-inset-left));
   display: flex;
   flex-wrap: wrap;

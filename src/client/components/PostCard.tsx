@@ -208,7 +208,7 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
 
   return (
     <div
-      className={`relative mx-auto mt-4 overflow-hidden rounded-xl first:mt-0 [--doc-h:75dvh] ${detail ? "lg:[--doc-h:calc(100dvh_-_17rem)]" : ""}`}
+      className={`relative mx-auto mt-4 overflow-hidden rounded-xl first:mt-0 [--doc-h:75dvh] ${detail ? "lg:[--doc-h:calc(100dvh_-_20rem)]" : ""}`}
       style={{ width: `min(100%, calc(var(--doc-h) * ${ratio}))`, aspectRatio: `${ratio}` }}
       role="region"
       aria-roledescription="document"

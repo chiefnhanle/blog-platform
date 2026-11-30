@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { LIMITS, type ArtVideo } from "../../shared/types";
 import { api } from "../api";
 import { videoInfo } from "../components/Composer";
+import { SiteNav } from "../components/SiteNav";
 import { Icon } from "../components/ui";
 import { useProfile } from "../profile";
 
@@ -97,6 +98,8 @@ export function Art() {
           />
         )}
       </div>
+
+      <SiteNav />
     </div>
   );
 }

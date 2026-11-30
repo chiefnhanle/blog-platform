@@ -93,6 +93,18 @@ test.describe("visitor", () => {
     }
   });
 
+  test("About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
+    const { posts } = await (await page.request.get("/api/posts")).json();
+    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/login", `/posts/${posts[0].id}`]) {
+      await page.goto(path);
+      const nav = page.getByRole("navigation", { name: "Site" });
+      await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop ↗"]);
+      await expect(nav.getByRole("link").first()).toHaveCSS("font-weight", "700");
+      await nav.scrollIntoViewIfNeeded();
+      await expect(nav).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test("admin API is locked", async ({ request }) => {
     const res = await request.post("/api/admin/posts", { data: { content: "nope" } });
     expect(res.status()).toBe(401);

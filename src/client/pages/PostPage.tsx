@@ -59,14 +59,13 @@ export function PostPage() {
         <Spinner />
       ) : (
         // Phones: post, then comments, then the comment box; the page scrolls as usual.
-        // Desktop: the page is locked to the window height; the post (left) and
+        // Desktop: the page is locked to the window height (Layout); the post (left) and
         // the comments (right) each scroll inside their own column, and the
         // comment box stays pinned to the bottom of the right column. The explicit
         // row stops the grid from growing to fit every comment.
-        <div className="lg:grid lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10">
+        <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10">
           <div className={`${column} ${noBar} min-w-0 lg:h-full lg:[&>article]:border-b-0 lg:[&>article]:pt-0`}>
             <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/gallery")} />
-            {profile.isAdmin && <div className="hidden h-16 lg:block" />}
           </div>
           <aside aria-label="Comments" className="lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:border-l lg:border-line lg:pl-6">
             <div
