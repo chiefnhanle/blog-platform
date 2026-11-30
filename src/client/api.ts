@@ -1,4 +1,4 @@
-import type { Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TagCount, TimelineMonth } from "../shared/types";
+import type { Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -16,7 +16,6 @@ export const api = {
   profile: () => request<Profile>("/profile"),
   posts: (before?: string) => request<PostPage>(`/posts${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   timeline: () => request<TimelineMonth[]>("/timeline"),
-  tags: () => request<TagCount[]>("/tags"),
   post: (id: string) => request<PostDetail>(`/posts/${id}`),
   comment: (postId: string, body: { name?: string; body: string; turnstileToken: string }) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json(body) }),

@@ -100,8 +100,3 @@ export function cleanCategories(input: unknown): Category[] {
   if (out.length > LIMITS.categories) throw new CategoryError(`At most ${LIMITS.categories} categories`);
   return out;
 }
-
-/** Every tag a category option stands for. */
-export function categoryTags(categories: Category[]): string[] {
-  return categories.flatMap((c) => c.options.map((o) => o.tag));
-}

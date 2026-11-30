@@ -50,11 +50,6 @@ export interface Comment {
   createdAt: string;
 }
 
-export interface TagCount {
-  tag: string;
-  count: number;
-}
-
 export interface TimelineMonth {
   month: string; // "2026-11"
   count: number;

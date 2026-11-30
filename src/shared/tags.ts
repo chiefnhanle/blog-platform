@@ -1,6 +1,6 @@
 // Tags are #hashtags written in a post's text. Nothing is stored separately:
-// every post that has a #word in it is tagged. Shared so the worker can count
-// tags for the composer's autocomplete (GET /api/tags) with the same rules.
+// every post that has a #word in it is tagged. Shared so the worker and the app
+// apply the same rules (the worker uses them to tidy category tags).
 
 import type { Post } from "./types";
 
@@ -49,11 +49,4 @@ export function matchesTags(post: Pick<Post, "content">, terms: string[]): boole
   if (terms.length === 0) return true;
   const tags = postTags(post);
   return terms.every((t) => tags.some((tag) => tag.startsWith(t)));
-}
-
-/** Tags across the given posts, most used first. */
-export function tagCounts(posts: Pick<Post, "content">[]): { tag: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const p of posts) for (const t of postTags(p)) counts.set(t, (counts.get(t) ?? 0) + 1);
-  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }

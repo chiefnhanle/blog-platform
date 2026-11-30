@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
-import { tagCounts } from "../shared/tags";
-import { LIMITS, type PostDetail, type Profile, type TagCount, type TimelineMonth } from "../shared/types";
+import { LIMITS, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
 import type { Env } from "./env";
@@ -73,14 +72,6 @@ api.get("/timeline", async (c) => {
     .prepare("SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS count FROM posts GROUP BY month ORDER BY month DESC")
     .all<TimelineMonth>();
   return c.json(results);
-});
-
-// Every #tag used in a caption, most used first: feeds the composer's autocomplete.
-// Tags live only in caption text, so count them here rather than in SQL.
-api.get("/tags", async (c) => {
-  const { results } = await c.env.DB.prepare("SELECT content FROM posts WHERE content LIKE '%#%'").all<{ content: string }>();
-  const tags: TagCount[] = tagCounts(results);
-  return c.json(tags);
 });
 
 api.get("/posts/:id", async (c) => {

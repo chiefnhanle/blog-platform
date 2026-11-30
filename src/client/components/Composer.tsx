@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { categoryTags } from "../../shared/categories";
-import { tagAtCaret } from "../../shared/tags";
-import { LIMITS, type Post, type Profile, type TagCount } from "../../shared/types";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toTag } from "../../shared/categories";
+import { postTags, tagAtCaret } from "../../shared/tags";
+import { LIMITS, type Category, type Post, type Profile } from "../../shared/types";
 import { api, prepareImage } from "../api";
 import { renderPdfPages } from "../pdf";
 import { Button, Icon } from "./ui";
@@ -26,15 +26,13 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
   count.current = drafts.length;
   const fileInput = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const tags = useKnownTags(categoryTags(profile.categories));
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [dismissed, setDismissed] = useState(false);
 
-  // #tag autocomplete: suggest known tags that start with what's typed after "#"
+  // "#" picks a category option: only your categories' options are suggested
   const typing = tagAtCaret(text, caret);
-  const suggestions =
-    typing && !dismissed ? tags.filter((t) => t.tag.startsWith(typing.tag) && t.tag !== typing.tag).slice(0, 6) : [];
+  const suggestions = typing && !dismissed ? categorySuggestions(profile.categories, typing.tag, text) : [];
   const active = Math.min(highlight, suggestions.length - 1);
 
   const trackCaret = (el: HTMLTextAreaElement) => setCaret(el.selectionStart);
@@ -45,14 +43,22 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
     const rest = text.slice(caret).replace(/^[\p{L}\p{N}_-]*\s?/u, ""); // drop the rest of the word being replaced
     const next = text.slice(0, typing.start) + insert + rest;
     const pos = typing.start + insert.length;
+    caretAfterRender.current = pos;
     setText(next);
     setCaret(pos);
     setHighlight(0);
-    requestAnimationFrame(() => {
-      textarea.current?.focus();
-      textarea.current?.setSelectionRange(pos, pos);
-    });
   };
+
+  // Put the caret after an inserted tag in the same render as the new text, so
+  // a key pressed straight after picking can't land before the "#"
+  const caretAfterRender = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const pos = caretAfterRender.current;
+    if (pos === null || !textarea.current) return;
+    caretAfterRender.current = null;
+    textarea.current.focus();
+    textarea.current.setSelectionRange(pos, pos);
+  }, [text]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (suggestions.length === 0) return;
@@ -178,14 +184,14 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
           aria-controls="tag-suggestions"
           aria-activedescendant={suggestions.length > 0 ? `tag-suggestion-${active}` : undefined}
           onPaste={(e) => addFiles(e.clipboardData.files)}
-          placeholder="Share a photo… add #tags to file it"
+          placeholder="Share a photo… type # to pick categories"
           rows={3}
           autoFocus
           className="w-full resize-none bg-transparent py-1 text-lg outline-none sm:py-2 sm:text-xl placeholder:text-muted"
         />
         {suggestions.length > 0 && (
-          <ul id="tag-suggestions" role="listbox" aria-label="Tag suggestions" className="mb-1 flex flex-wrap gap-1.5">
-            {suggestions.map(({ tag, count }, i) => (
+          <ul id="tag-suggestions" role="listbox" aria-label="Category suggestions" className="mb-1 flex flex-wrap gap-1.5">
+            {suggestions.map(({ tag, label, category }, i) => (
               <li
                 key={tag}
                 id={`tag-suggestion-${i}`}
@@ -197,8 +203,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
                   i === active ? "border-fg text-fg" : "border-line text-muted hover:border-fg hover:text-fg"
                 }`}
               >
-                #{tag}
-                {count > 0 && <span className="ml-1 text-xs tabular-nums">{count}</span>}
+                <span className="text-xs opacity-70">{category}:</span> {label} <span className="text-xs opacity-70">#{tag}</span>
               </li>
             ))}
           </ul>
@@ -259,14 +264,23 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
   );
 }
 
-/** Tags already used in captions (most used first), then the category tags not used yet. */
-function useKnownTags(extra: string[]): TagCount[] {
-  const [used, setUsed] = useState<TagCount[]>([]);
-  useEffect(() => {
-    api.tags().then(setUsed).catch(console.error);
-  }, []);
-  const seen = new Set(used.map((t) => t.tag));
-  return [...used, ...extra.filter((t) => !seen.has(t)).map((tag) => ({ tag, count: 0 }))];
+/**
+ * Category options for the "#" autocomplete. What's typed after "#" can match
+ * the option ("#fil" → Film), its tag, or the category ("#type" → every Type
+ * option). Options already in the caption aren't offered again.
+ */
+function categorySuggestions(categories: Category[], typed: string, text: string) {
+  const used = new Set(postTags({ content: text }));
+  const out: { tag: string; label: string; category: string }[] = [];
+  for (const c of categories) {
+    const catMatch = toTag(c.label).startsWith(typed);
+    for (const o of c.options) {
+      if (used.has(o.tag) && o.tag !== typed) continue;
+      if (o.tag === typed) continue; // already typed in full
+      if (catMatch || o.tag.startsWith(typed) || toTag(o.label).startsWith(typed)) out.push({ tag: o.tag, label: o.label, category: c.label });
+    }
+  }
+  return out.slice(0, 8);
 }
 
 function DraftCard({
