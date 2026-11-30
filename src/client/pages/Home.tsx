@@ -88,7 +88,7 @@ export function Home() {
 
       {/* Gallery / Feed switcher with the site name (home link) in the middle */}
       <div ref={tabsAnchor} />
-      <div className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
+      <div className="sticky top-0 z-10 mb-3 grid grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <Link
           to="/"
@@ -97,7 +97,7 @@ export function Home() {
             const unsaved = edits !== null && Object.keys(edits).length > 0;
             if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
           }}
-          className="flex items-center justify-center px-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
+          className="flex items-center justify-center px-3 pb-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
         >
           Echo of Lamb
         </Link>
