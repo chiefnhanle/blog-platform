@@ -58,10 +58,8 @@ export function Splash() {
             </span>
           </Link>
           <Link to={ART_URL} className="splash-echo" aria-label="Lamb: open the art page">
-            <span className="splash-echo-glow">
-              <span className="splash-lamb" data-text="Lamb">
-                <span className="splash-lamb-face">Lamb</span>
-              </span>
+            <span className="splash-lamb" data-text="Lamb">
+              <span className="splash-lamb-face">Lamb</span>
             </span>
           </Link>
         </h1>
