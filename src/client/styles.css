@@ -54,49 +54,50 @@ html.splash-page body {
   color-scheme: light;
 }
 
-/* Brushed stainless steel, back to front: the sheet's soft light and dark bands,
-   a shine drifting across it (::before), and the brush marks on top (::after).
-   Only the shine moves, by transform, so nothing repaints. */
+/* Vertically brushed stainless steel, back to front: the sheet's soft light and
+   dark bands (across the grain), a shine drifting up and down it (::before), and
+   faint brush marks on top (::after). Only the shine moves, by transform, so
+   nothing repaints. */
 .splash-metal {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(97deg, #a3a7ab 0%, #c6c9cc 18%, #b0b4b8 36%, #d0d3d5 54%, #b2b6ba 72%, #c4c7ca 88%, #a6aaae 100%);
+  background: linear-gradient(184deg, #b3b6b9 0%, #c3c6c8 20%, #b8bbbe 40%, #c8cacc 58%, #babdc0 76%, #c1c4c6 90%, #b2b5b8 100%);
 }
 .splash-metal::before {
   content: "";
   position: absolute;
-  inset: 0 -60%;
+  inset: -60% 0;
   background: linear-gradient(
-    102deg,
+    186deg,
     rgb(255 255 255 / 0) 20%,
-    rgb(40 46 54 / 0.12) 32%,
-    rgb(255 255 255 / 0.3) 43%,
-    rgb(255 255 255 / 0.85) 50%,
-    rgb(255 255 255 / 0.3) 57%,
-    rgb(40 46 54 / 0.12) 68%,
+    rgb(40 46 54 / 0.05) 32%,
+    rgb(255 255 255 / 0.16) 43%,
+    rgb(255 255 255 / 0.42) 50%,
+    rgb(255 255 255 / 0.16) 57%,
+    rgb(40 46 54 / 0.05) 68%,
     rgb(255 255 255 / 0) 80%
   );
   animation: splash-shine 14s ease-in-out infinite alternate;
 }
-/* Noise stretched sideways into fine hairlines: one set dark, one light */
+/* Noise stretched downwards into fine hairlines: one set dark, one light */
 .splash-metal::after {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.7;
+  opacity: 0.13;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='512'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .85' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 1.6 0 0 0 -.68'/%3E%3C/filter%3E%3Crect width='1024' height='512' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='512'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .7' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.8 0 0 0 -.74'/%3E%3C/filter%3E%3Crect width='1024' height='512' filter='url(%23f)'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='1024'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .004' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 1.6 0 0 0 -.68'/%3E%3C/filter%3E%3Crect width='512' height='1024' filter='url(%23f)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='1024'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .005' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.8 0 0 0 -.74'/%3E%3C/filter%3E%3Crect width='512' height='1024' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 @keyframes splash-shine {
   from {
-    transform: translateX(-16%);
+    transform: translateY(-16%);
   }
   to {
-    transform: translateX(16%);
+    transform: translateY(16%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
