@@ -67,7 +67,7 @@ export function Splash() {
         </h1>
       </main>
       <BulgeFilter id="lamb-bulge" em={em} />
-      <BulgeFilter id="echo-bulge" em={em} bend={0.16} />
+      <BulgeFilter id="echo-bulge" em={em} bend={0.12} />
 
       <nav className="splash-nav" aria-label="Site">
         {FOOTER_LINKS.map((l) => (
@@ -119,15 +119,15 @@ function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: numb
       <filter id={id} x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
         <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.03} result="height" />
         {bend > 0 && bendPicture(em, bend)}
-        <feDiffuseLighting in="height" surfaceScale={em * 0.075} diffuseConstant={1.15} lightingColor="#fff">
+        <feDiffuseLighting in="height" surfaceScale={em * 0.055} diffuseConstant={1.15} lightingColor="#fff">
           {light}
         </feDiffuseLighting>
         {/* Smooths the grain the 8-bit height map leaves in the light */}
         <feGaussianBlur stdDeviation={em * 0.006} edgeMode="duplicate" result="shade" />
         <feSpecularLighting
           in="height"
-          surfaceScale={em * 0.075}
-          specularConstant={0.75}
+          surfaceScale={em * 0.055}
+          specularConstant={0.6}
           specularExponent={45}
           lightingColor="#fff"
         >
@@ -140,7 +140,7 @@ function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: numb
         <feComposite in2="SourceAlpha" operator="in" result="letters" />
         {/* Soft, even contact shadow where the letters meet the sheet */}
         <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.01} result="contact" />
-        <feFlood floodColor="#141619" floodOpacity={0.6} />
+        <feFlood floodColor="#141619" floodOpacity={0.5} />
         <feComposite in2="contact" operator="in" />
         <feComposite in="letters" operator="over" />
       </filter>
