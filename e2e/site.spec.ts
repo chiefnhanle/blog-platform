@@ -182,8 +182,9 @@ test.describe("owner", () => {
 test.describe("desktop timeline", () => {
   test("jumps to a month and back to latest", async ({ page, isMobile }) => {
     test.skip(isMobile, "timeline is desktop-only");
-    await page.goto("/gallery");
-    await expect(page.getByRole("button", { name: "Feed" })).toBeVisible(); // page loaded
+    // Feed view: CI's two timeline fixtures are text-only posts, which the gallery grid leaves out
+    await page.goto("/gallery?view=feed");
+    await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true"); // page loaded
     const timeline = page.getByRole("complementary", { name: "Timeline" });
     const months = timeline.locator("li button");
     await page.waitForLoadState("networkidle");
