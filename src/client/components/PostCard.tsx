@@ -34,6 +34,29 @@ export function Linkified({ text, tags }: { text: string; tags?: "gallery" | "fe
   );
 }
 
+/** Width / height of what a post shows first, or null if unknown. */
+function mediaRatio(media: MediaItem[]): number | null {
+  const m = media[0];
+  if (!m?.width || !m.height) return null;
+  return media.length > 1 && media.every((x) => x.kind !== "page") ? carouselRatio(m) : m.width / m.height;
+}
+
+/** Like Instagram, 4:5 to 1.91:1; slides are shown whole inside it. */
+function carouselRatio(m: MediaItem): number {
+  return m.width && m.height ? Math.min(Math.max(m.width / m.height, 0.8), 1.91) : 1;
+}
+
+/**
+ * How wide a post is in the feed: as wide as its photo is at 72% of the window's
+ * height, so photos keep their shape and fit on screen. Never narrower than 30rem,
+ * unless that would make it taller than 80% of the window. Phones: always full width.
+ */
+function feedWidth(media: MediaItem[]): string {
+  if (media.length === 0) return "min(100%, 42rem)";
+  const r = mediaRatio(media) ?? 1;
+  return `min(100%, max(72dvh * ${r}, min(30rem, 80dvh * ${r})))`;
+}
+
 const MAX_DOTS = 10; // past this, a "3 / 40" counter is clearer than a row of dots
 
 /** One photo on its own; several as a sideways carousel; a PDF as pages you scroll down. */
@@ -41,6 +64,8 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
   const [open, setOpen] = useState<number | null>(null);
   if (media.length === 0) return null;
   const m0 = media[0];
+  // The feed sizes posts to fit the window (feedWidth), so nothing needs cropping there
+  const aspect = m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, detail ? 0.75 : 0)}` } : undefined;
   return (
     <>
       {media.some((m) => m.kind === "page") ? (
@@ -48,7 +73,7 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
       ) : media.length === 1 && m0.kind === "video" ? (
         <div
           className="relative mt-4 overflow-hidden rounded-xl border border-line bg-black first:mt-0"
-          style={m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, 0.75)}` } : undefined}
+          style={aspect}
         >
           <Video m={m0} />
         </div>
@@ -59,7 +84,7 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
             setOpen(0);
           }}
           className="relative mt-4 block w-full overflow-hidden rounded-xl border border-line bg-card first:mt-0"
-          style={m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, 0.75)}` } : undefined}
+          style={aspect}
         >
           <img src={m0.url} alt={m0.alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
           {m0.alt && <AltBadge />}
@@ -106,7 +131,7 @@ function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) =
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const m0 = media[0];
-  const ratio = m0.width && m0.height ? Math.min(Math.max(m0.width / m0.height, 0.8), 1.91) : 1;
+  const ratio = carouselRatio(m0);
 
   const go = (i: number) => {
     const el = track.current;
@@ -368,33 +393,35 @@ export function PostCard({
 
   return (
     <article className="border-b border-line py-5 sm:py-6">
-      {content && (
-        <p className={`whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
-          <Linkified text={content} tags={detail ? "gallery" : "feed"} />
-        </p>
-      )}
-      <MediaGrid media={post.media} detail={detail} />
-      <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
-        <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
-          {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
-        </Link>
-        <span>·</span>
-        <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
-          <Icon name="comment" size={17} />
-          {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
-        </Link>
-        <span>·</span>
-        <LikeButton postId={post.id} initialCount={post.likeCount} />
-        {profile.isAdmin && (
-          <button
-            onClick={remove}
-            className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500"
-            aria-label="Delete post"
-          >
-            <Icon name="trash" size={18} />
-          </button>
+      <div className={detail ? undefined : "mx-auto max-sm:w-full!"} style={detail ? undefined : { width: feedWidth(post.media) }}>
+        {content && (
+          <p className={`whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
+            <Linkified text={content} tags={detail ? "gallery" : "feed"} />
+          </p>
         )}
-      </footer>
+        <MediaGrid media={post.media} detail={detail} />
+        <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
+          <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
+            {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
+          </Link>
+          <span>·</span>
+          <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
+            <Icon name="comment" size={17} />
+            {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
+          </Link>
+          <span>·</span>
+          <LikeButton postId={post.id} initialCount={post.likeCount} />
+          {profile.isAdmin && (
+            <button
+              onClick={remove}
+              className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500"
+              aria-label="Delete post"
+            >
+              <Icon name="trash" size={18} />
+            </button>
+          )}
+        </footer>
+      </div>
     </article>
   );
 }
