@@ -94,6 +94,27 @@ html.splash-page body {
   }
 }
 
+/* Gallery and feed (Home.tsx) on the same steel. Their colours are darkened to read on
+   it, in light and dark theme alike. The body is see-through so .splash-metal (z-index -1)
+   shows; isolating the page instead would trap the photo lightbox under the owner bar. */
+html.silver-page {
+  --color-bg: #a9acaf;
+  --color-card: #b9bbbe;
+  --color-fg: #141517;
+  --color-muted: #303337;
+  --color-line: #85888c;
+  --color-link: #1e293b;
+  --color-accent: #334155;
+  --color-accent-hover: #1e293b;
+  --color-red-500: #991b1b;
+  --color-rose-500: #9f1239;
+  background: #a3a6aa;
+  color-scheme: light;
+}
+html.silver-page body {
+  background: transparent;
+}
+
 .splash {
   display: flex;
   flex-direction: column;

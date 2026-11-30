@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
@@ -22,6 +22,24 @@ export function Home() {
   const [edits, setEdits] = useState<Record<string, PostLayout> | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Silver page and colours, only while this page is up (before paint, so no white flash)
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("silver-page");
+    return () => root.classList.remove("silver-page");
+  }, []);
+
+  // The tab bar is clear until posts scroll under it
+  const [stuck, setStuck] = useState(false);
+  const ready = profile !== null;
+  useEffect(() => {
+    const el = tabsAnchor.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ready]);
 
   // Posts made from the "+" sheet in the top bar
   useEffect(() => {
@@ -73,6 +91,7 @@ export function Home() {
 
   return (
     <div className="relative">
+      <div className="splash-metal" aria-hidden="true" />
       <Timeline
         onJump={async (month) => {
           await feed.jumpTo(month ? startOfNextMonth(month) : null);
@@ -88,7 +107,9 @@ export function Home() {
 
       {/* Gallery / Feed switcher with the site name (home link) in the middle */}
       <div ref={tabsAnchor} className="-mt-3 sm:-mt-6" />
-      <div className="sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
+      <div
+        className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
+      >
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <Link
           to="/"
