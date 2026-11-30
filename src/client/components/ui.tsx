@@ -82,6 +82,7 @@ const ICONS = {
   grid: "icon-[lucide--grid-3x3]",
   multiple: "icon-[lucide--copy]",
   plus: "icon-[lucide--plus]",
+  play: "icon-[lucide--play]",
   chevronDown: "icon-[lucide--chevron-down]",
 } as const;
 

@@ -9,12 +9,25 @@ import { Button, Icon } from "./ui";
 interface Draft {
   key: string;
   /** A photo to shrink at post time, or a PDF page that's already rendered */
-  source: File | { blob: Blob; width: number; height: number };
+  source: File | { blob: Blob; width: number; height: number } | { video: File; width: number; height: number };
   preview: string;
   alt: string;
 }
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+const isVideo = (f: File) => f.type.startsWith("video/");
+const isVideoDraft = (d: Draft) => "video" in d.source;
+
+/** A video's length and size, read by the browser without uploading it. */
+function videoInfo(url: string): Promise<{ duration: number; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => resolve({ duration: v.duration, width: v.videoWidth, height: v.videoHeight });
+    v.onerror = () => reject(new Error("This browser can't read that video"));
+    v.src = url;
+  });
+}
 
 export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (post: Post) => void }) {
   const [text, setText] = useState("");
@@ -85,16 +98,38 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
     }
   }, [text]);
 
-  /** Photos are added as they are; a PDF is added as one image per page, in order. */
+  /** Photos and videos are added as they are; a PDF is added as one image per page, in order. */
   const addFiles = async (list: FileList | null) => {
     if (!list || reading) return;
     setError(null);
-    const files = Array.from(list).filter((f) => f.type.startsWith("image/") || isPdf(f));
+    const files = Array.from(list).filter((f) => f.type.startsWith("image/") || isPdf(f) || isVideo(f));
     for (const file of files) {
       const room = LIMITS.mediaPerPost - count.current;
       if (room <= 0) {
         setError(`A post can hold up to ${LIMITS.mediaPerPost} images, so some were left out.`);
         return;
+      }
+      if (isVideo(file)) {
+        // Checked here so nothing is uploaded only to be refused (or cut short)
+        if (file.size > LIMITS.videoUploadBytes) {
+          setError(`${file.name} is over 100 MB.`);
+          continue;
+        }
+        const preview = URL.createObjectURL(file);
+        try {
+          const { duration, width, height } = await videoInfo(preview);
+          if (duration > LIMITS.videoSeconds + 0.5) {
+            URL.revokeObjectURL(preview);
+            setError(`Videos can be up to ${LIMITS.videoSeconds} seconds (${file.name} is ${Math.round(duration)}s).`);
+            continue;
+          }
+          count.current++;
+          setDrafts((d) => [...d, { key: crypto.randomUUID(), source: { video: file, width, height }, preview, alt: "" }]);
+        } catch (e) {
+          URL.revokeObjectURL(preview);
+          setError(`${file.name}: ${(e as Error).message}`);
+        }
+        continue;
       }
       if (!isPdf(file)) {
         const draft = { key: crypto.randomUUID(), source: file, preview: URL.createObjectURL(file), alt: "" };
@@ -136,9 +171,17 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
     try {
       const media = [];
       for (const [i, d] of drafts.entries()) {
-        if (drafts.length > 1) setReading(`Uploading ${i + 1}/${drafts.length}…`);
-        const { blob, width, height } = d.source instanceof File ? await prepareImage(d.source) : d.source;
-        const { id } = await api.uploadMedia(blob, width, height, d.source instanceof File ? "photo" : "page");
+        const n = drafts.length > 1 ? ` ${i + 1}/${drafts.length}` : "";
+        const s = d.source;
+        if ("video" in s) {
+          setReading(`Uploading and compressing video${n}… this can take a minute`);
+          const { id } = await api.uploadVideo(s.video, s.width, s.height);
+          media.push({ id, alt: d.alt });
+          continue;
+        }
+        if (n) setReading(`Uploading${n}…`);
+        const { blob, width, height } = s instanceof File ? await prepareImage(s) : s;
+        const { id } = await api.uploadMedia(blob, width, height, s instanceof File ? "photo" : "page");
         media.push({ id, alt: d.alt });
       }
       const post = await api.createPost(text, media);
@@ -240,13 +283,13 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
         )}
         {error && <p className="mt-2 text-[14px] text-red-500">{error}</p>}
         <div className="mt-2 flex items-center border-t border-line pt-2">
-          <input ref={fileInput} type="file" accept="image/*,application/pdf,.pdf" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
+          <input ref={fileInput} type="file" accept="image/*,video/*,application/pdf,.pdf" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
           <button
             onClick={() => fileInput.current?.click()}
             disabled={drafts.length >= LIMITS.mediaPerPost || !!reading}
             className="rounded-full p-2 text-link hover:bg-line disabled:opacity-40"
-            aria-label="Add photos or a PDF"
-            title={`Add photos or a PDF (up to ${LIMITS.mediaPerPost} images; each PDF page is one)`}
+            aria-label="Add photos, videos or a PDF"
+            title={`Add photos, videos (up to ${LIMITS.videoSeconds}s) or a PDF — up to ${LIMITS.mediaPerPost} items; each PDF page counts as one`}
           >
             <Icon name="image" size={20} />
           </button>
@@ -306,7 +349,11 @@ function DraftCard({
   return (
     <div className="overflow-hidden rounded-xl border border-line">
       <div className="relative">
-        <img src={draft.preview} alt="" className={compact ? "aspect-square w-full bg-white object-contain" : "max-h-72 w-full object-cover"} />
+        {isVideoDraft(draft) ? (
+          <video src={draft.preview} muted playsInline controls={!compact} className={compact ? "aspect-square w-full bg-black object-contain" : "max-h-72 w-full bg-black object-contain"} />
+        ) : (
+          <img src={draft.preview} alt="" className={compact ? "aspect-square w-full bg-white object-contain" : "max-h-72 w-full object-cover"} />
+        )}
         <button onClick={onRemove} className={`absolute top-2 left-2 ${overlay}`} aria-label="Remove image">
           <Icon name="close" size={16} />
         </button>

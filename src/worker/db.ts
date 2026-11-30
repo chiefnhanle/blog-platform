@@ -17,6 +17,7 @@ interface MediaRow {
   height: number | null;
   alt: string | null;
   kind: string;
+  poster_key: string | null;
 }
 interface CommentRow {
   id: string;
@@ -49,7 +50,8 @@ async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Pro
       width: m.width,
       height: m.height,
       alt: m.alt,
-      kind: m.kind === "page" ? "page" : "photo",
+      kind: m.kind === "page" || m.kind === "video" ? m.kind : "photo",
+      posterUrl: m.poster_key ? mediaUrl(origin, m.poster_key) : null,
     });
     byPost.set(m.post_id, list);
   }

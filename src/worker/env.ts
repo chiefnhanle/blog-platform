@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   MEDIA: R2Bucket;
+  TRANSFORM: MediaBinding;
   ASSETS: Fetcher;
   HANDLE: string;
   TURNSTILE_SITE_KEY: string;

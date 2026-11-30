@@ -281,7 +281,16 @@ function Gallery({ posts }: { posts: Post[] }) {
         const cover = post.media[0];
         return (
           <Link key={post.id} to={`/posts/${post.id}`} data-created={post.createdAt} className="group relative aspect-square overflow-hidden bg-card">
-            <img src={cover.url} alt={cover.alt ?? ""} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            {/* A video's tile is its poster frame */}
+            <img
+              src={cover.kind === "video" ? (cover.posterUrl ?? "") : cover.url}
+              alt={cover.alt ?? ""}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {cover.kind === "video" && post.media.length === 1 && (
+              <Icon name="play" size={18} className="absolute top-2 right-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
+            )}
             {post.media.length > 1 && (
               <Icon name="multiple" size={18} className="absolute top-2 right-2 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
             )}

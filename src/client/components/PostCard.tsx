@@ -44,6 +44,13 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
     <>
       {media.some((m) => m.kind === "page") ? (
         <PageScroller media={media} onOpen={setOpen} detail={detail} />
+      ) : media.length === 1 && m0.kind === "video" ? (
+        <div
+          className="relative mt-4 overflow-hidden rounded-xl border border-line bg-black first:mt-0"
+          style={m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, 0.75)}` } : undefined}
+        >
+          <Video m={m0} />
+        </div>
       ) : media.length === 1 ? (
         <button
           onClick={(e) => {
@@ -61,6 +68,26 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
       )}
       {open !== null && <Lightbox media={media} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />}
     </>
+  );
+}
+
+/**
+ * A video post plays in place with the browser's own controls. Nothing loads
+ * until you press play (preload="none"); the poster frame shows meanwhile.
+ * Clicks stay inside so they don't open the post or the lightbox.
+ */
+function Video({ m }: { m: MediaItem }) {
+  return (
+    <video
+      src={m.url}
+      poster={m.posterUrl ?? undefined}
+      controls
+      playsInline
+      preload="none"
+      aria-label={m.alt || "Video"}
+      onClick={(e) => e.stopPropagation()}
+      className="h-full w-full object-contain"
+    />
   );
 }
 
@@ -84,7 +111,8 @@ function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) =
     const el = track.current;
     if (el) el.scrollTo({ left: Math.max(0, Math.min(i, media.length - 1)) * el.clientWidth, behavior: "smooth" });
   };
-  const arrow = "absolute top-1/2 hidden -translate-y-1/2 rounded-full bg-black/60 p-1.5 text-white transition-opacity hover:bg-black/80 sm:block";
+  const arrow =
+    "absolute top-1/2 hidden -translate-y-1/2 rounded-full bg-black/60 p-1.5 text-white transition-opacity hover:bg-black/80 sm:block";
 
   return (
     <div
@@ -103,21 +131,32 @@ function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) =
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ aspectRatio: `${ratio}` }}
       >
-        {media.map((m, i) => (
-          <button
-            key={m.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen(i);
-            }}
-            aria-label={`Image ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
-            className="relative h-full w-full shrink-0 snap-center snap-always"
-          >
-            {/* Only images near the current one load, so a 100-page post stays light */}
-            <img src={m.url} alt={m.alt ?? ""} loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"} className="h-full w-full object-contain" />
-            {m.alt && <AltBadge />}
-          </button>
-        ))}
+        {media.map((m, i) =>
+          m.kind === "video" ? (
+            <div key={m.id} className="relative h-full w-full shrink-0 snap-center snap-always bg-black">
+              <Video m={m} />
+            </div>
+          ) : (
+            <button
+              key={m.id}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(i);
+              }}
+              aria-label={`Image ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
+              className="relative h-full w-full shrink-0 snap-center snap-always"
+            >
+              {/* Only images near the current one load, so a 100-page post stays light */}
+              <img
+                src={m.url}
+                alt={m.alt ?? ""}
+                loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"}
+                className="h-full w-full object-contain"
+              />
+              {m.alt && <AltBadge />}
+            </button>
+          ),
+        )}
       </div>
 
       <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
@@ -180,19 +219,30 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollTop / e.currentTarget.clientHeight))}
         className="flex h-full snap-y snap-mandatory flex-col overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {media.map((m, i) => (
-          <button
-            key={m.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen(i);
-            }}
-            aria-label={`Page ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
-            className="relative h-full w-full flex-none snap-start snap-always"
-          >
-            <img src={m.url} alt={m.alt ?? ""} loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"} className="h-full w-full object-contain" />
-          </button>
-        ))}
+        {media.map((m, i) =>
+          m.kind === "video" ? (
+            <div key={m.id} className="relative h-full w-full flex-none snap-start snap-always bg-black">
+              <Video m={m} />
+            </div>
+          ) : (
+            <button
+              key={m.id}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(i);
+              }}
+              aria-label={`Page ${i + 1} of ${media.length}${m.alt ? `: ${m.alt}` : ""}`}
+              className="relative h-full w-full flex-none snap-start snap-always"
+            >
+              <img
+                src={m.url}
+                alt={m.alt ?? ""}
+                loading={Math.abs(i - index) <= 2 ? "eager" : "lazy"}
+                className="h-full w-full object-contain"
+              />
+            </button>
+          ),
+        )}
       </div>
 
       <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
@@ -212,7 +262,17 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
   );
 }
 
-function Lightbox({ media, index, onClose, onIndex }: { media: MediaItem[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
+function Lightbox({
+  media,
+  index,
+  onClose,
+  onIndex,
+}: {
+  media: MediaItem[];
+  index: number;
+  onClose: () => void;
+  onIndex: (i: number) => void;
+}) {
   const m = media[index];
   const touchX = useRef<number | null>(null);
   return (
@@ -243,8 +303,24 @@ function Lightbox({ media, index, onClose, onIndex }: { media: MediaItem[]; inde
       <button className="absolute top-4 left-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70" aria-label="Close">
         <Icon name="close" />
       </button>
-      <img src={m.url} alt={m.alt ?? ""} className="max-h-[92dvh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
-      {m.alt && <p className="absolute inset-x-4 bottom-8 mx-auto max-w-xl rounded-lg bg-black/70 px-3 py-2 text-center text-sm text-white">{m.alt}</p>}
+      {m.kind === "video" ? (
+        <video
+          src={m.url}
+          poster={m.posterUrl ?? undefined}
+          controls
+          autoPlay
+          playsInline
+          className="max-h-[92dvh] max-w-full"
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : (
+        <img src={m.url} alt={m.alt ?? ""} className="max-h-[92dvh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+      )}
+      {m.alt && (
+        <p className="absolute inset-x-4 bottom-8 mx-auto max-w-xl rounded-lg bg-black/70 px-3 py-2 text-center text-sm text-white">
+          {m.alt}
+        </p>
+      )}
       {media.length > MAX_DOTS && (
         <span className="absolute top-5 right-4 rounded-full bg-black/50 px-2.5 py-1 text-sm font-semibold text-white tabular-nums">
           {index + 1} / {media.length}
@@ -306,7 +382,11 @@ export function PostCard({
         <span>·</span>
         <LikeButton postId={post.id} initialCount={post.likeCount} />
         {profile.isAdmin && (
-          <button onClick={remove} className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500" aria-label="Delete post">
+          <button
+            onClick={remove}
+            className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500"
+            aria-label="Delete post"
+          >
             <Icon name="trash" size={18} />
           </button>
         )}

@@ -20,7 +20,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "blog-platform", "database_id": "5ca84f21-ca3e-48f4-a003-757fab5872e0", "migrations_dir": "migrations" }
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }]
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }],
+  // Cloudflare Media Transformations, used to shrink uploaded videos. It has no
+  // local simulation, so "remote" makes local dev call the real service too.
+  "media": { "binding": "TRANSFORM", "remote": true }
   // Secrets (set with `wrangler secret put`, or .dev.vars locally):
   //   ADMIN_PASSWORD, SESSION_SECRET, TURNSTILE_SECRET_KEY
 }

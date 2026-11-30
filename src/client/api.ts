@@ -34,6 +34,13 @@ export const api = {
     form.set("height", String(height));
     return request<{ id: string; url: string }>("/admin/media", { method: "POST", body: form });
   },
+  /** Raw file as the body; the Worker shrinks it to ≤12 MB with Media Transformations (can take a while). */
+  uploadVideo: (file: File, width: number, height: number) =>
+    request<{ id: string; url: string }>(`/admin/video?width=${width}&height=${height}`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": file.type || "video/mp4" },
+    }),
   createPost: (content: string, media: { id: string; alt?: string }[]) =>
     request<Post>("/admin/posts", { method: "POST", body: json({ content, media }) }),
   deletePost: (id: string) => request(`/admin/posts/${id}`, { method: "DELETE" }),

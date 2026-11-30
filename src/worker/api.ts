@@ -204,6 +204,78 @@ api.post("/admin/media", async (c) => {
   return c.json({ id, url: mediaUrl(new URL(c.req.url).origin, key) }, 201);
 });
 
+// Widths to try, largest first, until the video fits in LIMITS.mediaBytes.
+// Media Transformations has no bitrate or quality setting, so size is only
+// controlled by resolution (it also caps output at 60s; the composer rejects
+// longer videos before upload).
+const VIDEO_WIDTHS = [1280, 720, 480];
+
+/**
+ * Upload a video: the raw file is the request body (streamed straight into R2,
+ * never held in memory). It's shrunk with Media Transformations to the largest
+ * width that fits in 12 MB, a poster frame is taken, both are stored, and the
+ * original is deleted. Query: ?width=&height= of the source, from the browser.
+ */
+api.post("/admin/video", async (c) => {
+  const type = c.req.header("content-type") ?? "";
+  const size = Number(c.req.header("content-length"));
+  if (!type.startsWith("video/")) return c.json({ error: "Not a video" }, 400);
+  if (!size || size > LIMITS.videoUploadBytes) return c.json({ error: "Videos can be up to 100 MB" }, 400);
+  if (!c.req.raw.body) return c.json({ error: "No file" }, 400);
+
+  const id = crypto.randomUUID();
+  const srcKey = `video-src/${id}`;
+  await c.env.MEDIA.put(srcKey, c.req.raw.body, { httpMetadata: { contentType: type } });
+  const source = async () => {
+    const obj = await c.env.MEDIA.get(srcKey);
+    if (!obj) throw new Error("Upload went missing");
+    return obj.body;
+  };
+
+  try {
+    let video: ArrayBuffer | null = null;
+    let width = 0;
+    for (const w of VIDEO_WIDTHS) {
+      const out = c.env.TRANSFORM.input(await source()).transform({ width: w, fit: "scale-down" }).output({ mode: "video" });
+      const bytes = await new Response(await out.media()).arrayBuffer();
+      if (bytes.byteLength <= LIMITS.mediaBytes) {
+        video = bytes;
+        width = w;
+        break;
+      }
+    }
+    if (!video) return c.json({ error: "This video is still over 12 MB at 480px wide. Try a shorter clip." }, 400);
+
+    const frame = c.env.TRANSFORM.input(await source()).transform({ width, fit: "scale-down" }).output({ mode: "frame", time: "0s", format: "jpg" });
+    const poster = await new Response(await frame.media()).arrayBuffer();
+
+    const key = `media/${id}.mp4`;
+    const posterKey = `media/${id}.jpg`;
+    await Promise.all([
+      c.env.MEDIA.put(key, video, { httpMetadata: { contentType: "video/mp4" } }),
+      c.env.MEDIA.put(posterKey, poster, { httpMetadata: { contentType: "image/jpeg" } }),
+    ]);
+
+    // Output size: the source scaled down to `width` (never up), keeping its shape
+    const srcW = Number(c.req.query("width")) || null;
+    const srcH = Number(c.req.query("height")) || null;
+    const scale = srcW && srcW > width ? width / srcW : 1;
+    const outW = srcW ? Math.round(srcW * scale) : null;
+    const outH = srcH ? Math.round(srcH * scale) : null;
+
+    await c.env.DB
+      .prepare("INSERT INTO media (id, r2_key, content_type, width, height, kind, poster_key) VALUES (?, ?, 'video/mp4', ?, ?, 'video', ?)")
+      .bind(id, key, outW, outH, posterKey)
+      .run();
+    return c.json({ id, url: mediaUrl(new URL(c.req.url).origin, key) }, 201);
+  } catch (e) {
+    console.error("video transform failed", e);
+    return c.json({ error: `Couldn't process this video (${(e as Error).message}). MP4 (H.264) works best.` }, 400);
+  } finally {
+    await c.env.MEDIA.delete(srcKey);
+  }
+});
+
 api.post("/admin/posts", async (c) => {
   const body = await c.req.json<{ content?: string; media?: { id: string; alt?: string }[] }>();
   const content = body.content?.trim() ?? "";
@@ -229,12 +301,13 @@ api.post("/admin/posts", async (c) => {
 api.delete("/admin/posts/:id", async (c) => {
   const id = c.req.param("id");
   const { results: media } = await c.env.DB
-    .prepare("SELECT r2_key FROM media WHERE post_id = ?")
+    .prepare("SELECT r2_key, poster_key FROM media WHERE post_id = ?")
     .bind(id)
-    .all<{ r2_key: string }>();
+    .all<{ r2_key: string; poster_key: string | null }>();
   const res = await c.env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id).run();
   if (!res.meta.changes) return c.json({ error: "Not found" }, 404);
-  if (media.length) await c.env.MEDIA.delete(media.map((m) => m.r2_key));
+  const keys = media.flatMap((m) => (m.poster_key ? [m.r2_key, m.poster_key] : [m.r2_key]));
+  if (keys.length) await c.env.MEDIA.delete(keys);
   return c.json({ ok: true });
 });
 

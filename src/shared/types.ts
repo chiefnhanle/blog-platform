@@ -29,9 +29,11 @@ export interface MediaItem {
   alt: string | null;
   /** "page" = rendered from a PDF; a post with pages scrolls down like a document */
   kind: MediaKind;
+  /** Videos only: a still frame shown before playing */
+  posterUrl: string | null;
 }
 
-export type MediaKind = "photo" | "page";
+export type MediaKind = "photo" | "page" | "video";
 
 export interface Post {
   id: string;
@@ -70,7 +72,9 @@ export const LIMITS = {
   commentName: 40,
   postContent: 2000,
   mediaPerPost: 100, // a carousel: photos and/or PDF pages
-  mediaBytes: 15 * 1024 * 1024,
+  mediaBytes: 12 * 1024 * 1024, // per image or video as stored and served
+  videoUploadBytes: 100 * 1024 * 1024, // Cloudflare Media Transformations input limit
+  videoSeconds: 60, // longest video Media Transformations will output
   bio: 300,
   displayName: 50,
   categories: 6,
