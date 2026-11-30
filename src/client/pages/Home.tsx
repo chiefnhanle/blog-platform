@@ -87,8 +87,8 @@ export function Home() {
       <h1 className="sr-only">{profile.displayName}</h1>
 
       {/* Gallery / Feed switcher with the site name (home link) in the middle */}
-      <div ref={tabsAnchor} />
-      <div className="sticky top-0 z-10 mb-3 grid grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
+      <div ref={tabsAnchor} className="-mt-3 sm:-mt-6" />
+      <div className="sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <Link
           to="/"
@@ -97,7 +97,7 @@ export function Home() {
             const unsaved = edits !== null && Object.keys(edits).length > 0;
             if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
           }}
-          className="flex items-center justify-center px-3 pb-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
+          className="flex items-center justify-center self-start px-3 pt-3 pb-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
         >
           Echo of Lamb
         </Link>
@@ -331,7 +331,7 @@ function LayoutBar({
     );
   }
   return (
-    <div className="sticky top-[49px] z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur">
+    <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur">
       <p className="mr-auto text-sm text-muted">Pick a shape, use − / +, or drag a corner to resize.</p>
       {error && <p className="w-full text-sm text-red-500">{error}</p>}
       <Button variant="outline" onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
@@ -351,7 +351,7 @@ function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: stri
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`-mb-px flex items-center justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors ${
+      className={`-mb-px flex items-end justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors ${
         active ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"
       }`}
     >
