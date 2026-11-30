@@ -61,6 +61,12 @@ export interface TimelineMonth {
   count: number;
 }
 
+/** The video on the art page */
+export interface ArtVideo {
+  url: string;
+  posterUrl: string | null;
+}
+
 export interface PostPage {
   posts: Post[];
   nextCursor: string | null;

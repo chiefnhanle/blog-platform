@@ -1,5 +1,5 @@
 import type { PostLayout } from "../shared/layout";
-import type { Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
+import type { ArtVideo, Category, Comment, MediaKind, Post, PostDetail, PostPage, Profile, TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -52,6 +52,10 @@ export const api = {
   deleteComment: (id: string) => request(`/admin/comments/${id}`, { method: "DELETE" }),
   updateCategories: (categories: Category[]) =>
     request<Category[]>("/admin/categories", { method: "PUT", body: json({ categories }) }),
+  art: () => request<{ video: ArtVideo | null }>("/art"),
+  /** Show an already-uploaded video on the art page, replacing the current one */
+  setArtVideo: (mediaId: string) => request<{ video: ArtVideo }>("/admin/art", { method: "PUT", body: json({ mediaId }) }),
+  removeArtVideo: () => request<{ video: null }>("/admin/art", { method: "DELETE" }),
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),
 };
 

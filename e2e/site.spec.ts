@@ -45,15 +45,28 @@ async function noHorizontalScroll(page: Page) {
 }
 
 test.describe("visitor", () => {
-  test("landing page links Echo of to the gallery; Lamb is plain text", async ({ page }) => {
+  test("landing page links Echo of to the gallery and Lamb to the art page", async ({ page }) => {
     await page.goto("/");
     const echo = page.getByRole("link", { name: "Echo of: open the gallery" });
     await expect(echo).toHaveAttribute("href", "/gallery");
-    await expect(page.locator(".splash-headline a")).toHaveCount(1); // Lamb doesn't link anywhere yet
+    await expect(page.getByRole("link", { name: "Lamb: open the art page" })).toHaveAttribute("href", "/art");
     await noHorizontalScroll(page);
     await echo.click();
     await expect(page).toHaveURL(/\/gallery$/);
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("art page is dark with a circle that follows the pointer, and no owner controls", async ({ page }) => {
+    await page.route("**/api/art", (r) => r.fulfill({ json: { video: { url: "/media/none.mp4", posterUrl: null } } }));
+    await page.goto("/");
+    await page.getByRole("link", { name: "Lamb: open the art page" }).click();
+    await expect(page).toHaveURL(/\/art$/);
+    await expect(page.locator("video")).toHaveCount(1);
+    await page.mouse.move(120, 200);
+    const x = () => page.locator(".art-stage").evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
+    await expect.poll(x).toBe(120);
+    await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(1); // just play/pause
+    await noHorizontalScroll(page);
   });
 
   test("sees the gallery, but no profile card, owner controls or sign-in link", async ({ page }) => {

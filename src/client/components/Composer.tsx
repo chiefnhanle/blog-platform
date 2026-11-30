@@ -21,7 +21,7 @@ const isVideo = (f: File) => f.type.startsWith("video/");
 const isVideoDraft = (d: Draft) => "video" in d.source;
 
 /** A video's length and size, read by the browser without uploading it. */
-function videoInfo(url: string): Promise<{ duration: number; width: number; height: number }> {
+export function videoInfo(url: string): Promise<{ duration: number; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const v = document.createElement("video");
     v.preload = "metadata";

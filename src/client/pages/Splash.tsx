@@ -21,6 +21,7 @@ const FOOTER_LINKS = [
 ];
 
 const GALLERY_URL = "/gallery";
+const ART_URL = "/art";
 
 // ---------------------------------------------------------------- page
 
@@ -56,8 +57,9 @@ export function Splash() {
               </span>
             </span>
           </Link>
-          {/* Not a link yet: it will open the art page once there is one */}
-          <span className="splash-lamb">Lamb</span>
+          <Link to={ART_URL} className="splash-echo" aria-label="Lamb: open the art page">
+            <span className="splash-echo-glow">Lamb</span>
+          </Link>
         </h1>
       </main>
 

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
 import { cleanLayout } from "../shared/layout";
-import { LIMITS, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
+import { LIMITS, type ArtVideo, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
 import type { Env } from "./env";
@@ -51,6 +51,34 @@ api.get("/profile", async (c) => {
     categories: readCategories(s),
   };
   return c.json(profile);
+});
+
+interface ArtRow {
+  id: string;
+  r2_key: string;
+  poster_key: string | null;
+}
+
+/** The art page's video: a media row that belongs to no post, named by the art_media_id setting. */
+async function getArtRow(env: Env): Promise<ArtRow | null> {
+  return env.DB
+    .prepare("SELECT m.id, m.r2_key, m.poster_key FROM settings s JOIN media m ON m.id = s.value WHERE s.key = 'art_media_id'")
+    .first<ArtRow>();
+}
+
+function toArtVideo(row: ArtRow, origin: string): ArtVideo {
+  return { url: mediaUrl(origin, row.r2_key), posterUrl: row.poster_key ? mediaUrl(origin, row.poster_key) : null };
+}
+
+/** Delete a video that's no longer on the art page (never one a post uses). */
+async function deleteArtMedia(env: Env, row: ArtRow) {
+  const res = await env.DB.prepare("DELETE FROM media WHERE id = ? AND post_id IS NULL").bind(row.id).run();
+  if (res.meta.changes) await env.MEDIA.delete(row.poster_key ? [row.r2_key, row.poster_key] : [row.r2_key]);
+}
+
+api.get("/art", async (c) => {
+  const row = await getArtRow(c.env);
+  return c.json({ video: row ? toArtVideo(row, new URL(c.req.url).origin) : null });
 });
 
 function readCategories(s: Record<string, string>) {
@@ -355,6 +383,28 @@ api.put("/admin/profile", async (c) => {
     }
   }
   return c.json({ ok: true });
+});
+
+// Put a video uploaded with /admin/video on the art page, replacing the current one.
+api.put("/admin/art", async (c) => {
+  const body = await c.req.json<{ mediaId?: unknown }>().catch(() => null);
+  if (typeof body?.mediaId !== "string") return c.json({ error: "No video" }, 400);
+  const row = await c.env.DB
+    .prepare("SELECT id, r2_key, poster_key FROM media WHERE id = ? AND kind = 'video' AND post_id IS NULL")
+    .bind(body.mediaId)
+    .first<ArtRow>();
+  if (!row) return c.json({ error: "Video not found" }, 404);
+  const old = await getArtRow(c.env);
+  await setSetting(c.env.DB, "art_media_id", row.id);
+  if (old && old.id !== row.id) await deleteArtMedia(c.env, old);
+  return c.json({ video: toArtVideo(row, new URL(c.req.url).origin) });
+});
+
+api.delete("/admin/art", async (c) => {
+  const old = await getArtRow(c.env);
+  await c.env.DB.prepare("DELETE FROM settings WHERE key = 'art_media_id'").run();
+  if (old) await deleteArtMedia(c.env, old);
+  return c.json({ video: null });
 });
 
 api.put("/admin/categories", async (c) => {

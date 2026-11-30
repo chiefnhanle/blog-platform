@@ -192,3 +192,108 @@ html.splash-page body {
     gap: 24px;
   }
 }
+
+/* ---------------------------------------------------------------- art page (Art.tsx)
+   A full-screen video under an almost-black cover with a soft-edged hole in it.
+   --x / --y (set from the cursor or finger) are the middle of the hole. */
+html.art-page,
+html.art-page body {
+  background: #000000;
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+.art-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000000;
+  touch-action: pinch-zoom; /* a dragging finger moves the circle, not the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.art-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.art-dark {
+  --radius: clamp(100px, 20vmin, 220px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle var(--radius) at var(--x, 50%) var(--y, 50%),
+    rgb(0 0 0 / 0) 70%,
+    rgb(0 0 0 / 0.6) 88%,
+    rgb(0 0 0 / 0.97) 100%
+  );
+}
+
+.art-home,
+.art-message,
+.art-controls {
+  position: fixed;
+  z-index: 1;
+  color: #a8a8a8;
+  font-size: 14px;
+  text-shadow: 0 0 6px #000000;
+}
+.art-home {
+  top: max(20px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+.art-home:hover {
+  color: #ffffff;
+}
+.art-message {
+  top: 50%;
+  right: 24px;
+  left: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.art-controls {
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none; /* the gaps between buttons still move the circle */
+}
+.art-controls button {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 999px;
+  background: rgb(15 15 15 / 0.7);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.art-controls button:hover:not(:disabled) {
+  color: #ffffff;
+  border-color: #777777;
+}
+.art-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.art-controls [role="alert"] {
+  color: #ff8a8a;
+}
+.art a:focus-visible,
+.art button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
