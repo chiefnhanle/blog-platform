@@ -178,6 +178,14 @@ html.silver-page body {
     drop-shadow(0 0 40px rgba(255, 244, 220, 0.75)) drop-shadow(0 0 90px rgba(255, 236, 200, 0.45));
 }
 
+/* Swollen like "Lamb", by the filter in Splash.tsx, which also bends the image */
+.splash-echo-text {
+  display: block;
+  /* Room for the last letter, which tight letter-spacing pushes past the box */
+  margin-right: -0.06em;
+  padding-right: 0.06em;
+  filter: url(#echo-bulge);
+}
 /* The letters as a clipping mask over the current image */
 .splash-echo-mask {
   color: transparent;
@@ -252,6 +260,9 @@ html.silver-page body {
 }
 /* High contrast modes drop backgrounds: show plain text instead */
 @media (forced-colors: active) {
+  .splash-echo-text {
+    filter: none;
+  }
   .splash-lamb::before {
     content: none;
   }

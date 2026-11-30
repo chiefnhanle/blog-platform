@@ -52,7 +52,7 @@ export function Splash() {
           <Link to={GALLERY_URL} className="splash-echo" aria-label="Echo of: open the gallery">
             <span className="splash-echo-glow">
               <span
-                className={current ? "splash-echo-mask" : undefined}
+                className={current ? "splash-echo-text splash-echo-mask" : "splash-echo-text"}
                 style={current ? { backgroundImage: `url("${current}")` } : undefined}
               >
                 Echo of
@@ -66,7 +66,8 @@ export function Splash() {
           </Link>
         </h1>
       </main>
-      <BulgeFilter em={em} />
+      <BulgeFilter id="lamb-bulge" em={em} />
+      <BulgeFilter id="echo-bulge" em={em} bend={0.16} />
 
       <nav className="splash-nav" aria-label="Site">
         {FOOTER_LINKS.map((l) => (
@@ -86,7 +87,7 @@ export function Splash() {
   );
 }
 
-// ---------------------------------------------------------------- "Lamb"
+// ---------------------------------------------------------------- bulging letters
 
 /** Font size of an element in px, kept up to date as the window resizes. */
 function useFontSize(ref: RefObject<HTMLElement | null>): number {
@@ -104,17 +105,20 @@ function useFontSize(ref: RefObject<HTMLElement | null>): number {
 }
 
 /**
- * Swells the letters it's applied to (.splash-lamb::before) into rounded, inflated
- * forms, lit from the top left. Blurring the letters gives a height map that slopes
+ * Swells the letters it's applied to (see styles.css) into rounded, inflated forms, lit from the top left. Blurring the letters gives a height map that slopes
  * in from every edge; the lighting shades that. Nothing is offset or extruded.
  * Sizes are in px, so they're worked out from the font size.
+ *
+ * `bend` (in em) also bends the picture inside the letters around the curve, like
+ * looking through a bead of glass. The letters' own outline is never moved.
  */
-function BulgeFilter({ em }: { em: number }) {
+function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: number }) {
   const light = <feDistantLight azimuth={245} elevation={60} />;
   return (
     <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
-      <filter id="lamb-bulge" x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
+      <filter id={id} x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
         <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.03} result="height" />
+        {bend > 0 && bendPicture(em, bend)}
         <feDiffuseLighting in="height" surfaceScale={em * 0.075} diffuseConstant={1.15} lightingColor="#fff">
           {light}
         </feDiffuseLighting>
@@ -131,7 +135,7 @@ function BulgeFilter({ em }: { em: number }) {
         </feSpecularLighting>
         <feGaussianBlur stdDeviation={em * 0.006} result="gloss" />
         {/* k2 is ambient light: it keeps the far edges grey, so they don't read as a cast side */}
-        <feComposite in="SourceGraphic" in2="shade" operator="arithmetic" k1={0.82} k2={0.2} result="shaded" />
+        <feComposite in={bend > 0 ? "bent" : "SourceGraphic"} in2="shade" operator="arithmetic" k1={0.82} k2={0.2} result="shaded" />
         <feComposite in="gloss" in2="shaded" operator="over" />
         <feComposite in2="SourceAlpha" operator="in" result="letters" />
         {/* Soft, even contact shadow where the letters meet the sheet */}
@@ -141,6 +145,41 @@ function BulgeFilter({ em }: { em: number }) {
         <feComposite in="letters" operator="over" />
       </filter>
     </svg>
+  );
+}
+
+/**
+ * Filter steps that bend SourceGraphic into "bent". The slope of "height" across (red)
+ * and down (green) says which way to look: always in from the edge, so no see-through
+ * pixels are pulled in. Each slope is 0.5 + (one side - other side) / 2, taken by adding
+ * the height to its own negative, shifted.
+ */
+function bendPicture(em: number, bend: number) {
+  const d = em * 0.015;
+  const slope = (name: string, dx: number, dy: number, keep: string) => (
+    <>
+      <feColorMatrix in="height" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="up" />
+      <feColorMatrix in="height" values="0 0 0 -1 1  0 0 0 -1 1  0 0 0 -1 1  0 0 0 0 1" result="down" />
+      <feOffset in="up" dx={-dx} dy={-dy} result="up-moved" />
+      <feOffset in="down" dx={dx} dy={dy} result="down-moved" />
+      <feComposite in="up-moved" in2="down-moved" operator="arithmetic" k2={0.5} k3={0.5} />
+      <feColorMatrix values={keep} result={name} />
+    </>
+  );
+  return (
+    <>
+      {slope("slope-x", d, 0, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1")}
+      {slope("slope-y", 0, d, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1")}
+      <feComposite in="slope-x" in2="slope-y" operator="arithmetic" k2={1} k3={1} result="slope" />
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="slope"
+        scale={em * bend}
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="bent"
+      />
+    </>
   );
 }
 
