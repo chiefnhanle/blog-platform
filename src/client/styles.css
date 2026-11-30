@@ -340,14 +340,21 @@ html.art-page body {
   pointer-events: none;
 }
 .art-dark {
-  --radius: clamp(100px, 20vmin, 220px);
+  /* Mostly fade, eased at both ends so no edge shows; half dark at about 62% of this */
+  --radius: clamp(140px, 28vmin, 308px);
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
     circle var(--radius) at var(--x, 50%) var(--y, 50%),
-    rgb(0 0 0 / 0) 70%,
-    rgb(0 0 0 / 0.6) 88%,
+    rgb(0 0 0 / 0) 25%,
+    rgb(0 0 0 / 0.04) 34%,
+    rgb(0 0 0 / 0.15) 44%,
+    rgb(0 0 0 / 0.31) 53%,
+    rgb(0 0 0 / 0.49) 62%,
+    rgb(0 0 0 / 0.66) 72%,
+    rgb(0 0 0 / 0.82) 81%,
+    rgb(0 0 0 / 0.93) 91%,
     rgb(0 0 0 / 0.97) 100%
   );
 }
