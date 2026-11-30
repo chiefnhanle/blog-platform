@@ -277,7 +277,7 @@ function CategoryFilters({
 
 /**
  * A native <select> (so phones get their own picker) laid invisibly over a
- * styled face. Nothing picked: grey dashed outline, "Type: Any". Picked: solid.
+ * styled face. Nothing picked: paler outline, "Type: Any". Picked: dark outline.
  */
 function CategorySelect({
   label,
@@ -294,7 +294,7 @@ function CategorySelect({
   return (
     <div
       className={`relative flex min-w-0 items-center gap-1 rounded-full border px-3 py-2 text-sm transition-colors focus-within:border-accent ${
-        current ? "border-solid border-fg bg-card text-fg" : "border-dashed border-muted/60 text-muted hover:border-muted hover:text-fg"
+        current ? "border-fg bg-card text-fg" : "border-muted/60 text-muted hover:border-muted hover:text-fg"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">
