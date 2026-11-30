@@ -15,9 +15,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh().catch(console.error);
   }, [refresh]);
-  useEffect(() => {
-    if (profile) document.title = `${profile.displayName} (@${profile.handle})`;
-  }, [profile]);
   return <Ctx.Provider value={{ profile, refresh }}>{children}</Ctx.Provider>;
 }
 
