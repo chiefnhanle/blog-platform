@@ -86,22 +86,21 @@ export function Home() {
       {/* Single-owner site: no visible profile card, but keep a heading for screen readers */}
       <h1 className="sr-only">{profile.displayName}</h1>
 
-      {/* Home link, then the Gallery / Feed switcher, Instagram-style */}
+      {/* Gallery / Feed switcher with the site name (home link) in the middle */}
       <div ref={tabsAnchor} />
-      <div className="sticky top-0 z-10 grid grid-cols-[auto_1fr_1fr] border-b border-line bg-bg/90 backdrop-blur">
+      <div className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] border-b border-line bg-bg/90 backdrop-blur">
+        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <Link
           to="/"
-          aria-label="Home page"
           title="Home page"
           onClick={(e) => {
             const unsaved = edits !== null && Object.keys(edits).length > 0;
             if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
           }}
-          className="flex items-center justify-center px-4 text-muted transition-colors hover:text-fg"
+          className="flex items-center justify-center px-3 font-[Helvetica,'Helvetica_Neue',Arial,sans-serif] text-lg leading-none font-black tracking-tight whitespace-nowrap text-fg transition-opacity hover:opacity-60"
         >
-          <Icon name="home" size={18} />
+          Echo of Lamb
         </Link>
-        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
 

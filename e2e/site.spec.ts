@@ -68,11 +68,11 @@ test.describe("visitor", () => {
     await noHorizontalScroll(page);
   });
 
-  test("gallery and feed each have a button back to the landing page", async ({ page }) => {
+  test("Echo of Lamb in the gallery and feed bar goes back to the landing page", async ({ page }) => {
     for (const url of ["/gallery", "/gallery?view=feed"]) {
       await page.goto(url);
       await noHorizontalScroll(page);
-      await page.getByRole("link", { name: "Home page" }).click();
+      await page.getByRole("link", { name: "Echo of Lamb", exact: true }).click();
       await expect(page).toHaveURL("/");
       await expect(page.locator(".splash-headline")).toBeVisible();
     }
