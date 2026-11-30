@@ -56,6 +56,23 @@ test.describe("visitor", () => {
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("landing page is exactly one screen tall and never scrolls", async ({ page }) => {
+    const sizes = [[1440, 900], [1366, 600], [1024, 1366], [390, 844], [320, 568], [844, 390], [667, 300]];
+    await page.goto("/");
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const splash = page.locator(".splash");
+      await expect.poll(async () => (await splash.boundingBox())?.height).toBe(height);
+      expect(await splash.evaluate((el) => el.scrollHeight)).toBeLessThanOrEqual(height);
+      expect(await page.evaluate(() => (window.scrollTo(0, 500), document.documentElement.scrollHeight))).toBeLessThanOrEqual(height);
+      await page.mouse.wheel(0, 500);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.locator(".splash-headline")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("navigation", { name: "Site" })).toBeInViewport({ ratio: 1 });
+      await noHorizontalScroll(page);
+    }
+  });
+
   test("art page is dark with a circle that follows the pointer, and no owner controls", async ({ page }) => {
     await page.route("**/api/art", (r) => r.fulfill({ json: { video: { url: "/media/none.mp4", posterUrl: null } } }));
     await page.goto("/");
