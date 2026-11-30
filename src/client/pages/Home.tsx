@@ -7,7 +7,7 @@ import { PostCard } from "../components/PostCard";
 import { SilverPage } from "../components/SilverPage";
 import { Button, Icon, Spinner, type IconName } from "../components/ui";
 import { useProfile } from "../profile";
-import { matchesTags, parseTagQuery, postTags } from "../../shared/tags";
+import { matchesTags, parseTagQuery } from "../../shared/tags";
 import type { PostLayout } from "../../shared/layout";
 
 type View = "feed" | "gallery";
@@ -44,8 +44,8 @@ export function Home() {
 
   if (!profile) return <Spinner />;
 
-  // ?tags= comes from clicking a #tag in a caption
-  const tagTerms = parseTagQuery(params.get("tags") ?? "");
+  // ?tags= comes from clicking a #tag in a caption. Owner only: visitors don't see tags.
+  const tagTerms = profile.isAdmin ? parseTagQuery(params.get("tags") ?? "") : [];
   // Each picked category option is a tag; a post must have all of them
   const picked = profile.categories.flatMap((c) => c.options.filter((o) => o.tag === params.get(c.key)));
 
@@ -77,11 +77,7 @@ export function Home() {
     }
   };
 
-  const shown =
-    feed.posts?.filter((p) => {
-      const tags = postTags(p);
-      return picked.every((o) => tags.includes(o.tag)) && matchesTags(p, tagTerms);
-    }) ?? null;
+  const shown = feed.posts?.filter((p) => picked.every((o) => p.tags.includes(o.tag)) && matchesTags(p, tagTerms)) ?? null;
 
   return (
     <div className="relative">

@@ -36,6 +36,35 @@ export function postTags(post: Pick<Post, "content">): string[] {
   return [...new Set([...post.content.matchAll(TAG_RE)].map((m) => normalizeTag(m[2])))];
 }
 
+// Broader than TAG_RE, so nothing that looks like a hashtag slips through: also runs like
+// "#a#b" and "#a,#b". Still not URL fragments (example.com/#top) or a # inside a word.
+const HIDE_RE = /(?<![\p{L}\p{M}\p{N}_/])#+[\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*(?:[,;/|·]?#+[\p{L}\p{N}_][\p{L}\p{M}\p{N}_-]*)*/gu;
+
+/**
+ * A caption as visitors see it: hashtags removed, along with the spaces, commas
+ * and empty lines they leave behind. Links and lines without tags are untouched.
+ */
+export function stripTags(text: string): string {
+  const lines: string[] = [];
+  for (const line of text.split("\n")) {
+    const stripped = line
+      .split(/(https?:\/\/\S+)/)
+      .map((part, i) => (i % 2 ? part : part.replace(HIDE_RE, "\0")))
+      .join("");
+    if (!stripped.includes("\0")) {
+      lines.push(line);
+      continue;
+    }
+    const rest = stripped
+      .replace(/[([{"'“‘]\s*\0[\s\0,]*[)\]}"'”’]/g, "\0") // (#film)
+      .replace(/^(?:\s*\0[\s,;|·]*)+/, "") // leading tags
+      .replace(/(?:[\s,;|·]*\0)+\s*$/, "") // trailing tags
+      .replace(/(?:[\s,]*\0)+/g, "");
+    if (/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(rest)) lines.push(rest.trimEnd());
+  }
+  return lines.join("\n").trim();
+}
+
 /** "#film, travel #Night" → ["film", "travel", "night"] */
 export function parseTagQuery(query: string): string[] {
   return [...new Set(query.split(/[\s,]+/).map(normalizeTag).filter(Boolean))];
@@ -45,8 +74,6 @@ export function parseTagQuery(query: string): string[] {
  * A post matches when it has a tag for every term. Terms match as prefixes,
  * so the list narrows while a tag is still being typed ("fil" finds #film).
  */
-export function matchesTags(post: Pick<Post, "content">, terms: string[]): boolean {
-  if (terms.length === 0) return true;
-  const tags = postTags(post);
-  return terms.every((t) => tags.some((tag) => tag.startsWith(t)));
+export function matchesTags(post: Pick<Post, "tags">, terms: string[]): boolean {
+  return terms.every((t) => post.tags.some((tag) => tag.startsWith(t)));
 }

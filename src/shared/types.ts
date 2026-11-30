@@ -39,7 +39,10 @@ export type MediaKind = "photo" | "page" | "video";
 
 export interface Post {
   id: string;
+  /** Visitors get this without its #hashtags */
   content: string;
+  /** The owner gets every tag; visitors only those the category dropdowns filter by */
+  tags: string[];
   createdAt: string;
   media: MediaItem[];
   commentCount: number;

@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
 import { api, hasLiked, rememberLike } from "../api";
-import { splitTags } from "../../shared/tags";
+import { splitTags, stripTags } from "../../shared/tags";
 import { Icon, fullDate, timeAgo } from "./ui";
 
-export function Linkified({ text, tags = false }: { text: string; tags?: boolean }) {
+/** With `tags` (the page to filter), #tags link to its posts with that tag. */
+export function Linkified({ text, tags }: { text: string; tags?: "gallery" | "feed" }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return (
     <>
@@ -18,7 +19,7 @@ export function Linkified({ text, tags = false }: { text: string; tags?: boolean
         ) : tags ? (
           splitTags(p).map((s, j) =>
             "tag" in s ? (
-              <Link key={`${i}-${j}`} to={`/?tags=${encodeURIComponent(`#${s.tag}`)}`} className="text-link hover:underline">
+              <Link key={`${i}-${j}`} to={`/gallery?${tags === "feed" ? "view=feed&" : ""}tags=${encodeURIComponent(`#${s.tag}`)}`} className="text-link hover:underline">
                 {s.raw}
               </Link>
             ) : (
@@ -362,11 +363,14 @@ export function PostCard({
     onDeleted?.();
   };
 
+  // The server already leaves tags out for visitors; this covers posts loaded before signing out
+  const content = profile.isAdmin ? post.content : stripTags(post.content);
+
   return (
     <article className="border-b border-line py-5 sm:py-6">
-      {post.content && (
+      {content && (
         <p className={`whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
-          <Linkified text={post.content} tags />
+          <Linkified text={content} tags={detail ? "gallery" : "feed"} />
         </p>
       )}
       <MediaGrid media={post.media} detail={detail} />

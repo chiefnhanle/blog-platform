@@ -1,6 +1,14 @@
 import { cleanLayout } from "../shared/layout";
+import { postTags, stripTags } from "../shared/tags";
 import type { Comment, MediaItem, Post } from "../shared/types";
 import { mediaUrl } from "./util";
+
+/** Who a post is being read by. Hashtags are only sent to the owner. */
+export interface Reader {
+  admin: boolean;
+  /** Tags the category dropdowns filter by: the only ones visitors get */
+  categoryTags: Set<string>;
+}
 
 interface PostRow {
   id: string;
@@ -35,7 +43,7 @@ const POST_SELECT = `
     (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count
   FROM posts p`;
 
-async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Promise<Post[]> {
+async function attachMedia(db: D1Database, origin: string, rows: PostRow[], reader: Reader): Promise<Post[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const { results } = await db
@@ -59,7 +67,8 @@ async function attachMedia(db: D1Database, origin: string, rows: PostRow[]): Pro
   }
   return rows.map((r) => ({
     id: r.id,
-    content: r.content,
+    content: reader.admin ? r.content : stripTags(r.content),
+    tags: postTags(r).filter((t) => reader.admin || reader.categoryTags.has(t)),
     createdAt: r.created_at,
     media: byPost.get(r.id) ?? [],
     commentCount: r.comment_count,
@@ -77,22 +86,22 @@ function parseJson(s: string | null): unknown {
   }
 }
 
-export async function listPosts(db: D1Database, origin: string, before: string | null, limit = 20) {
+export async function listPosts(db: D1Database, origin: string, reader: Reader, before: string | null, limit = 20) {
   const stmt = before
     ? db.prepare(`${POST_SELECT} WHERE p.created_at < ? ORDER BY p.created_at DESC LIMIT ?`).bind(before, limit + 1)
     : db.prepare(`${POST_SELECT} ORDER BY p.created_at DESC LIMIT ?`).bind(limit + 1);
   const { results } = await stmt.all<PostRow>();
   const page = results.slice(0, limit);
   return {
-    posts: await attachMedia(db, origin, page),
+    posts: await attachMedia(db, origin, page, reader),
     nextCursor: results.length > limit ? page[page.length - 1].created_at : null,
   };
 }
 
-export async function getPost(db: D1Database, origin: string, id: string): Promise<Post | null> {
+export async function getPost(db: D1Database, origin: string, reader: Reader, id: string): Promise<Post | null> {
   const row = await db.prepare(`${POST_SELECT} WHERE p.id = ?`).bind(id).first<PostRow>();
   if (!row) return null;
-  return (await attachMedia(db, origin, [row]))[0];
+  return (await attachMedia(db, origin, [row], reader))[0];
 }
 
 export async function listComments(db: D1Database, postId: string, includeHidden: boolean): Promise<Comment[]> {

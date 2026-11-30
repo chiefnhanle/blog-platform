@@ -1,9 +1,9 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
 import { cleanLayout } from "../shared/layout";
 import { LIMITS, type ArtVideo, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
-import { getPost, getSettings, listComments, listPosts, setSetting } from "./db";
+import { getPost, getSettings, listComments, listPosts, setSetting, type Reader } from "./db";
 import type { Env } from "./env";
 import { mediaUrl, newId, sha256Hex } from "./util";
 
@@ -90,9 +90,14 @@ function readCategories(s: Record<string, string>) {
   }
 }
 
+async function getReader(c: Context<{ Bindings: Env }>): Promise<Reader> {
+  const [admin, s] = await Promise.all([isAdmin(c), getSettings(c.env.DB)]);
+  return { admin, categoryTags: new Set(readCategories(s).flatMap((cat) => cat.options.map((o) => o.tag))) };
+}
+
 api.get("/posts", async (c) => {
   const origin = new URL(c.req.url).origin;
-  return c.json(await listPosts(c.env.DB, origin, c.req.query("before") ?? null));
+  return c.json(await listPosts(c.env.DB, origin, await getReader(c), c.req.query("before") ?? null));
 });
 
 // Months that have posts, newest first: drives the timeline on the right.
@@ -105,9 +110,10 @@ api.get("/timeline", async (c) => {
 
 api.get("/posts/:id", async (c) => {
   const origin = new URL(c.req.url).origin;
-  const post = await getPost(c.env.DB, origin, c.req.param("id"));
+  const reader = await getReader(c);
+  const post = await getPost(c.env.DB, origin, reader, c.req.param("id"));
   if (!post) return c.json({ error: "Not found" }, 404);
-  const detail: PostDetail = { post, comments: await listComments(c.env.DB, post.id, await isAdmin(c)) };
+  const detail: PostDetail = { post, comments: await listComments(c.env.DB, post.id, reader.admin) };
   return c.json(detail);
 });
 
@@ -325,7 +331,7 @@ api.post("/admin/posts", async (c) => {
   const s = await getSettings(c.env.DB);
   if (!s.joined_at) await setSetting(c.env.DB, "joined_at", new Date().toISOString());
 
-  return c.json(await getPost(c.env.DB, new URL(c.req.url).origin, id), 201);
+  return c.json(await getPost(c.env.DB, new URL(c.req.url).origin, await getReader(c), id), 201);
 });
 
 // Save tile shapes and sizes from the gallery's edit view, all at once.
