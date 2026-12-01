@@ -12,8 +12,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Desktop and phone tests side by side, each with its own local database
   check:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [desktop, mobile]
+    name: check (${{ matrix.project }})
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,18 +27,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build # typecheck + production build
+      - name: Cache the test browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
       - name: End-to-end tests
         run: |
           cp .dev.vars.example .dev.vars
           npx wrangler d1 migrations apply DB --local
           # Two posts in different months so the timeline has something to show
           npx wrangler d1 execute DB --local --command "INSERT INTO posts (id, content, created_at) VALUES ('ci-1', 'CI fixture (older)', '2026-01-15T12:00:00.000Z'), ('ci-2', 'CI fixture (newer)', '2026-02-15T12:00:00.000Z')"
-          npx playwright install --with-deps chromium
-          npm run test:e2e
+          npx playwright install chromium # the runner already has the system libraries it needs
+          npm run test:e2e -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.project }}
           path: test-results/
 
   deploy:

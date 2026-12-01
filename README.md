@@ -35,7 +35,7 @@ First-time setup of the main site (only needed once, ever, per Cloudflare accoun
 
 `.github/workflows/deploy.yml` runs on every push to `main`:
 
-1. `check`: `npm ci`, typecheck + build, Playwright e2e tests against a local D1
+1. `check`: `npm ci`, typecheck + build, Playwright e2e tests against a local D1 (desktop and phone in parallel)
 2. `deploy`: apply D1 migrations to the remote database, then `wrangler deploy`
 3. `deploy (<name>)`: the same for every extra instance (see section 3), in parallel
 

@@ -49,7 +49,8 @@ precision highp float;
 uniform vec2 size;
 uniform float time;
 uniform vec3 ripples[${MAX_RIPPLES}]; // where it started (as in q), and its age in seconds
-uniform float strengths[${MAX_RIPPLES}]; // 0 = no ripple
+uniform float strengths[${MAX_RIPPLES}];
+uniform int rippleCount; // how many of them are in use
 out vec4 color;
 
 const vec3 DARK = vec3(0.615, 0.641, 0.671);
@@ -68,11 +69,12 @@ float height(vec2 p) {
 vec2 rippleSlope(vec2 q) {
   vec2 slope = vec2(0.0);
   for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-    if (strengths[i] == 0.0) continue;
+    if (i >= rippleCount) break;
     float age = ripples[i].z;
     vec2 away = q - ripples[i].xy;
     float r = length(away);
     float x = r - 0.62 * age; // distance from the front of the wave
+    if (abs(x) > 0.7) continue; // too far from it to show
     float band = exp(-14.0 * x * x) * smoothstep(0.0, 0.06, r);
     float fade = smoothstep(0.0, 0.1, age) * exp(-1.1 * age) * (1.0 - smoothstep(0.6, 1.0, age / float(${RIPPLE.lifeSeconds})));
     slope += strengths[i] * fade * band * sin(22.0 * x) * away / max(r, 0.001);
@@ -125,8 +127,9 @@ function startMetal(box: HTMLElement): () => void {
     powerPreference: "low-power",
     failIfMajorPerformanceCaveat: true, // no GPU: drawing this on the CPU would be slow
   });
-  const program = gl && createProgram(gl);
-  if (!gl || !program) return () => {};
+  if (!gl || isSoftware(gl)) return () => {};
+  const program = createProgram(gl);
+  if (!program) return () => {};
 
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -138,6 +141,7 @@ function startMetal(box: HTMLElement): () => void {
   const uTime = gl.getUniformLocation(program, "time");
   const uRipples = gl.getUniformLocation(program, "ripples");
   const uStrengths = gl.getUniformLocation(program, "strengths");
+  const uRippleCount = gl.getUniformLocation(program, "rippleCount");
 
   // Slots are reused in turn. Anything older than a ripple's life counts as none.
   const ripples = Array.from({ length: MAX_RIPPLES }, () => ({ x: 0, y: 0, born: -Infinity, strength: 0 }));
@@ -165,14 +169,17 @@ function startMetal(box: HTMLElement): () => void {
     if (resting && now - latest.at > RIPPLE.restMs) ripple(resting.x, resting.y, RIPPLE.restStrength, now);
     const { clientWidth: w, clientHeight: h } = box;
     const unit = 3.4 / Math.max(w, h, 1); // px to the shader's q, which counts up from the bottom left
-    ripples.forEach((r, i) => {
+    let count = 0;
+    for (const r of ripples) {
       const age = Math.max(0, (now - r.born) / 1000);
-      const alive = age < RIPPLE.lifeSeconds;
-      strengths[i] = alive ? r.strength : 0;
-      places.set(alive ? [r.x * unit, (h - r.y) * unit, age] : [0, 0, 0], i * 3);
-    });
+      if (age >= RIPPLE.lifeSeconds) continue;
+      strengths[count] = r.strength;
+      places.set([r.x * unit, (h - r.y) * unit, age], count * 3);
+      count++;
+    }
     gl.uniform3fv(uRipples, places);
     gl.uniform1fv(uStrengths, strengths);
+    gl.uniform1i(uRippleCount, count);
   };
 
   // The same clock for every page, so the metal doesn't jump when moving between them
@@ -290,6 +297,13 @@ function toneLettering({ width, height, data }: Pixels, box: HTMLElement) {
 function toneColor(brightness: number): string {
   const t = Math.min(1, Math.max(0, (brightness - TONE.from) / (TONE.to - TONE.from))) * 2 - 1; // -1 dark to 1 light
   return t < 0 ? `rgb(18 22 28 / ${(-t * TONE.dark).toFixed(3)})` : `rgb(255 255 255 / ${(t * TONE.light).toFixed(3)})`;
+}
+
+/** True if it's drawn on the CPU, which failIfMajorPerformanceCaveat doesn't always catch. */
+function isSoftware(gl: WebGL2RenderingContext): boolean {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
 }
 
 function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
