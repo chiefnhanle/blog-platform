@@ -1,5 +1,5 @@
 import type { PostLayout } from "../shared/layout";
-import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
+import { LIMITS, type About, type ArtVideo, type Category, type Comment, type MediaKind, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -57,6 +57,19 @@ export const api = {
   setArtVideo: (mediaId: string) => request<{ video: ArtVideo }>("/admin/art", { method: "PUT", body: json({ mediaId }) }),
   uploadArtVideo,
   removeArtVideo: () => request<{ video: null }>("/admin/art", { method: "DELETE" }),
+  about: () => request<About>("/about"),
+  /** Saves the text, plus a new image, or none (null); undefined keeps the current one */
+  updateAbout: (text: string, alt: string, image?: { blob: Blob; width: number; height: number } | null) => {
+    const form = new FormData();
+    form.set("text", text);
+    form.set("alt", alt);
+    if (image) {
+      form.set("image", image.blob);
+      form.set("width", String(image.width));
+      form.set("height", String(image.height));
+    } else if (image === null) form.set("removeImage", "1");
+    return request<About>("/admin/about", { method: "PUT", body: form });
+  },
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),
 };
 

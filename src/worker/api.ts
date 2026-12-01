@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
 import { cleanLayout } from "../shared/layout";
-import { LIMITS, type ArtVideo, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
+import { LIMITS, type About, type ArtVideo, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting, type Reader } from "./db";
 import type { Env } from "./env";
@@ -79,6 +79,35 @@ async function deleteArtMedia(env: Env, row: ArtRow) {
 api.get("/art", async (c) => {
   const row = await getArtRow(c.env);
   return c.json({ video: row ? toArtVideo(row, new URL(c.req.url).origin) : null });
+});
+
+interface AboutImage {
+  key: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+/** The about page's image: an R2 key and its details, in the about_image setting. */
+function readAboutImage(s: Record<string, string>): AboutImage | null {
+  if (!s.about_image) return null;
+  try {
+    return JSON.parse(s.about_image) as AboutImage;
+  } catch {
+    return null;
+  }
+}
+
+function toAbout(text: string, image: AboutImage | null, origin: string): About {
+  return {
+    text,
+    image: image && { url: mediaUrl(origin, image.key), alt: image.alt, width: image.width, height: image.height },
+  };
+}
+
+api.get("/about", async (c) => {
+  const s = await getSettings(c.env.DB);
+  return c.json(toAbout(s.about_text ?? "", readAboutImage(s), new URL(c.req.url).origin));
 });
 
 function readCategories(s: Record<string, string>) {
@@ -389,6 +418,37 @@ api.put("/admin/profile", async (c) => {
     }
   }
   return c.json({ ok: true });
+});
+
+api.put("/admin/about", async (c) => {
+  const form = await c.req.formData();
+  const text = form.get("text");
+  const alt = form.get("alt");
+  if (typeof text !== "string" || typeof alt !== "string") return c.json({ error: "No text" }, 400);
+  // Browsers send line breaks in forms as CRLF
+  const cleanText = text.replace(/\r\n/g, "\n").trim();
+  if (cleanText.length > LIMITS.aboutText) return c.json({ error: "The text is too long" }, 400);
+
+  const old = readAboutImage(await getSettings(c.env.DB));
+  let image = form.get("removeImage") ? null : old;
+  const file = form.get("image");
+  if (file instanceof File && file.size > 0) {
+    const width = Number(form.get("width"));
+    const height = Number(form.get("height"));
+    if (!(width > 0 && height > 0)) return c.json({ error: "No image size" }, 400);
+    try {
+      image = { key: await putImage(c.env, file, "about"), alt: "", width, height };
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 400);
+    }
+  }
+  if (image) image = { ...image, alt: alt.trim().slice(0, LIMITS.aboutAlt) };
+
+  await setSetting(c.env.DB, "about_text", cleanText);
+  await setSetting(c.env.DB, "about_image", image ? JSON.stringify(image) : "");
+  // Only once nothing points at it
+  if (old && old.key !== image?.key) await c.env.MEDIA.delete(old.key);
+  return c.json(toAbout(cleanText, image, new URL(c.req.url).origin));
 });
 
 // Put a video uploaded with /admin/video on the art page, replacing the current one.

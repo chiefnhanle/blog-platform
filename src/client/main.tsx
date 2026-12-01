@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { ProfileProvider } from "./profile";
 import { Home } from "./pages/Home";
+import { About } from "./pages/About";
 import { Art } from "./pages/Art";
 import { Login } from "./pages/Login";
 import { PostPage } from "./pages/PostPage";
@@ -21,6 +22,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="art" element={<Navigate to="/lamb" replace />} /> {/* its old address */}
           <Route element={<Layout />}>
             <Route path="gallery" element={<Home />} />
+            <Route path="about" element={<About />} />
             <Route path="users/:handle" element={<Home />} />
             <Route path="posts/:id" element={<PostPage />} />
             <Route path="login" element={<Login />} />

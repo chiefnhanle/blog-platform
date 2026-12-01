@@ -112,14 +112,25 @@ test.describe("visitor", () => {
 
   test("About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
     const { posts } = await (await page.request.get("/api/posts")).json();
-    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/login", `/posts/${posts[0].id}`]) {
+    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/about", "/login", `/posts/${posts[0].id}`]) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop ↗"]);
       await expect(nav.getByRole("link").first()).toHaveCSS("font-weight", "700");
+      await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
       await nav.scrollIntoViewIfNeeded();
       await expect(nav).toBeInViewport({ ratio: 1 });
     }
+  });
+
+  test("About link opens the about page, with nothing to edit", async ({ page }) => {
+    await page.goto("/gallery");
+    await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "About" }).click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+    expect((await page.request.put("/api/admin/about", { multipart: { text: "nope", alt: "" } })).status()).toBe(401);
+    await noHorizontalScroll(page);
   });
 
   test("admin API is locked", async ({ request }) => {
@@ -261,6 +272,50 @@ test.describe("owner", () => {
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Delete post" }).click();
     await expect(page).toHaveURL(/\/gallery$/);
+  });
+
+  test("the about page's text and image can be added, edited and removed", async ({ page }) => {
+    const before = await (await page.request.get("/api/about")).json();
+    test.skip(before.text !== "" || before.image !== null, "would replace the local about page");
+    await signIn(page);
+    await page.goto("/about");
+    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+
+    // Add both
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByLabel("About text").fill("First line\n\nSecond paragraph");
+    await page.getByLabel("About image file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png() });
+    await page.getByPlaceholder("Describe this image (alt text)").fill("A blue tile");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+    await page.reload();
+    const image = page.getByRole("img", { name: "A blue tile" });
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(120);
+    expect((await (await page.request.get("/api/about")).json()).text).toBe("First line\n\nSecond paragraph");
+    await noHorizontalScroll(page);
+
+    // Edit the text only: the image stays. Cancel changes nothing.
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByLabel("About text").fill("Edited");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+    await expect(page.getByText("Edited", { exact: true })).toBeVisible();
+    await expect(image).toBeVisible();
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByLabel("About text").fill("Thrown away");
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Edited", { exact: true })).toBeVisible();
+
+    // Remove both: the file goes too
+    const url = (await (await page.request.get("/api/about")).json()).image.url;
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Remove image" }).click();
+    await page.getByLabel("About text").fill("");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    expect((await page.request.get(url)).status()).toBe(404);
   });
 
   test("a large art video uploads in pieces, plays back byte for byte, and is deleted when removed", async ({ page }) => {

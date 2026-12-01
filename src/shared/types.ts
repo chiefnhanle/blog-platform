@@ -70,6 +70,12 @@ export interface ArtVideo {
   posterUrl: string | null;
 }
 
+/** The about page */
+export interface About {
+  text: string;
+  image: { url: string; alt: string; width: number; height: number } | null;
+}
+
 export interface PostPage {
   posts: Post[];
   nextCursor: string | null;
@@ -90,6 +96,8 @@ export const LIMITS = {
   videoSeconds: 60, // longest video Media Transformations will output
   artVideoBytes: 500 * 1024 * 1024, // art page only: bigger or longer videos are stored and played as they are
   artPartBytes: 20 * 1024 * 1024, // ...and sent in pieces, as Cloudflare caps each request at 100 MB
+  aboutText: 10_000,
+  aboutAlt: 300,
   bio: 300,
   displayName: 50,
   categories: 6,
