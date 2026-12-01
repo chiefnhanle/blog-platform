@@ -39,19 +39,25 @@ export function Layout() {
   const width = gallery
     ? "lg:mx-16 lg:max-w-none xl:mr-56 xl:ml-[max(4rem,calc((100vw_-_1600px_-_14rem)/2))] xl:max-w-[1600px]"
     : wide
-      ? "lg:max-w-[1120px] lg:h-dvh lg:min-h-0" // exactly one window tall: its columns scroll, not the page
+      ? "lg:max-w-[1120px] lg:h-full"
       : "";
   // Keeps the links clear of the floating owner bar
   const bottom = profile?.isAdmin ? "pb-20" : "pb-6 sm:pb-8";
 
   return (
-    <div className={`mx-auto flex min-h-dvh max-w-[680px] flex-col px-4 ${width} ${bottom}`}>
+    // A post page on desktop is exactly one window tall: its columns scroll, not the page
+    <div className={`flex min-h-dvh flex-col ${wide ? "lg:h-dvh lg:min-h-0" : ""} ${bottom}`}>
       <SilverPage />
-      <div className="h-6 shrink-0 sm:h-10" />
-      {/* The links sit at the bottom of the window when the page is short */}
-      <main className={`flex-1 ${wide ? "lg:flex lg:min-h-0 lg:flex-col" : ""}`}>
-        <Outlet />
-      </main>
+      {/* Takes up the spare height, so the links sit at the bottom of the window when the page is short */}
+      <div className="min-h-0 flex-1">
+        <div className={`mx-auto flex max-w-[680px] flex-col px-4 ${width}`}>
+          <div className="h-6 shrink-0 sm:h-10" />
+          <main className={`flex-1 ${wide ? "lg:flex lg:min-h-0 lg:flex-col" : ""}`}>
+            <Outlet />
+          </main>
+        </div>
+      </div>
+      {/* Outside the column above, so they're centred in the window even when it makes room for the timeline */}
       <SiteNav />
 
       {profile?.isAdmin && !composing && <OwnerBar onCompose={() => setComposing(true)} onSettings={() => navigate("/settings")} onLogout={logout} />}
