@@ -118,6 +118,7 @@ test.describe("visitor", () => {
       await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop"]);
       await expect(nav.getByRole("link").first()).toHaveCSS("font-weight", "700");
       await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
+      await expect(nav.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "https://echo-of-lamb.square.site/");
       await nav.scrollIntoViewIfNeeded();
       await expect(nav).toBeInViewport({ ratio: 1 });
     }

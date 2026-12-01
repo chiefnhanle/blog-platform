@@ -2,9 +2,9 @@ import { useRef } from "react";
 import { Link } from "react-router";
 import { BulgeFilter, useFontSize } from "./Wordmark";
 
-/** Links at the bottom of every page, lettered like "Lamb". Swap in the real destination for Shop. */
+/** Links at the bottom of every page, lettered like "Lamb". */
 const LINKS = [
-  { label: "Shop", href: "#shop", external: true },
+  { label: "Shop", href: "https://echo-of-lamb.square.site/", external: true },
 ];
 
 export function SiteNav() {
