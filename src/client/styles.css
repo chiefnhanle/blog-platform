@@ -189,6 +189,17 @@ html.splash-page body {
   color: #141517;
 }
 
+/* Phones and tablets: nearly edge to edge, into the page's side padding. Touch is checked as well
+   as width, so large tablets on their side count. */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .splash-headline {
+    font-size: max(
+      24px,
+      min((100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))) / 6.25, 100dvh - 140px)
+    );
+  }
+}
+
 .splash-echo {
   display: block;
   cursor: pointer;
