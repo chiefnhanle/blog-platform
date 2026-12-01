@@ -12,7 +12,7 @@ const FRAME_MS = 1000 / 30;
 const TONE = {
   /** How bright the metal is (0-255) where the letters are darkest and lightest */
   from: 150,
-  to: 213,
+  to: 201,
   /** How strongly they're darkened and lightened, at most. Lightening is less, to keep them readable. */
   dark: 0.6,
   light: 0.22,
@@ -72,7 +72,7 @@ out vec4 color;
 
 const vec3 DARK = vec3(0.615, 0.641, 0.671);
 const vec3 MID = vec3(0.735, 0.758, 0.782);
-const vec3 LIGHT = vec3(0.826, 0.842, 0.859);
+const vec3 LIGHT = vec3(0.772, 0.789, 0.808);
 
 // Each step bends the surface by the one before, which is what makes it look liquid
 float height(vec2 p) {
@@ -125,7 +125,7 @@ void main() {
 
   // Bright glints where the surface faces the light
   float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 18.0);
-  color = vec4(mix(metal, vec3(0.925), 0.45 * glint), 1.0);
+  color = vec4(mix(metal, vec3(0.86), 0.45 * glint), 1.0);
 }`;
 
 // ---------------------------------------------------------------- component

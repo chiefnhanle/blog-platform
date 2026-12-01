@@ -76,10 +76,10 @@ html.splash-page body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(110% 70% at 22% -8%, rgb(226 229 232 / 0.8), rgb(226 229 232 / 0.3) 45%, rgb(224 228 232 / 0) 75%),
-    radial-gradient(100% 60% at 84% 108%, rgb(221 225 229 / 0.6), rgb(221 225 229 / 0.2) 50%, rgb(221 225 229 / 0) 78%),
+    radial-gradient(110% 70% at 22% -8%, rgb(208 212 216 / 0.8), rgb(208 212 216 / 0.3) 45%, rgb(207 211 216 / 0) 75%),
+    radial-gradient(100% 60% at 84% 108%, rgb(204 208 213 / 0.6), rgb(204 208 213 / 0.2) 50%, rgb(204 208 213 / 0) 78%),
     radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(162 169 177 / 0.9) 70%, rgb(157 164 172 / 0.9) 84%, rgb(162 169 177 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
-    linear-gradient(176deg, #b9bec4 0%, #c3c8cd 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
+    linear-gradient(176deg, #b3b8be 0%, #babfc5 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
 }
 .splash-metal canvas {
   width: 100%;
@@ -90,8 +90,8 @@ html.splash-page body {
    it, in light and dark theme alike. The body is see-through so .splash-metal (z-index -1)
    shows; isolating the page instead would trap the photo lightbox under the owner bar. */
 html.silver-page {
-  --color-bg: #c3c8cd;
-  --color-card: #cacfd3;
+  --color-bg: #b8bec4;
+  --color-card: #bfc5ca;
   --color-fg: #30343a;
   --color-muted: #353a40;
   --color-line: #7b8189;
@@ -196,7 +196,7 @@ html.splash-page body {
    the moving light, on its own layer so the filter isn't recomputed as it moves: the tone
    of the liquid metal behind, or a shine of its own where there's none (the art page). */
 .splash-lamb {
-  --lamb-chrome: linear-gradient(178deg, #dee2e6 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
+  --lamb-chrome: linear-gradient(178deg, #cfd4d9 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
   position: relative;
   display: block;
   isolation: isolate;
@@ -308,9 +308,9 @@ html.splash-page .site-nav .splash-lamb {
   border-radius: 9999px;
   color: #30343a; /* on the art page too, where --color-fg can be white */
   cursor: pointer;
-  background: linear-gradient(178deg, #cdd2d7, #c3c8ce);
+  background: linear-gradient(178deg, #c2c8cd, #b8bec4);
   box-shadow:
-    inset 1px 1px 1px rgb(255 255 255 / 0.75),
+    inset 1px 1px 1px rgb(255 255 255 / 0.6),
     inset 1px 2px 2px rgb(255 255 255 / 0.3),
     inset -1px -1px 1px rgb(58 64 72 / 0.22),
     inset -1px -2px 3px rgb(58 64 72 / 0.16),
