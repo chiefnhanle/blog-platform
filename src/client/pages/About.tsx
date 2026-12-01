@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LIMITS, type About as AboutData } from "../../shared/types";
 import { api, prepareImage } from "../api";
 import { Button, Spinner } from "../components/ui";
+import { SilverTitle } from "../components/SilverTitle";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 
@@ -25,7 +26,7 @@ export function About() {
         <HomeLink />
       </div>
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">About</h1>
+        <SilverTitle text="About" />
         {profile?.isAdmin && about && !editing && (
           <Button variant="outline" onClick={() => setEditing(true)}>
             Edit

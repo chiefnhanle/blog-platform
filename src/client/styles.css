@@ -267,6 +267,7 @@ html.splash-page body {
 
 /* Too small for pale chrome to read on the silver pages */
 html.silver-page .home-link .splash-lamb,
+html.silver-page .silver-title .splash-lamb,
 html.silver-page .site-nav .splash-lamb,
 html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
@@ -333,6 +334,13 @@ html.splash-page .site-nav .splash-lamb {
 /* Lettered like "Lamb", with the filter sized for this text */
 .site-nav .splash-lamb::before {
   filter: url(#nav-bulge);
+}
+/* Headings of the about and contact pages (SilverTitle.tsx) */
+.silver-title {
+  letter-spacing: -0.03em;
+}
+.silver-title .splash-lamb::before {
+  filter: url(#title-bulge);
 }
 .splash .site-nav {
   padding-top: 0;

@@ -29,7 +29,8 @@ export function SiteNav() {
   );
 }
 
-function Lettering({ text }: { text: string }) {
+/** Letters in silver, like "Lamb". The text it's in picks the filter for its size (styles.css). */
+export function Lettering({ text }: { text: string }) {
   return (
     <span className="splash-lamb" data-text={text}>
       <span className="splash-lamb-face">{text}</span>

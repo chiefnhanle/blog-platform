@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useTurnstile } from "../components/Comments";
 import { Linkified } from "../components/PostCard";
 import { Button, Spinner } from "../components/ui";
+import { SilverTitle } from "../components/SilverTitle";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 
@@ -15,7 +16,7 @@ export function Contact() {
       <div className="mb-8 flex justify-center">
         <HomeLink />
       </div>
-      <h1 className="mb-6 text-2xl font-bold">Contact</h1>
+      <SilverTitle text="Contact" className="mb-6" />
       {profile ? (
         <>
           <ContactText isAdmin={profile.isAdmin} />
