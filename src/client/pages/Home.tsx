@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { Category, Post, Profile, TimelineMonth } from "../../shared/types";
+import type { Post, Profile, TimelineMonth } from "../../shared/types";
 import { api } from "../api";
+import { CategoryFilters } from "../components/CategoryFilters";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
 import { Button, Icon, Spinner, type IconName } from "../components/ui";
@@ -127,7 +128,7 @@ export function Home() {
 
       {feed.posts && feed.posts.length > 0 && (
         <>
-          <CategoryFilters categories={profile.categories} value={(key) => params.get(key) ?? ""} onChange={(key, tag) => setParam(key, tag || null)} />
+          <CategoryFilters profile={profile} value={(key) => params.get(key) ?? ""} onChange={(key, tag) => setParam(key, tag || null)} />
           {tagTerms.length > 0 && (
             <div className="px-4 py-2">
               <button
@@ -247,68 +248,6 @@ function LoadMore({ onVisible }: { onVisible: () => void }) {
 }
 
 // ---------------------------------------------------------------- pieces
-
-/** Four category dropdowns in a 2x2 grid above the posts. */
-function CategoryFilters({
-  categories,
-  value,
-  onChange,
-}: {
-  categories: Category[];
-  value: (key: string) => string;
-  onChange: (key: string, tag: string) => void;
-}) {
-  const usable = categories.filter((c) => c.options.length > 0); // a new category shows once it has options
-  if (usable.length === 0) return null;
-  return (
-    <div className="grid grid-cols-2 gap-3 px-4 py-4 lg:grid-cols-4">
-      {usable.map((c) => (
-        <CategorySelect key={c.key} label={c.label} options={c.options} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
-      ))}
-    </div>
-  );
-}
-
-/**
- * A native <select> (so phones get their own picker) laid invisibly over a
- * raised chrome button. Nothing picked: raised, "Type: Any". Picked: pressed in.
- */
-function CategorySelect({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { label: string; tag: string }[];
-  value: string;
-  onChange: (tag: string) => void;
-}) {
-  const current = options.find((o) => o.tag === value);
-  return (
-    <div
-      className={`chrome-button relative flex min-w-0 items-center gap-1 px-4 py-2.5 text-sm ${current ? "chrome-button-in" : ""}`}
-    >
-      <span className="min-w-0 flex-1 truncate">
-        {label}: <span className={current ? "font-semibold" : ""}>{current?.label ?? "Any"}</span>
-      </span>
-      <Icon name="chevronDown" size={16} />
-      <select
-        value={current ? value : ""}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={`Filter by ${label.toLowerCase()}`}
-        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-      >
-        <option value="">Any</option>
-        {options.map((o) => (
-          <option key={o.tag} value={o.tag}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 /** Owner-only strip above the gallery: "Edit layout", then Cancel / Save while editing. */
 function LayoutBar({
@@ -435,7 +374,7 @@ function MonthPicker({ months, onJump }: { months: TimelineMonth[]; onJump: (mon
   const current = months.find((m) => m.month === visible) ?? months[0];
   return (
     <div className="relative flex min-h-0 w-full flex-1 items-center justify-center rounded-md text-xs font-semibold text-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fg xl:hidden">
-      <span aria-hidden className="flex items-center gap-1 whitespace-nowrap tabular-nums">
+      <span aria-hidden className="chrome-button flex items-center gap-1 px-2.5 py-1 whitespace-nowrap tabular-nums">
         <Icon name="calendar" size={14} />
         {monthName(current.month, { month: "short", year: "numeric" })}
         <Icon name="chevronDown" size={14} />

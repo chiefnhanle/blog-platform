@@ -78,6 +78,7 @@ const ICONS = {
   eye: "icon-[lucide--eye]",
   eyeOff: "icon-[lucide--eye-off]",
   close: "icon-[lucide--x]",
+  check: "icon-[lucide--check]",
   calendar: "icon-[lucide--calendar]",
   feed: "icon-[lucide--rows-3]",
   grid: "icon-[lucide--grid-3x3]",

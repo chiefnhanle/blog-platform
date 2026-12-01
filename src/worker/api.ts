@@ -84,6 +84,7 @@ api.get("/profile", async (c) => {
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY,
     isAdmin: await isAdmin(c),
     categories: readCategories(s),
+    optionPhotos: Object.fromEntries(readOptionPhotos(s).map(({ tag, key }) => [tag, mediaUrl(origin, key)])),
     socials: readSocials(s),
   };
   return c.json(profile);
@@ -177,6 +178,19 @@ function readSocials(s: Record<string, string>) {
   } catch {
     return NO_SOCIALS;
   }
+}
+
+const OPTION_PHOTO = "option_photo:"; // settings keys: option_photo:<tag> = R2 key
+
+function readOptionPhotos(s: Record<string, string>) {
+  return Object.entries(s)
+    .filter(([name]) => name.startsWith(OPTION_PHOTO))
+    .map(([name, key]) => ({ tag: name.slice(OPTION_PHOTO.length), key }));
+}
+
+async function deleteOptionPhoto(env: Env, { tag, key }: { tag: string; key: string }) {
+  await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(OPTION_PHOTO + tag).run();
+  await env.MEDIA.delete(key);
 }
 
 function readCategories(s: Record<string, string>) {
@@ -683,7 +697,37 @@ api.put("/admin/categories", async (c) => {
     throw e;
   }
   await setSetting(c.env.DB, "categories", JSON.stringify(categories));
+  // Photos go with their options
+  const tags = new Set(categories.flatMap((cat) => cat.options.map((o) => o.tag)));
+  for (const photo of readOptionPhotos(await getSettings(c.env.DB))) {
+    if (!tags.has(photo.tag)) await deleteOptionPhoto(c.env, photo);
+  }
   return c.json(categories);
+});
+
+api.put("/admin/option-photos/:tag", async (c) => {
+  const tag = c.req.param("tag");
+  const s = await getSettings(c.env.DB);
+  if (!readCategories(s).some((cat) => cat.options.some((o) => o.tag === tag))) return c.json({ error: "No such option" }, 400);
+  const file = (await c.req.formData()).get("photo");
+  if (!(file instanceof File)) return c.json({ error: "No photo" }, 400);
+  let key: string;
+  try {
+    key = await putImage(c.env, file, "options");
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 400);
+  }
+  await setSetting(c.env.DB, OPTION_PHOTO + tag, key);
+  const old = s[OPTION_PHOTO + tag];
+  if (old) await c.env.MEDIA.delete(old);
+  return c.json({ ok: true });
+});
+
+api.delete("/admin/option-photos/:tag", async (c) => {
+  const tag = c.req.param("tag");
+  const photo = readOptionPhotos(await getSettings(c.env.DB)).find((p) => p.tag === tag);
+  if (photo) await deleteOptionPhoto(c.env, photo);
+  return c.json({ ok: true });
 });
 
 api.put("/admin/socials", async (c) => {

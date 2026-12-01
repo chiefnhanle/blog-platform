@@ -60,6 +60,13 @@ export const api = {
   deleteComment: (id: string) => request(`/admin/comments/${id}`, { method: "DELETE" }),
   updateCategories: (categories: Category[]) =>
     request<Category[]>("/admin/categories", { method: "PUT", body: json({ categories }) }),
+  /** The photo behind a category option */
+  setOptionPhoto: (tag: string, photo: Blob) => {
+    const form = new FormData();
+    form.set("photo", photo);
+    return request(`/admin/option-photos/${encodeURIComponent(tag)}`, { method: "PUT", body: form });
+  },
+  removeOptionPhoto: (tag: string) => request(`/admin/option-photos/${encodeURIComponent(tag)}`, { method: "DELETE" }),
   updateSocials: (links: SocialLinks) => request<SocialLinks>("/admin/socials", { method: "PUT", body: json(links) }),
   art: () => request<{ video: ArtVideo | null }>("/art"),
   /** Show an already-uploaded video on the art page, replacing the current one */
@@ -129,12 +136,12 @@ async function uploadArtVideo(
 }
 
 /**
- * Downscale to at most 2048px and re-encode before upload. Re-encoding through
+ * Downscale to at most `maxSide` px and re-encode before upload. Re-encoding through
  * a canvas also strips EXIF, including GPS location.
  */
-export async function prepareImage(file: File): Promise<{ blob: Blob; width: number; height: number }> {
+export async function prepareImage(file: File, maxSide = 2048): Promise<{ blob: Blob; width: number; height: number }> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
   if (file.type === "image/gif") return { blob: file, width: bitmap.width, height: bitmap.height }; // keep animation

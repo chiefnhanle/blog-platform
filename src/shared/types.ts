@@ -16,6 +16,8 @@ export interface Profile {
   turnstileSiteKey: string;
   isAdmin: boolean;
   categories: Category[];
+  /** Photos behind category options, by tag */
+  optionPhotos: Record<string, string>;
   socials: SocialLinks;
 }
 

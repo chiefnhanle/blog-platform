@@ -46,6 +46,9 @@ export const DEFAULT_CATEGORIES: Category[] = [
   },
 ];
 
+/** The category (by its key) whose options can have photos of the owner's behind them. */
+export const PHOTO_CATEGORY = "seasons";
+
 /** "Golden Hour!" → "goldenhour": what a caption #tag can contain. */
 export function toTag(raw: string): string {
   return normalizeTag(raw.trim())

@@ -325,6 +325,16 @@ html.splash-page .site-nav .splash-lamb {
     0 0 1px rgb(58 64 72 / 0.55),
     1px 1px 1px rgb(255 255 255 / 0.7);
 }
+/* A photo (--photo) under the same raised edges, darkened for white text */
+.chrome-button-photo,
+.chrome-button-photo:active {
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgb(20 22 25 / 0.8);
+  border-radius: 1rem;
+  background:
+    linear-gradient(90deg, rgb(20 22 25 / 0.6), rgb(20 22 25 / 0.25)),
+    var(--photo) center / cover;
+}
 .chrome-button:disabled {
   opacity: 0.5;
   pointer-events: none;
