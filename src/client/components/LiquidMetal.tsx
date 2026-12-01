@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 // ---------------------------------------------------------------- settings
 
 /** How fast the metal flows. */
-const SPEED = 0.18;
+const SPEED = 0.25;
 /** Drawn small and stretched to fit: it's smooth, so it looks the same and costs far less. */
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
@@ -58,9 +58,9 @@ uniform vec3 ripples[${MAX_RIPPLES}]; // where each started (as in q), and its a
 uniform int rippleCount; // how many of them are in use
 out vec4 color;
 
-const vec3 DARK = vec3(0.615, 0.641, 0.671);
-const vec3 MID = vec3(0.735, 0.758, 0.782);
-const vec3 LIGHT = vec3(0.772, 0.789, 0.808);
+const vec3 DARK = vec3(0.588, 0.614, 0.645);
+const vec3 MID = vec3(0.722, 0.746, 0.771);
+const vec3 LIGHT = vec3(0.826, 0.842, 0.859);
 
 // Each step bends the surface by the one before, which is what makes it look liquid.
 // Few and gentle, so it rolls rather than folding into creases.
@@ -108,13 +108,13 @@ void main() {
   // What's reflected, from the ground (0) up to the sky (1): darkest just below the
   // horizon and brightest just above it, as in chrome
   float up = 0.5 + 0.5 * dot(normal.xy, normalize(vec2(-0.45, 1.0)));
-  vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.48, up));
-  vec3 sky = mix(LIGHT, MID, smoothstep(0.5, 0.95, up));
-  vec3 metal = mix(ground, sky, smoothstep(0.22, 0.78, up));
+  vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.42, up));
+  vec3 sky = mix(LIGHT, MID, smoothstep(0.58, 1.0, up));
+  vec3 metal = mix(ground, sky, smoothstep(0.29, 0.71, up));
 
   // Bright glints where the surface faces the light
   float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 10.0);
-  color = vec4(mix(metal, vec3(0.86), 0.45 * glint), 1.0);
+  color = vec4(mix(metal, vec3(0.92), 0.45 * glint), 1.0);
 }`;
 
 // ---------------------------------------------------------------- component
