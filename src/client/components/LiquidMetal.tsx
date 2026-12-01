@@ -22,14 +22,14 @@ const TONE = {
 
 /** Rings that spread from the cursor (or a finger) as it moves, and slowly while it rests. */
 const RIPPLE = {
-  strength: 1.1,
+  strength: 0.15,
   lifeSeconds: 2.6,
   /** Shortest time and distance (px) between rings as the cursor moves */
   everyMs: 110,
   everyPx: 14,
   /** Time between the softer rings under a resting cursor */
   restMs: 1100,
-  restStrength: 0.45,
+  restStrength: 0.06,
 };
 /** Enough that a ring has faded before its slot is needed again */
 const MAX_RIPPLES = Math.ceil((RIPPLE.lifeSeconds * 1000) / RIPPLE.everyMs) + 1;
