@@ -26,7 +26,7 @@ export function SocialLinks() {
           title={SOCIALS[s].label}
           className="rounded-lg transition-opacity hover:opacity-80"
         >
-          <Logo of={s} className="h-10 w-auto" />
+          <Logo of={s} className="size-12" />
         </a>
       ))}
       {profile.isAdmin && (
@@ -38,9 +38,9 @@ export function SocialLinks() {
   );
 }
 
-/** The site's own logo, in its own colours (public/logos). */
+/** The site's own logo, in its own colours (public/logos). All are drawn on the same square, so they line up. */
 function Logo({ of, className }: { of: Social; className: string }) {
-  return <img src={`/logos/${of}.svg`} alt="" className={`shrink-0 object-contain ${className}`} />;
+  return <img src={`/logos/${of}.svg?v=2`} alt="" className={`shrink-0 ${className}`} />;
 }
 
 function LinksForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
@@ -67,7 +67,7 @@ function LinksForm({ profile, onDone }: { profile: Profile; onDone: () => void }
     <form onSubmit={save} aria-label="Social media links" className="mt-10 space-y-3 rounded-xl border border-line bg-card p-4">
       {SOCIAL_NAMES.map((s) => (
         <label key={s} className="flex items-center gap-3">
-          <Logo of={s} className="size-7" />
+          <Logo of={s} className="size-8" />
           <span className="sr-only">{SOCIALS[s].label}</span>
           <input
             value={links[s] ?? ""}
