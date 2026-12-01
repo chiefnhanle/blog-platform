@@ -3,8 +3,10 @@
 
 /* Palette taken from Hollo's profile page (Tailwind neutral greys + slate links). */
 @theme {
-  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* The one font, everywhere. Arial is the stand-in on devices without Helvetica. */
+  --font-sans: Helvetica, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: var(--font-sans);
+  --font-serif: var(--font-sans);
 
   --color-bg: #ffffff;
   --color-card: #fafafa;
@@ -134,7 +136,6 @@ html.splash-page body {
     max(24px, env(safe-area-inset-left));
   isolation: isolate; /* keeps .splash-metal behind the text but above the page */
   color: #141517;
-  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: 400;
 }
 
@@ -161,7 +162,6 @@ html.splash-page body {
   white-space: nowrap;
   gap: 0.25em;
   margin: 0;
-  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
   /* Fills the width: "Echo of Lamb" is about 6.25em wide, so dividing the usable width by 6.6 keeps it
      on one line with room to spare. The height only matters on very short screens. */
@@ -281,7 +281,6 @@ html.splash-page body {
   display: flex;
   gap: 0.25em;
   padding: 12px;
-  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1;
@@ -303,7 +302,6 @@ html.splash-page .site-nav .splash-lamb {
   justify-content: center;
   gap: 32px;
   padding-top: 24px;
-  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
