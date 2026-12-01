@@ -419,67 +419,34 @@ test.describe("owner", () => {
     await expect(page).toHaveURL(/\/echoof$/);
   });
 
-  test("the about page's text and image can be added, edited and removed", async ({ page }) => {
-    const before = await (await page.request.get("/api/about")).json();
-    test.skip(before.text !== "" || before.image !== null, "would replace the local about page");
-    await signIn(page);
-    await page.goto("/about");
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
-
-    // Add both
-    await page.getByRole("button", { name: "Edit" }).click();
-    await page.getByLabel("About text").fill("First line\n\nSecond paragraph");
-    await page.getByLabel("About image file").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png() });
-    await page.getByPlaceholder("Describe this image (alt text)").fill("A blue tile");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
-    await page.reload();
-    const image = page.getByRole("img", { name: "A blue tile" });
-    await expect(image).toBeVisible();
-    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(120);
-    expect((await (await page.request.get("/api/about")).json()).text).toBe("First line\n\nSecond paragraph");
-    await noHorizontalScroll(page);
-
-    // Edit the text only: the image stays. Cancel changes nothing.
-    await page.getByRole("button", { name: "Edit" }).click();
-    await page.getByLabel("About text").fill("Edited");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
-    await expect(page.getByText("Edited", { exact: true })).toBeVisible();
-    await expect(image).toBeVisible();
-    await page.getByRole("button", { name: "Edit" }).click();
-    await page.getByLabel("About text").fill("Thrown away");
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByText("Edited", { exact: true })).toBeVisible();
-
-    // Remove both: the file goes too
-    const url = (await (await page.request.get("/api/about")).json()).image.url;
-    await page.getByRole("button", { name: "Edit" }).click();
-    await page.getByRole("button", { name: "Remove image" }).click();
-    await page.getByLabel("About text").fill("");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Nothing here yet.")).toBeVisible();
-    expect((await page.request.get(url)).status()).toBe(404);
-  });
-
   for (const [path, name] of [["/about", "About"], ["/contact", "Contact"]]) {
-    test(`text can be formatted and the image sized on the ${name.toLowerCase()} page`, async ({ page }) => {
+    test(`the ${name.toLowerCase()} page is written like a document, with images among the text`, async ({ page, isMobile }) => {
       test.slow(); // many steps
       await page.emulateMedia({ reducedMotion: "reduce" }); // the moving background is slow to draw without a GPU
       await signIn(page);
-      const before = await (await page.request.get(`/api${path}`)).json();
-      test.skip(before.text !== "" || before.image !== null, `would replace the local ${name} page`);
-      await page.goto(path);
-      await page.getByRole("button", { name: "Edit" }).click();
-      const box = page.getByLabel(`${name} text`);
+      const load = async () => (await page.request.get(`/api${path}`)).json();
+      test.skip((await load()).blocks.length > 0, `would replace the local ${name} page`);
+      const edit = () => page.getByRole("button", { name: "Edit" }).click();
+      const save = async () => {
+        await page.getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
+      };
+      const box = page.getByLabel(`${name} text`, { exact: true });
       const bar = page.getByRole("toolbar", { name: "Text formatting" });
+      const tools = page.getByRole("toolbar", { name: "Image" });
+      const figure = box.locator(".doc-image");
+      const addImage = () => page.getByLabel(`${name} text: image files`).setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png(600, 400) });
+      await page.goto(path);
+      await edit();
 
-      // Two lines: the first bold, huge and centred, the second plain <b> that must stay as words
+      // Three lines: the first bold, huge and centred, the second plain <b> that must stay as words
       await box.click();
       await page.keyboard.type("Title line");
       await page.keyboard.press("Enter");
       await page.keyboard.type("<b>not bold</b>");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Last line");
+      await page.keyboard.press("ArrowUp");
       await page.keyboard.press("ArrowUp");
       await page.keyboard.press("Home");
       await page.keyboard.press("Shift+End");
@@ -488,11 +455,12 @@ test.describe("owner", () => {
       await bar.getByLabel("Text size").selectOption("huge");
       await bar.getByRole("button", { name: "Centre" }).click();
 
-      await page.getByLabel(`${name} image file`).setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png() });
-      await page.getByPlaceholder("Describe this image (alt text)").fill("A sized tile");
-      await page.getByLabel("Image size").fill("50");
-      await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
+      // An image goes in after the line being written, then beside the text
+      await addImage();
+      await tools.getByPlaceholder("Describe this image (alt text)").fill("A sized tile");
+      await tools.getByRole("button", { name: "Image on the right" }).click();
+      await tools.getByLabel("Image size").fill("40");
+      await save();
       await page.reload();
 
       const title = page.locator(".rich-text").getByText("Title line");
@@ -501,32 +469,93 @@ test.describe("owner", () => {
       expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(30);
       await expect(title).toHaveCSS("text-align", "center");
       await expect(page.getByText("<b>not bold</b>")).toHaveCSS("font-weight", "400");
-      const img = page.getByRole("img", { name: "A sized tile" });
-      const ratio = await img.evaluate((el) => el.clientWidth / el.parentElement!.clientWidth);
-      expect(ratio).toBeCloseTo(0.5, 1);
       await noHorizontalScroll(page);
-      const saved = await (await page.request.get(`/api${path}`)).json();
+      const saved = await load();
+      const key = saved.blocks[1].image;
       expect(saved.blocks).toEqual([
         { align: "center", runs: [{ text: "Title line", bold: true, size: "huge" }] },
+        { image: key, alt: "A sized tile", width: 600, height: 400, size: 40, side: "right" },
         { runs: [{ text: "<b>not bold</b>" }] },
+        { runs: [{ text: "Last line" }] },
       ]);
 
-      // Opening it again without changes keeps it all; resizing alone is a change
-      await page.getByRole("button", { name: "Edit" }).click();
-      await page.getByLabel("Image size").fill("80");
-      await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
-      const again = await (await page.request.get(`/api${path}`)).json();
-      expect(again.blocks).toEqual(saved.blocks);
-      expect(again.image.size).toBe(80);
+      // Beside the text where there's room, above it (and twice the size) where there isn't
+      const img = page.getByRole("img", { name: "A sized tile" });
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(600);
+      const ratio = () => img.evaluate((el) => el.clientWidth / el.closest(".rich-text")!.clientWidth);
+      const beside = async () => (await page.getByText("<b>not bold</b>").boundingBox())!.y < (await img.boundingBox())!.y + (await img.boundingBox())!.height;
+      expect(await ratio()).toBeCloseTo(isMobile ? 0.8 : 0.4, 1);
+      expect(await beside()).toBe(!isMobile);
+      for (const width of [320, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await noHorizontalScroll(page);
+        expect(await beside()).toBe(width > 600);
+      }
+
+      // Dragged by its middle above the title, then by a corner to resize it
+      await page.setViewportSize({ width: 1024, height: 900 });
+      await edit();
+      await figure.scrollIntoViewIfNeeded();
+      const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+        await page.mouse.move(to.x, to.y, { steps: 4 });
+        await page.mouse.up();
+      };
+      const area = (await box.boundingBox())!;
+      let at = (await figure.boundingBox())!;
+      const top = (await box.getByText("Title line").boundingBox())!;
+      await drag({ x: at.x + at.width / 2, y: at.y + at.height / 2 }, { x: area.x + 60, y: top.y + 4 });
+      await expect(figure).toHaveAttribute("data-side", "left");
+      await expect(box.locator("> :first-child")).toHaveClass("doc-image");
+      at = (await figure.boundingBox())!;
+      await drag({ x: at.x + at.width, y: at.y + at.height }, { x: at.x + at.width + area.width * 0.1, y: at.y + at.height });
+      await expect.poll(async () => Number(await figure.getAttribute("data-size"))).toBeGreaterThan(45);
+      expect(Number(await figure.getAttribute("data-size"))).toBeLessThan(56);
+
+      // Arrow keys move it down, a button moves a line of text, and a second image can be added
+      await figure.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(box.locator("> :first-child")).toHaveText("Title line");
+      await box.getByText("Last line").click();
+      await bar.getByRole("button", { name: "Move up" }).click();
+      await addImage();
+      await expect(figure).toHaveCount(2);
+      await save();
+      const moved = await load();
+      expect(moved.blocks.map((b: { image?: string; runs?: { text: string }[] }) => (b.image ? "image" : b.runs!.map((r) => r.text).join("")))).toEqual([
+        "Title line",
+        "image",
+        "Last line",
+        "image",
+        "<b>not bold</b>",
+      ]);
+      expect(moved.blocks[1].image).toBe(key); // the same file
+
+      // Cancel changes nothing
+      await edit();
+      await figure.first().focus();
+      await page.keyboard.press("Delete");
+      await expect(figure).toHaveCount(1);
+      page.once("dialog", (d) => d.accept());
+      await page.getByRole("button", { name: "Cancel" }).click();
+      expect(await load()).toEqual(moved);
+
+      // Removing an image removes its file; another page's or a made-up key is refused
+      await edit();
+      await figure.first().focus();
+      await tools.getByRole("button", { name: "Remove image" }).click();
+      await save();
+      expect((await page.request.get("/media/" + key)).status()).toBe(404);
+      const refused = await page.request.put(`/api/admin${path}`, {
+        multipart: { blocks: JSON.stringify([{ image: "media/elsewhere.png", alt: "", width: 1, height: 1, size: null }]) },
+      });
+      expect(refused.status()).toBe(400);
 
       // Clean up
-      await page.getByRole("button", { name: "Edit" }).click();
-      await page.getByRole("button", { name: "Remove image" }).click();
-      await page.getByLabel(`${name} text`).fill("");
-      await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
-      expect(await (await page.request.get(`/api${path}`)).json()).toEqual({ text: "", blocks: [], image: null });
+      await page.request.put(`/api/admin${path}`, { multipart: { blocks: "[]" } });
+      expect(await load()).toEqual({ text: "", blocks: [] });
     });
   }
 

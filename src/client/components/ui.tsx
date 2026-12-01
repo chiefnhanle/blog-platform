@@ -91,6 +91,8 @@ const ICONS = {
   alignCenter: "icon-[lucide--align-center]",
   alignRight: "icon-[lucide--align-right]",
   clearFormat: "icon-[lucide--remove-formatting]",
+  moveUp: "icon-[lucide--arrow-up]",
+  moveDown: "icon-[lucide--arrow-down]",
 } as const;
 
 export type IconName = keyof typeof ICONS;

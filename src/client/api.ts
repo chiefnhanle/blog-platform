@@ -1,7 +1,7 @@
 import type { CommentStyle } from "../shared/commentStyle";
 import type { PostLayout } from "../shared/layout";
 import type { SocialLinks } from "../shared/socials";
-import type { TextBlock } from "../shared/richtext";
+import { isImage, type Block } from "../shared/richtext";
 import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type OwnerPage, type OwnerPageName, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -80,20 +80,14 @@ export const api = {
   removeArtVideo: () => request<{ video: null }>("/admin/art", { method: "DELETE" }),
   /** The owner's words and image on the about or contact page */
   ownerPage: (page: OwnerPageName) => request<OwnerPage>(`/${page}`),
-  /** Saves everything, plus a new image, or none (null); undefined keeps the current one */
-  updateOwnerPage: (
-    page: OwnerPageName,
-    content: { blocks: TextBlock[]; alt: string; imageSize: number | null; image?: { blob: Blob; width: number; height: number } | null },
-  ) => {
+  /** Saves the page as it is now. Images added to it are in `files`, by their block's key. */
+  updateOwnerPage: (page: OwnerPageName, blocks: Block[], files: Map<string, Blob>) => {
     const form = new FormData();
-    form.set("rich", JSON.stringify(content.blocks));
-    form.set("alt", content.alt);
-    form.set("imageSize", content.imageSize === null ? "" : String(content.imageSize));
-    if (content.image) {
-      form.set("image", content.image.blob);
-      form.set("width", String(content.image.width));
-      form.set("height", String(content.image.height));
-    } else if (content.image === null) form.set("removeImage", "1");
+    form.set("blocks", JSON.stringify(blocks));
+    for (const b of blocks) {
+      const file = isImage(b) && files.get(b.image);
+      if (file) form.set(b.image, file);
+    }
     return request<OwnerPage>(`/admin/${page}`, { method: "PUT", body: form });
   },
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),

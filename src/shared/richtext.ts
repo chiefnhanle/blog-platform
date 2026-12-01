@@ -1,5 +1,5 @@
-// Formatted text on the about and contact pages. Stored as JSON, never as HTML, so nothing
-// in it can run. Shared by the Worker (validation) and the app.
+// The about and contact pages: formatted text with images among it. Stored as JSON, never as
+// HTML, so nothing in it can run. Shared by the Worker (validation) and the app.
 
 export const TEXT_SIZES = ["small", "normal", "large", "xlarge", "huge"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
@@ -27,21 +27,54 @@ export interface TextBlock {
   runs: TextRun[];
 }
 
-/** The width of an image as a percentage of the page's column */
-export const IMAGE_SIZE = { min: 10, max: 100, step: 5 } as const;
+export type Side = "left" | "right";
 
-export function cleanImageSize(x: unknown): number | null {
-  const n = typeof x === "string" && x ? Number(x) : x;
-  if (typeof n !== "number" || !Number.isFinite(n)) return null;
-  return Math.min(IMAGE_SIZE.max, Math.max(IMAGE_SIZE.min, Math.round(n)));
+export interface ImageBlock {
+  /** Its key in storage */
+  image: string;
+  alt: string;
+  /** In pixels, so its space is kept while it loads */
+  width: number;
+  height: number;
+  /** Width as a % of the page's; null = its own size, up to the page's */
+  size: number | null;
+  /** Beside the text that follows. Missing = in the middle, on its own. Narrow screens always stack. */
+  side?: Side;
+}
+
+export type Block = TextBlock | ImageBlock;
+
+export const isImage = (b: Block): b is ImageBlock => "image" in b;
+export const imageUrl = (key: string) => `/media/${key}`;
+
+export const IMAGE_SIZE = { min: 10, max: 100 } as const;
+/** Beside text, some width is left for the text. */
+export const maxImageSize = (side: Side | undefined) => (side ? 66 : IMAGE_SIZE.max);
+
+function cleanImageSize(x: unknown, side: Side | undefined): number | null {
+  if (typeof x !== "number" || !Number.isFinite(x)) return side ? 50 : null;
+  return Math.min(maxImageSize(side), Math.max(IMAGE_SIZE.min, Math.round(x)));
+}
+
+/** A valid image, or null. Whether its key is one to use is for the caller to check. */
+function cleanImage(o: Record<string, unknown>): ImageBlock | null {
+  const { image, alt, width, height } = o;
+  const inPixels = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
+  if (typeof image !== "string" || !image || !inPixels(width) || !inPixels(height)) return null;
+  const side = o.side === "left" || o.side === "right" ? o.side : undefined;
+  const block: ImageBlock = { image, alt: typeof alt === "string" ? alt.trim() : "", width, height, size: cleanImageSize(o.size, side) };
+  if (side) block.side = side;
+  return block;
 }
 
 const sameStyle = (a: TextRun, b: TextRun) => a.bold === b.bold && a.italic === b.italic && a.underline === b.underline && a.size === b.size;
 
 /** Whatever came in (JSON from the DB or a request), as valid blocks: no blank lines at either end, no needless runs. */
-export function cleanBlocks(x: unknown): TextBlock[] {
-  const blocks = (Array.isArray(x) ? x : []).map((b: unknown): TextBlock => {
-    const { align, runs } = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+export function cleanBlocks(x: unknown): Block[] {
+  const blocks = (Array.isArray(x) ? x : []).flatMap((b: unknown): Block | [] => {
+    const fields = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+    if ("image" in fields) return cleanImage(fields) ?? [];
+    const { align, runs } = fields;
     const block: TextBlock = { runs: [] };
     if (align === "center" || align === "right") block.align = align;
     for (const r of Array.isArray(runs) ? (runs as unknown[]) : []) {
@@ -58,7 +91,7 @@ export function cleanBlocks(x: unknown): TextBlock[] {
     }
     return block;
   });
-  const blank = (b: TextBlock) => b.runs.every((r) => !r.text.trim());
+  const blank = (b: Block) => !isImage(b) && b.runs.every((r) => !r.text.trim());
   let start = 0;
   let end = blocks.length;
   while (start < end && blank(blocks[start])) start++;
@@ -66,10 +99,10 @@ export function cleanBlocks(x: unknown): TextBlock[] {
   return blocks.slice(start, end);
 }
 
-export function plainText(blocks: TextBlock[]): string {
-  return blocks.map((b) => b.runs.map((r) => r.text).join("")).join("\n");
+export function plainText(blocks: Block[]): string {
+  return blocks.flatMap((b) => (isImage(b) ? [] : b.runs.map((r) => r.text).join(""))).join("\n");
 }
 
-export function fromPlainText(text: string): TextBlock[] {
+export function fromPlainText(text: string): Block[] {
   return cleanBlocks(text.split(/\r?\n/).map((line) => ({ runs: [{ text: line }] })));
 }

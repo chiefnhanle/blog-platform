@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
 import { cleanCommentStyle, isPlain } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
-import { cleanBlocks, cleanImageSize, fromPlainText, plainText, type TextBlock } from "../shared/richtext";
+import { cleanBlocks, fromPlainText, isImage, plainText, type Block } from "../shared/richtext";
 import { cleanSocials, NO_SOCIALS, SocialError } from "../shared/socials";
 import { LIMITS, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
@@ -130,57 +130,31 @@ api.get("/art", async (c) => {
   return c.json({ video: row ? toArtVideo(row, new URL(c.req.url).origin) : null });
 });
 
-interface PageImage {
-  key: string;
-  alt: string;
-  width: number;
-  height: number;
-  size?: number | null;
-}
+// The about and contact pages: settings <page>_text (plain words) and <page>_rich (everything, as
+// JSON). Pages saved before images could go among the text have one in <page>_image, shown first
+// (and maybe no <page>_rich); saving one again moves it into <page>_rich.
 
-// The about and contact pages: each has settings <page>_text (plain words), <page>_rich (the same
-// with formatting, as JSON; missing for text saved before there was any) and <page>_image.
-
-/** The page's image: an R2 key and its details. */
-function readPageImage(s: Record<string, string>, page: OwnerPageName): PageImage | null {
-  const value = s[`${page}_image`];
-  if (!value) return null;
+function parseSetting(value: string | undefined): unknown {
   try {
-    return JSON.parse(value) as PageImage;
+    return value ? JSON.parse(value) : null;
   } catch {
     return null;
   }
 }
 
-function readPageBlocks(s: Record<string, string>, page: OwnerPageName): TextBlock[] {
-  try {
-    const rich = s[`${page}_rich`];
-    if (rich) return cleanBlocks(JSON.parse(rich));
-  } catch {
-    // Fall back to the plain words
-  }
-  return fromPlainText(s[`${page}_text`] ?? "");
+function readPageBlocks(s: Record<string, string>, page: OwnerPageName): Block[] {
+  const rich = parseSetting(s[`${page}_rich`]);
+  const blocks = rich ? cleanBlocks(rich) : fromPlainText(s[`${page}_text`] ?? "");
+  const first = parseSetting(s[`${page}_image`]) as Record<string, unknown> | null;
+  return first ? [...cleanBlocks([{ ...first, image: first.key }]), ...blocks] : blocks;
 }
 
-function toOwnerPage(blocks: TextBlock[], image: PageImage | null, origin: string): OwnerPage {
-  return {
-    text: plainText(blocks),
-    blocks,
-    image: image && {
-      url: mediaUrl(origin, image.key),
-      alt: image.alt,
-      width: image.width,
-      height: image.height,
-      size: cleanImageSize(image.size),
-    },
-  };
-}
+const toOwnerPage = (blocks: Block[]): OwnerPage => ({ text: plainText(blocks), blocks });
+
+const imageKeys = (blocks: Block[]) => new Set(blocks.filter(isImage).map((b) => b.image));
 
 for (const page of ["about", "contact"] as const) {
-  api.get(`/${page}`, async (c) => {
-    const s = await getSettings(c.env.DB);
-    return c.json(toOwnerPage(readPageBlocks(s, page), readPageImage(s, page), new URL(c.req.url).origin));
-  });
+  api.get(`/${page}`, async (c) => c.json(toOwnerPage(readPageBlocks(await getSettings(c.env.DB), page))));
 }
 
 function readSocials(s: Record<string, string>) {
@@ -650,40 +624,42 @@ api.put("/admin/profile", async (c) => {
 for (const page of ["about", "contact"] as const) {
   api.put(`/admin/${page}`, async (c) => {
     const form = await c.req.formData().catch(() => null);
-    const rich = form?.get("rich");
-    const alt = form?.get("alt");
-    if (!form || typeof rich !== "string" || typeof alt !== "string") return c.json({ error: "No text" }, 400);
-    let blocks: TextBlock[];
-    try {
-      blocks = cleanBlocks(JSON.parse(rich));
-    } catch {
-      return c.json({ error: "Bad text" }, 400);
-    }
+    const sent = form?.get("blocks");
+    const parsed = typeof sent === "string" ? parseSetting(sent) : null;
+    if (!form || !Array.isArray(parsed)) return c.json({ error: "No text" }, 400);
+    const blocks = cleanBlocks(parsed);
     const text = plainText(blocks);
     const max = LIMITS.pageText[page];
     if (text.length > max) return c.json({ error: `The text is too long (${text.length} of ${max} characters)` }, 400);
+    const images = blocks.filter(isImage);
+    if (images.length > LIMITS.pageImages) return c.json({ error: `A page can have up to ${LIMITS.pageImages} images` }, 400);
 
-    const old = readPageImage(await getSettings(c.env.DB), page);
-    let image = form.get("removeImage") ? null : old;
-    const file = form.get("image");
-    if (file instanceof File && file.size > 0) {
-      const width = Number(form.get("width"));
-      const height = Number(form.get("height"));
-      if (!(width > 0 && height > 0)) return c.json({ error: "No image size" }, 400);
-      try {
-        image = { key: await putImage(c.env, file, page), alt: "", width, height };
-      } catch (e) {
-        return c.json({ error: (e as Error).message }, 400);
+    // Every image is one the page already has, or a file sent along under its key
+    const before = imageKeys(readPageBlocks(await getSettings(c.env.DB), page));
+    const stored = new Map<string, string>();
+    try {
+      for (const b of images) {
+        b.alt = b.alt.slice(0, LIMITS.pageAlt);
+        if (before.has(b.image)) continue;
+        const file = form.get(b.image);
+        if (!(file instanceof File)) throw new Error("An image is missing");
+        const key = stored.get(b.image) ?? (await putImage(c.env, file, page));
+        stored.set(b.image, key);
+        b.image = key;
       }
+    } catch (e) {
+      if (stored.size > 0) await c.env.MEDIA.delete([...stored.values()]);
+      return c.json({ error: (e as Error).message }, 400);
     }
-    if (image) image = { ...image, alt: alt.trim().slice(0, LIMITS.pageAlt), size: cleanImageSize(form.get("imageSize")) };
 
     await setSetting(c.env.DB, `${page}_text`, text);
     await setSetting(c.env.DB, `${page}_rich`, JSON.stringify(blocks));
-    await setSetting(c.env.DB, `${page}_image`, image ? JSON.stringify(image) : "");
-    // Only once nothing points at it
-    if (old && old.key !== image?.key) await c.env.MEDIA.delete(old.key);
-    return c.json(toOwnerPage(blocks, image, new URL(c.req.url).origin));
+    await setSetting(c.env.DB, `${page}_image`, "");
+    // Only once nothing points at them
+    const after = imageKeys(blocks);
+    const unused = [...before].filter((key) => !after.has(key));
+    if (unused.length > 0) await c.env.MEDIA.delete(unused);
+    return c.json(toOwnerPage(blocks));
   });
 }
 

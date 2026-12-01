@@ -3,7 +3,7 @@
 import type { CommentStyle } from "./commentStyle";
 import type { PostLayout } from "./layout";
 import type { SocialLinks } from "./socials";
-import type { TextBlock } from "./richtext";
+import type { Block } from "./richtext";
 
 export interface Profile {
   handle: string;
@@ -81,11 +81,9 @@ export interface ArtVideo {
 
 /** What the owner put on the about page, or above the form on the contact page */
 export interface OwnerPage {
-  /** The same words without their formatting */
+  /** The words without their formatting, or the images */
   text: string;
-  blocks: TextBlock[];
-  /** size: width as a % of the column; null = its own size, up to the column */
-  image: { url: string; alt: string; width: number; height: number; size: number | null } | null;
+  blocks: Block[];
 }
 
 export type OwnerPageName = "about" | "contact";
@@ -112,6 +110,7 @@ export const LIMITS = {
   artVideoBytes: 500 * 1024 * 1024, // art page only: bigger or longer videos are stored and played as they are
   artPartBytes: 20 * 1024 * 1024, // ...and sent in pieces, as Cloudflare caps each request at 100 MB
   pageText: { about: 10_000, contact: 5000 }, // the owner's text on those pages
+  pageImages: 20,
   pageAlt: 300,
   contactName: 80,
   contactEmail: 254,

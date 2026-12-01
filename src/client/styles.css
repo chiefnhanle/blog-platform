@@ -363,9 +363,11 @@ html.splash-page .site-nav .splash-lamb {
   }
 }
 
-/* The owner's formatted text on the about and contact pages, and the box it's edited in (RichText.tsx).
-   The editor marks sizes with the browser's own <font size>. Big sizes shrink a little on phones. */
+/* The owner's text and images on the about and contact pages (RichText.tsx), and where they're edited
+   (DocumentEditor.tsx). The editor marks sizes with the browser's own <font size>. Big sizes shrink a
+   little on phones. */
 .rich-text {
+  container-type: inline-size; /* images go by the width of the page, not the window; also keeps them inside */
   font-size: 17px;
   line-height: 1.625;
   overflow-wrap: anywhere;
@@ -396,6 +398,84 @@ html.splash-page .site-nav .splash-lamb {
   color: var(--color-muted);
   opacity: 0.75;
   pointer-events: none;
+}
+
+.doc-image {
+  position: relative;
+  clear: both;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.5rem auto 1rem;
+}
+.doc-image[data-size] {
+  width: var(--size);
+}
+.doc-image[data-side="left"] {
+  clear: none;
+  float: left;
+  margin: 0.4rem 1.5rem 0.75rem 0;
+}
+.doc-image[data-side="right"] {
+  clear: none;
+  float: right;
+  margin: 0.4rem 0 0.75rem 1.5rem;
+}
+.doc-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.doc-image[data-size] img {
+  width: 100%;
+}
+/* Too narrow for text beside an image: it goes above, bigger */
+@container (max-width: 30rem) {
+  .doc-image[data-side] {
+    float: none;
+    clear: both;
+    width: min(100%, var(--size) * 2);
+    margin: 0.5rem auto 1rem;
+  }
+}
+
+/* In the editor */
+.doc-image[contenteditable] {
+  cursor: move;
+  user-select: none;
+  -webkit-user-select: none;
+  outline-offset: 2px;
+}
+.doc-image[contenteditable]:hover {
+  outline: 1px dashed var(--color-muted);
+}
+.doc-image[data-selected] {
+  outline: 2px solid var(--color-accent);
+  touch-action: none; /* a finger moves it, rather than scrolling */
+}
+.doc-image[data-moving] {
+  opacity: 0.5;
+}
+.doc-image [data-handle] {
+  position: absolute;
+  bottom: -12px;
+  display: none;
+  width: 24px;
+  height: 24px;
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background: var(--color-accent) padding-box;
+  touch-action: none;
+}
+.doc-image[data-selected] [data-handle] {
+  display: block;
+}
+.doc-image [data-handle="left"] {
+  left: -12px;
+  cursor: nesw-resize;
+}
+.doc-image [data-handle="right"] {
+  right: -12px;
+  cursor: nwse-resize;
 }
 
 /* Comments in the commenter's own style (CommentLook.tsx). --ink is the colour they picked. */
