@@ -351,6 +351,7 @@ function LayoutBar({
   );
 }
 
+/** Silver button, pressed in while its view is showing. Just the icon on phones. */
 function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: string; active: boolean; onClick: () => void }) {
   return (
     <button
@@ -358,8 +359,8 @@ function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: stri
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`-mb-px flex items-end justify-center gap-2 border-b-2 py-3 text-sm font-semibold transition-colors ${
-        active ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"
+      className={`chrome-button mb-2.5 flex size-10 items-center justify-center gap-2 self-end justify-self-center text-sm font-semibold sm:w-auto sm:px-5 ${
+        active ? "chrome-button-in" : ""
       }`}
     >
       <Icon name={icon} size={18} />
