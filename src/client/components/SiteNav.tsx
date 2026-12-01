@@ -4,7 +4,7 @@ import { BulgeFilter, useFontSize } from "./Wordmark";
 
 /** Links at the bottom of every page, lettered like "Lamb". Swap in the real destination for Shop. */
 const LINKS = [
-  { label: "Shop ↗", href: "#shop", external: true },
+  { label: "Shop", href: "#shop", external: true },
 ];
 
 export function SiteNav() {

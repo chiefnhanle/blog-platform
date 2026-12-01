@@ -115,7 +115,7 @@ test.describe("visitor", () => {
     for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/about", "/contact", "/login", `/posts/${posts[0].id}`]) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "Site" });
-      await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop ↗"]);
+      await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop"]);
       await expect(nav.getByRole("link").first()).toHaveCSS("font-weight", "700");
       await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
       await nav.scrollIntoViewIfNeeded();
