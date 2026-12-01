@@ -40,7 +40,7 @@ const PULL = {
 
 /** Slow, soft rings left behind by the cursor as it drags the metal. */
 const RIPPLE = {
-  strength: 0.16,
+  strength: 0.24,
   lifeSeconds: 3.2,
   /** Shortest time and distance (px) between rings */
   everyMs: 160,
@@ -74,10 +74,11 @@ const vec3 DARK = vec3(0.615, 0.641, 0.671);
 const vec3 MID = vec3(0.735, 0.758, 0.782);
 const vec3 LIGHT = vec3(0.772, 0.789, 0.808);
 
-// Each step bends the surface by the one before, which is what makes it look liquid
+// Each step bends the surface by the one before, which is what makes it look liquid.
+// Few and gentle, so it rolls rather than folding into creases.
 float height(vec2 p) {
-  for (float i = 1.0; i < 5.0; i++) {
-    p += 0.48 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
+  for (float i = 1.0; i < 4.0; i++) {
+    p += 0.46 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
   }
   return 0.5 * (sin(p.x) + sin(p.y));
 }
@@ -109,22 +110,22 @@ vec2 rippleSlope(vec2 q) {
 void main() {
   vec2 q = 3.4 * gl_FragCoord.xy / max(size.x, size.y);
   vec2 p = unpull(q) + vec2(0.0, 0.15 * time);
-  // Measured over a wide step, and steep parts eased off, so folds round over instead of creasing
-  const float e = 0.1;
+  // Measured over a wide step, and steep parts eased off, so every fold is rounded
+  const float e = 0.2;
   vec2 slope = vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e);
   slope /= 1.0 + 0.22 * length(slope);
   slope += rippleSlope(q);
-  vec3 normal = normalize(vec3(-slope * 1.5, 1.0));
+  vec3 normal = normalize(vec3(-slope * 1.1, 1.0));
 
   // What's reflected, from the ground (0) up to the sky (1): darkest just below the
   // horizon and brightest just above it, as in chrome
   float up = 0.5 + 0.5 * dot(normal.xy, normalize(vec2(-0.45, 1.0)));
-  vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.42, up));
-  vec3 sky = mix(LIGHT, MID, smoothstep(0.55, 0.82, up));
-  vec3 metal = mix(ground, sky, smoothstep(0.32, 0.7, up));
+  vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.48, up));
+  vec3 sky = mix(LIGHT, MID, smoothstep(0.5, 0.95, up));
+  vec3 metal = mix(ground, sky, smoothstep(0.22, 0.78, up));
 
   // Bright glints where the surface faces the light
-  float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 18.0);
+  float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 10.0);
   color = vec4(mix(metal, vec3(0.86), 0.45 * glint), 1.0);
 }`;
 

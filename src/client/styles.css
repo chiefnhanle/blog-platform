@@ -78,7 +78,7 @@ html.splash-page body {
   background:
     radial-gradient(110% 70% at 22% -8%, rgb(208 212 216 / 0.8), rgb(208 212 216 / 0.3) 45%, rgb(207 211 216 / 0) 75%),
     radial-gradient(100% 60% at 84% 108%, rgb(204 208 213 / 0.6), rgb(204 208 213 / 0.2) 50%, rgb(204 208 213 / 0) 78%),
-    radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(162 169 177 / 0.9) 70%, rgb(157 164 172 / 0.9) 84%, rgb(162 169 177 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
+    radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(162 169 177 / 0.85) 62%, rgb(159 166 174 / 0.6) 78%, rgb(165 172 180 / 0.25) 92%, rgb(185 191 198 / 0) 108%),
     linear-gradient(176deg, #b3b8be 0%, #babfc5 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
 }
 .splash-metal canvas {
