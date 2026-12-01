@@ -28,12 +28,14 @@ const PULL = {
   /** How far around the cursor it reaches */
   reach: 0.6,
   /** How much the metal gathers in towards the cursor */
-  gather: 0.3,
+  gather: 0.13,
+  /** How much of the cursor's movement the metal follows */
+  drag: 0.2,
   /** How far it can be dragged; more than about reach would tear it */
   maxDrag: 0.4,
   /** Seconds it takes to take hold, and for the metal to flow back */
-  holdSeconds: 0.25,
-  flowBackSeconds: 0.7,
+  holdSeconds: 0.5,
+  flowBackSeconds: 1.4,
 };
 
 // ---------------------------------------------------------------- shader
@@ -160,8 +162,9 @@ function startMetal(box: HTMLElement): () => void {
     metal.y += (cursor.y - metal.y) * flow;
     const { clientWidth: w, clientHeight: h } = box;
     const unit = 3.4 / Math.max(w, h, 1); // px to q, which counts up from the bottom left
-    const x = (cursor.x - metal.x) * unit * hold;
-    const y = (metal.y - cursor.y) * unit * hold;
+    const grip = unit * hold * PULL.drag;
+    const x = (cursor.x - metal.x) * grip;
+    const y = (metal.y - cursor.y) * grip;
     const far = Math.hypot(x, y);
     const ease = far > 0 ? (PULL.maxDrag * Math.tanh(far / PULL.maxDrag)) / far : 0; // harder to drag the further it goes
     gl.uniform2f(uCursor, cursor.x * unit, (h - cursor.y) * unit);
