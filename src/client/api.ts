@@ -24,6 +24,13 @@ export const api = {
   like: (postId: string, liked: boolean) =>
     request<{ likeCount: number }>(`/posts/${postId}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
 
+  /** The owner's text above the contact form */
+  contactText: () => request<{ text: string }>("/contact"),
+  saveContactText: (text: string) => request<{ text: string }>("/admin/contact", { method: "PUT", body: json({ text }) }),
+  /** Emails the owner */
+  contact: (body: { name: string; email: string; message: string; turnstileToken: string }) =>
+    request<{ ok: true }>("/contact", { method: "POST", body: json(body) }),
+
   login: (password: string) => request("/login", { method: "POST", body: json({ password }) }),
   logout: () => request("/logout", { method: "POST" }),
 

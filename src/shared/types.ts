@@ -98,6 +98,10 @@ export const LIMITS = {
   artPartBytes: 20 * 1024 * 1024, // ...and sent in pieces, as Cloudflare caps each request at 100 MB
   aboutText: 10_000,
   aboutAlt: 300,
+  contactText: 5000, // the owner's text above the form
+  contactName: 80,
+  contactEmail: 254,
+  contactMessage: 5000,
   bio: 300,
   displayName: 50,
   categories: 6,

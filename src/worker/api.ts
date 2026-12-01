@@ -21,6 +21,19 @@ function clientIp(req: Request) {
   return req.headers.get("cf-connecting-ip") ?? "local";
 }
 
+/** Checks a Turnstile token with Cloudflare. */
+async function isHuman(c: Context<{ Bindings: Env }>, token: unknown): Promise<boolean> {
+  const verify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({
+      secret: c.env.TURNSTILE_SECRET_KEY,
+      response: typeof token === "string" ? token : "",
+      remoteip: clientIp(c.req.raw),
+    }),
+  }).then((r) => r.json<{ success: boolean }>());
+  return verify.success;
+}
+
 async function putImage(env: Env, file: File, folder: string): Promise<string> {
   const ext = IMAGE_TYPES[file.type];
   if (!ext) throw new Error("Unsupported image type");
@@ -158,15 +171,7 @@ api.post("/posts/:id/comments", async (c) => {
   if (!exists) return c.json({ error: "Not found" }, 404);
 
   // Bot check
-  const verify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: new URLSearchParams({
-      secret: c.env.TURNSTILE_SECRET_KEY,
-      response: body?.turnstileToken ?? "",
-      remoteip: clientIp(c.req.raw),
-    }),
-  }).then((r) => r.json<{ success: boolean }>());
-  if (!verify.success) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
+  if (!(await isHuman(c, body?.turnstileToken))) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
 
   // Rate limit: 30 comments per 10 minutes per IP (stored hashed, never raw). Roomy because
   // people on the same Wi-Fi or mobile carrier can share an IP; Turnstile handles bots.
@@ -214,6 +219,49 @@ api.post("/posts/:id/like", async (c) => {
   }
   const row = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE post_id = ?").bind(postId).first<{ n: number }>();
   return c.json({ likeCount: row?.n ?? 0 });
+});
+
+// ---------------------------------------------------------------- contact
+
+api.get("/contact", async (c) => {
+  const s = await getSettings(c.env.DB);
+  return c.json({ text: s.contact_text ?? "" });
+});
+
+// Emails the owner. Nothing is stored; replying to the email answers the visitor.
+api.post("/contact", async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+  const read = (key: string) => {
+    const value = body?.[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const name = read("name").replace(/\s+/g, " "); // one line: it goes in the subject
+  const email = read("email");
+  const message = read("message");
+  if (!name || !message) return c.json({ error: "Please fill in your name and a message" }, 400);
+  if (name.length > LIMITS.contactName || message.length > LIMITS.contactMessage) return c.json({ error: "That's too long" }, 400);
+  if (email.length > LIMITS.contactEmail || !/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(email)) {
+    return c.json({ error: "Please check your email address" }, 400);
+  }
+  if (!(await isHuman(c, body?.turnstileToken))) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
+
+  const ipHash = await sha256Hex(`${clientIp(c.req.raw)}:${c.env.SESSION_SECRET}`);
+  const { success } = await c.env.CONTACT_LIMIT.limit({ key: ipHash });
+  if (!success) return c.json({ error: "Slow down a little, try again in a minute" }, 429);
+
+  try {
+    await c.env.EMAIL.send({
+      to: c.env.CONTACT_TO,
+      from: { email: c.env.CONTACT_FROM, name: "Echo of Lamb contact form" },
+      replyTo: email,
+      subject: `Message from ${name}`,
+      text: `Name: ${name}\nEmail: ${email}\n\n${message}\n`,
+    });
+  } catch (e) {
+    console.error("Contact email failed:", (e as { code?: string }).code, (e as Error).message);
+    return c.json({ error: `Your message couldn't be sent. Please email ${c.env.CONTACT_TO} instead.` }, 502);
+  }
+  return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- session
@@ -536,6 +584,14 @@ api.delete("/admin/art", async (c) => {
   await c.env.DB.prepare("DELETE FROM settings WHERE key = 'art_media_id'").run();
   if (old) await deleteArtMedia(c.env, old);
   return c.json({ video: null });
+});
+
+api.put("/admin/contact", async (c) => {
+  const body = await c.req.json<{ text?: unknown }>().catch(() => null);
+  if (typeof body?.text !== "string") return c.json({ error: "Bad request" }, 400);
+  const text = body.text.trim().slice(0, LIMITS.contactText);
+  await setSetting(c.env.DB, "contact_text", text);
+  return c.json({ text });
 });
 
 api.put("/admin/categories", async (c) => {

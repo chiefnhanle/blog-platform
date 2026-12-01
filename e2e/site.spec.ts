@@ -101,7 +101,7 @@ test.describe("visitor", () => {
   });
 
   test("Echo of Lamb on the gallery, feed and art page goes back to the landing page", async ({ page }) => {
-    for (const url of ["/gallery", "/gallery?view=feed", "/lamb"]) {
+    for (const url of ["/gallery", "/gallery?view=feed", "/lamb", "/contact"]) {
       await page.goto(url);
       await noHorizontalScroll(page);
       await page.getByRole("link", { name: "Echo of Lamb", exact: true }).click();
@@ -112,7 +112,7 @@ test.describe("visitor", () => {
 
   test("About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
     const { posts } = await (await page.request.get("/api/posts")).json();
-    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/about", "/login", `/posts/${posts[0].id}`]) {
+    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/about", "/contact", "/login", `/posts/${posts[0].id}`]) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop ↗"]);
@@ -131,6 +131,24 @@ test.describe("visitor", () => {
     await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
     expect((await page.request.put("/api/admin/about", { multipart: { text: "nope", alt: "" } })).status()).toBe(401);
     await noHorizontalScroll(page);
+  });
+
+  test("contact page sends a message; only the owner can edit its text", async ({ page }) => {
+    await page.goto("/gallery");
+    await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+    const send = page.getByRole("button", { name: "Send" });
+    await expect(send).toBeDisabled();
+    await expect(page.getByRole("button", { name: /text/ })).toHaveCount(0);
+    await noHorizontalScroll(page);
+    await page.getByLabel("Name").fill("A visitor");
+    await page.getByLabel("Your email").fill("visitor@example.com");
+    await page.getByLabel("Message").fill("Hello from the tests");
+    await send.click(); // local email is only simulated
+    await expect(page.getByRole("status")).toHaveText(/has been sent/, { timeout: 20_000 });
+    expect((await page.request.put("/api/admin/contact", { data: { text: "nope" } })).status()).toBe(401);
+    const bad = await page.request.post("/api/contact", { data: { name: "x", email: "not-an-email", message: "x" } });
+    expect(bad.status()).toBe(400);
   });
 
   test("admin API is locked", async ({ request }) => {

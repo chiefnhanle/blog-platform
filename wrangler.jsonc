@@ -13,6 +13,10 @@
   "vars": {
     // Shown as @<HANDLE> on your profile
     "HANDLE": "me",
+    // Contact form: where messages go (a verified Email Routing address) and who they
+    // come from (the domain must have Email Sending on)
+    "CONTACT_TO": "echooflamb@gmail.com",
+    "CONTACT_FROM": "contact@echooflamb.com",
     // Public Turnstile site key (the matching secret is the TURNSTILE_SECRET_KEY secret).
     // Local dev overrides this with Cloudflare's always-pass test key via .dev.vars.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGZEu1owYddINOho"
@@ -21,6 +25,11 @@
     { "binding": "DB", "database_name": "blog-platform", "database_id": "5d66eac3-8114-45f7-9b37-1c684fba80e9", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-platform-media" }],
+  "send_email": [
+    { "name": "EMAIL", "allowed_destination_addresses": ["echooflamb@gmail.com"], "allowed_sender_addresses": ["contact@echooflamb.com"] }
+  ],
+  // Contact form: messages per minute per visitor
+  "ratelimits": [{ "name": "CONTACT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
   // Cloudflare Media Transformations, used to shrink uploaded videos. It has no
   // local simulation, so "remote" makes local dev call the real service too.
   "media": { "binding": "TRANSFORM", "remote": true }

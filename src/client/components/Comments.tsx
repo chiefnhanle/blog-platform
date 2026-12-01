@@ -13,7 +13,8 @@ declare global {
   }
 }
 
-function useTurnstile(siteKey: string) {
+/** The invisible bot check; put `ref` on an empty div in the form. */
+export function useTurnstile(siteKey: string) {
   const ref = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const [token, setTokenState] = useState<string | null>(null);

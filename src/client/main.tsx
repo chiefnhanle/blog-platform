@@ -6,6 +6,7 @@ import { ProfileProvider } from "./profile";
 import { Home } from "./pages/Home";
 import { About } from "./pages/About";
 import { Art } from "./pages/Art";
+import { Contact } from "./pages/Contact";
 import { Login } from "./pages/Login";
 import { PostPage } from "./pages/PostPage";
 import { Settings } from "./pages/Settings";
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="about" element={<About />} />
             <Route path="users/:handle" element={<Home />} />
             <Route path="posts/:id" element={<PostPage />} />
+            <Route path="contact" element={<Contact />} />
             <Route path="login" element={<Login />} />
             <Route path="settings" element={<Settings />} />
           </Route>
