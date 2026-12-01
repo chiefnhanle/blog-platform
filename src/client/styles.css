@@ -272,6 +272,52 @@ html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
+/* Filter buttons on the gallery and feed (Home.tsx): pills swelling out of the sheet like "Lamb",
+   lit from the top left. Pressed, or with something picked (-in), they sink into it. */
+.chrome-button {
+  border-radius: 9999px;
+  color: var(--color-fg);
+  cursor: pointer;
+  background: linear-gradient(178deg, #f3f5f7 4%, #d9dde1 34%, #b7bdc4 60%, #a9b0b8 78%, #c3c9cf 100%);
+  box-shadow:
+    inset 1px 1px 1px rgb(255 255 255 / 0.95),
+    inset 3px 4px 6px rgb(255 255 255 / 0.6),
+    inset -1px -1px 1px rgb(30 36 43 / 0.35),
+    inset -3px -5px 7px rgb(30 36 43 / 0.3),
+    0 0 2px rgb(20 22 25 / 0.55),
+    0 1px 4px rgb(20 22 25 / 0.35);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+  transition:
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+@media (hover: hover) {
+  .chrome-button:hover {
+    filter: brightness(1.06);
+  }
+}
+.chrome-button:active,
+.chrome-button-in {
+  background: linear-gradient(178deg, #9ca4ac 0%, #aeb5bc 40%, #bcc2c8 70%, #c9ced3 100%);
+  box-shadow:
+    inset 2px 3px 6px rgb(20 24 29 / 0.5),
+    inset 1px 1px 2px rgb(20 24 29 / 0.45),
+    inset -2px -3px 5px rgb(255 255 255 / 0.45),
+    0 0 1px rgb(20 22 25 / 0.5),
+    1px 1px 1px rgb(255 255 255 / 0.7);
+}
+.chrome-button:focus-visible,
+.chrome-button:has(:focus-visible) {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
+}
+/* High contrast modes drop the shading: show an outline instead */
+@media (forced-colors: active) {
+  .chrome-button {
+    border: 1px solid;
+  }
+}
+
 /* Links at the bottom of every page (SiteNav.tsx) */
 .site-nav {
   display: flex;

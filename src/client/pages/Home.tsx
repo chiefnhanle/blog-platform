@@ -133,7 +133,7 @@ export function Home() {
               <button
                 onClick={() => setParam("tags", null)}
                 aria-label="Clear tag filter"
-                className="flex items-center gap-1 rounded-full border border-fg bg-card px-2.5 py-1 text-sm"
+                className="chrome-button chrome-button-in flex items-center gap-1 px-3 py-1.5 text-sm"
               >
                 {tagTerms.map((t) => `#${t}`).join(" ")} <Icon name="close" size={14} />
               </button>
@@ -261,7 +261,7 @@ function CategoryFilters({
   const usable = categories.filter((c) => c.options.length > 0); // a new category shows once it has options
   if (usable.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-2 border-b border-line px-4 py-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-4 lg:grid-cols-4">
       {usable.map((c) => (
         <CategorySelect key={c.key} label={c.label} options={c.options} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
       ))}
@@ -271,7 +271,7 @@ function CategoryFilters({
 
 /**
  * A native <select> (so phones get their own picker) laid invisibly over a
- * styled face. Nothing picked: paler outline, "Type: Any". Picked: dark outline.
+ * raised chrome button. Nothing picked: raised, "Type: Any". Picked: pressed in.
  */
 function CategorySelect({
   label,
@@ -287,9 +287,7 @@ function CategorySelect({
   const current = options.find((o) => o.tag === value);
   return (
     <div
-      className={`relative flex min-w-0 items-center gap-1 rounded-full border px-3 py-2 text-sm transition-colors focus-within:border-accent ${
-        current ? "border-fg bg-card text-fg" : "border-muted/60 text-muted hover:border-muted hover:text-fg"
-      }`}
+      className={`chrome-button relative flex min-w-0 items-center gap-1 px-4 py-2.5 text-sm ${current ? "chrome-button-in" : ""}`}
     >
       <span className="min-w-0 flex-1 truncate">
         {label}: <span className={current ? "font-semibold" : ""}>{current?.label ?? "Any"}</span>
