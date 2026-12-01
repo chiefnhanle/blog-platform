@@ -290,8 +290,8 @@ html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
-/* Every button: pills swelling out of the sheet like "Lamb", lit from the top left.
-   Pressed, or with something picked (-in), they sink into it. */
+/* Every button: pills raised gently from the sheet, lit from the top left. Almost flat silver,
+   with the shading kept to a thin band at the edges. Pressed, or with something picked (-in), they sink into it. */
 @layer components {
   .chrome-button {
     display: inline-flex;
@@ -308,34 +308,34 @@ html.splash-page .site-nav .splash-lamb {
   border-radius: 9999px;
   color: #30343a; /* on the art page too, where --color-fg can be white */
   cursor: pointer;
-  background: linear-gradient(178deg, #e1e4e7 4%, #cfd3d8 34%, #b7bdc4 60%, #a9b0b8 78%, #c3c9cf 100%);
+  background: linear-gradient(178deg, #cdd2d7, #c3c8ce);
   box-shadow:
-    inset 1px 1px 1px rgb(255 255 255 / 0.95),
-    inset 3px 4px 6px rgb(255 255 255 / 0.6),
-    inset -1px -1px 1px rgb(58 64 72 / 0.4),
-    inset -3px -5px 7px rgb(58 64 72 / 0.35),
-    0 0 2px rgb(58 64 72 / 0.6),
-    0 1px 4px rgb(58 64 72 / 0.4);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+    inset 1px 1px 1px rgb(255 255 255 / 0.75),
+    inset 1px 2px 2px rgb(255 255 255 / 0.3),
+    inset -1px -1px 1px rgb(58 64 72 / 0.22),
+    inset -1px -2px 3px rgb(58 64 72 / 0.16),
+    0 0 1px rgb(58 64 72 / 0.55),
+    0 1px 2px rgb(58 64 72 / 0.25);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
   transition:
     box-shadow 0.15s ease,
     filter 0.15s ease;
 }
 @media (hover: hover) {
   .chrome-button:hover {
-    filter: brightness(1.06);
+    filter: brightness(1.04);
   }
 }
 .chrome-button:active,
 .chrome-button[aria-pressed="true"],
 .chrome-button-in {
-  background: linear-gradient(178deg, #9ca4ac 0%, #aeb5bc 40%, #bcc2c8 70%, #c9ced3 100%);
+  background: linear-gradient(178deg, #abb2b9, #b3b9c0);
   box-shadow:
-    inset 2px 3px 6px rgb(58 64 72 / 0.55),
-    inset 1px 1px 2px rgb(58 64 72 / 0.5),
-    inset -2px -3px 5px rgb(255 255 255 / 0.45),
-    0 0 1px rgb(58 64 72 / 0.55),
-    1px 1px 1px rgb(255 255 255 / 0.7);
+    inset 1px 1px 2px rgb(58 64 72 / 0.45),
+    inset 1px 2px 3px rgb(58 64 72 / 0.25),
+    inset -1px -1px 2px rgb(255 255 255 / 0.3),
+    0 0 1px rgb(58 64 72 / 0.5),
+    1px 1px 1px rgb(255 255 255 / 0.45);
 }
 /* A photo (--photo) under the same raised edges, darkened for white text */
 .chrome-button-photo,
