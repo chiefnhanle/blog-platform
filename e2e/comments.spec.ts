@@ -47,7 +47,7 @@ test("visitors can comment with their own picture and style; deleting the commen
     const gap = await box.evaluate((el) => Math.abs(el.scrollHeight - el.previousElementSibling!.scrollHeight));
     expect(gap).toBeLessThanOrEqual(1);
     await box.fill("so sparkly");
-    await visitor.getByRole("button", { name: "Reply" }).click();
+    await visitor.getByRole("button", { name: "Comment", exact: true }).click();
 
     const comment = visitor.locator("article", { hasText: "so sparkly" });
     await expect(comment.locator("p")).toHaveClass(/comment-glitter/);
@@ -95,7 +95,7 @@ test("visitors can edit their own comments, and nobody else's", async ({ page, b
     const visitor = await context.newPage();
     await visitor.goto(`/posts/${id}`);
     await visitor.getByPlaceholder("Leave a comment").fill("frist");
-    await visitor.getByRole("button", { name: "Reply" }).click();
+    await visitor.getByRole("button", { name: "Comment", exact: true }).click();
     const comment = visitor.getByLabel("Comment list").locator("article");
     await expect(comment).toContainText("frist", { timeout: 20_000 });
     await expect(comment).not.toContainText("edited");

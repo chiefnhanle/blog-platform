@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type { PostDetail } from "../../shared/types";
+import type { Comment, PostDetail } from "../../shared/types";
 import { api } from "../api";
-import { CommentForm, CommentItem } from "../components/Comments";
+import { CommentList } from "../components/CommentList";
+import { CommentForm } from "../components/Comments";
 import { PostCard } from "../components/PostCard";
 import { PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
@@ -46,6 +47,11 @@ export function PostPage() {
     list.current.scrollTop = list.current.scrollHeight;
   }, [detail]);
 
+  const added = (c: Comment) => {
+    justAdded.current = !c.parentId; // replies show up where you are
+    setDetail((d) => d && { ...d, comments: [...d.comments, c], post: { ...d.post, commentCount: d.post.commentCount + 1 } });
+  };
+
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/echoof"));
 
   return (
@@ -83,18 +89,11 @@ export function PostPage() {
               {detail.comments.length === 0 ? (
                 <p className="py-6 text-center text-muted lg:flex lg:h-full lg:items-center lg:justify-center lg:py-0">No comments</p>
               ) : (
-                detail.comments.map((c) => <CommentItem key={c.id} comment={c} profile={profile} onChange={load} />)
+                <CommentList postId={detail.post.id} comments={detail.comments} profile={profile} onChange={load} onAdded={added} />
               )}
             </div>
             <div className="shrink-0 lg:pt-3 lg:[&>form]:mt-0">
-              <CommentForm
-                postId={detail.post.id}
-                profile={profile}
-                onAdded={(c) => {
-                  justAdded.current = true;
-                  setDetail((d) => d && { ...d, comments: [...d.comments, c], post: { ...d.post, commentCount: d.post.commentCount + 1 } });
-                }}
-              />
+              <CommentForm postId={detail.post.id} profile={profile} onAdded={added} />
             </div>
           </aside>
         </div>

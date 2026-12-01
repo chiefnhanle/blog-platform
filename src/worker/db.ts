@@ -1,7 +1,7 @@
 import { cleanCommentStyle } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
 import { postTags, stripTags } from "../shared/tags";
-import type { Comment, MediaItem, Post } from "../shared/types";
+import { OWNER_NAME, type Comment, type MediaItem, type Post } from "../shared/types";
 import { mediaUrl } from "./util";
 
 /** Who a post is being read by. Hashtags are only sent to the owner. */
@@ -39,11 +39,19 @@ interface CommentRow {
   hidden: number;
   created_at: string;
   edited_at: string | null;
+  by_owner: number;
+  parent_id: string | null;
+  reply_to: string | null;
+  like_count: number;
+  liked_by_owner: number;
 }
+
+/** Comments `c` visitors can see: not hidden, nor a reply to one that is. */
+const SHOWN = "c.hidden = 0 AND NOT EXISTS (SELECT 1 FROM comments parent WHERE parent.id = c.parent_id AND parent.hidden = 1)";
 
 const POST_SELECT = `
   SELECT p.id, p.content, p.created_at, p.layout,
-    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count,
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND ${SHOWN}) AS comment_count,
     (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count
   FROM posts p`;
 
@@ -111,19 +119,27 @@ export async function getPost(db: D1Database, origin: string, reader: Reader, id
 export async function listComments(db: D1Database, origin: string, postId: string, includeHidden: boolean): Promise<Comment[]> {
   const { results } = await db
     .prepare(
-      `SELECT * FROM comments WHERE post_id = ? ${includeHidden ? "" : "AND hidden = 0"} ORDER BY created_at ASC`,
+      `SELECT c.*,
+        (SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id = c.id) AS like_count,
+        EXISTS (SELECT 1 FROM comment_likes l WHERE l.comment_id = c.id AND l.by_owner = 1) AS liked_by_owner
+      FROM comments c WHERE c.post_id = ? ${includeHidden ? "" : `AND ${SHOWN}`} ORDER BY c.created_at ASC`,
     )
     .bind(postId)
     .all<CommentRow>();
   return results.map((r) => ({
     id: r.id,
-    authorName: r.author_name,
+    authorName: r.by_owner ? OWNER_NAME : r.author_name,
     avatarUrl: r.avatar_key ? mediaUrl(origin, r.avatar_key) : null,
     style: cleanCommentStyle(parseJson(r.style)),
     body: r.body,
     hidden: r.hidden === 1,
     createdAt: r.created_at,
     editedAt: r.edited_at,
+    byOwner: r.by_owner === 1,
+    parentId: r.parent_id,
+    replyTo: r.reply_to,
+    likeCount: r.like_count,
+    likedByOwner: r.liked_by_owner === 1,
   }));
 }
 

@@ -253,7 +253,7 @@ test.describe("owner", () => {
     const vpage = await visitor.newPage();
     await vpage.goto(postUrl);
     await vpage.getByPlaceholder("Leave a comment").fill("lovely shot");
-    await vpage.getByRole("button", { name: "Reply" }).click();
+    await vpage.getByRole("button", { name: "Comment", exact: true }).click();
     await expect(vpage.locator("article", { hasText: "lovely shot" })).toBeVisible();
     await expect(vpage.locator("article", { hasText: "lovely shot" })).toContainText("Anonymous");
     await visitor.close();

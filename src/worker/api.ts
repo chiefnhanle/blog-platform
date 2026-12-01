@@ -4,7 +4,7 @@ import { cleanCommentStyle, isPlain } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
 import { cleanBlocks, fromPlainText, isImage, plainText, type Block } from "../shared/richtext";
 import { cleanSocials, NO_SOCIALS, SocialError } from "../shared/socials";
-import { LIMITS, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
+import { LIMITS, OWNER_NAME, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting, type Reader } from "./db";
 import type { Env } from "./env";
@@ -41,6 +41,11 @@ async function isHuman(c: Context<{ Bindings: Env }>, token: unknown): Promise<b
 async function commenterHash(env: Env, visitorId: unknown): Promise<string | null> {
   if (typeof visitorId !== "string" || !/^[A-Za-z0-9-]{16,64}$/.test(visitorId)) return null;
   return sha256Hex(`commenter:${visitorId}:${env.SESSION_SECRET}`);
+}
+
+/** Whether a visitor's name could pass for the owner's: "EoL", "e.o.l.", "Ｅｏｌ"… */
+function isOwnerName(name: string): boolean {
+  return name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") === OWNER_NAME.toLowerCase();
 }
 
 /** What's wrong with a comment's text, if anything. */
@@ -218,12 +223,14 @@ api.get("/posts/:id", async (c) => {
 api.post("/posts/:id/comments", async (c) => {
   const postId = c.req.param("id");
   const body = await c.req
-    .json<{ name?: string; body?: string; avatar?: unknown; style?: unknown; visitorId?: unknown; turnstileToken?: string }>()
+    .json<{ name?: string; body?: string; avatar?: unknown; style?: unknown; replyTo?: unknown; visitorId?: unknown; turnstileToken?: string }>()
     .catch(() => null);
   const text = body?.body?.trim() ?? "";
   const name = body?.name?.trim().slice(0, LIMITS.commentName) || null;
   const problem = commentProblem(text);
   if (problem) return c.json({ error: problem }, 400);
+  const owner = await isAdmin(c); // shown as OWNER_NAME
+  if (!owner && name && isOwnerName(name)) return c.json({ error: "That name is taken" }, 400);
   const style = cleanCommentStyle(body?.style);
   let avatar: Uint8Array | null;
   try {
@@ -235,8 +242,20 @@ api.post("/posts/:id/comments", async (c) => {
   const exists = await c.env.DB.prepare("SELECT 1 FROM posts WHERE id = ?").bind(postId).first();
   if (!exists) return c.json({ error: "Not found" }, 404);
 
+  // The comment being answered, if any. Replies go one level deep.
+  let answered: { id: string; parent_id: string | null } | null = null;
+  if (body?.replyTo !== undefined) {
+    answered = await c.env.DB
+      .prepare("SELECT id, parent_id FROM comments WHERE id = ? AND post_id = ? AND hidden = 0")
+      .bind(String(body.replyTo), postId)
+      .first<{ id: string; parent_id: string | null }>();
+    if (!answered) return c.json({ error: "That comment is gone" }, 404);
+  }
+  const parentId = answered && (answered.parent_id ?? answered.id);
+  const replyTo = answered?.parent_id ? answered.id : null;
+
   // Bot check
-  if (!(await isHuman(c, body?.turnstileToken))) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
+  if (!owner && !(await isHuman(c, body?.turnstileToken))) return c.json({ error: "Couldn't verify you're human, try again" }, 400);
 
   // Rate limit: 30 comments per 10 minutes per IP (stored hashed, never raw). Roomy because
   // people on the same Wi-Fi or mobile carrier can share an IP; Turnstile handles bots.
@@ -245,15 +264,30 @@ api.post("/posts/:id/comments", async (c) => {
     .prepare("SELECT COUNT(*) AS n FROM comments WHERE ip_hash = ? AND created_at > ?")
     .bind(ipHash, new Date(Date.now() - 10 * 60_000).toISOString())
     .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= 30) return c.json({ error: "Slow down a little, try again in a few minutes" }, 429);
+  if (!owner && (recent?.n ?? 0) >= 30) return c.json({ error: "Slow down a little, try again in a few minutes" }, 429);
 
   const id = newId();
   const avatarKey = avatar && `comments/${crypto.randomUUID()}.jpg`;
   if (avatar && avatarKey) await c.env.MEDIA.put(avatarKey, avatar, { httpMetadata: { contentType: "image/jpeg" } });
   try {
     await c.env.DB
-      .prepare("INSERT INTO comments (id, post_id, author_name, avatar_key, style, body, ip_hash, author_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, postId, name, avatarKey, isPlain(style) ? null : JSON.stringify(style), text, ipHash, await commenterHash(c.env, body?.visitorId))
+      .prepare(
+        `INSERT INTO comments (id, post_id, parent_id, reply_to, by_owner, author_name, avatar_key, style, body, ip_hash, author_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        postId,
+        parentId,
+        replyTo,
+        owner ? 1 : 0,
+        owner ? OWNER_NAME : name,
+        avatarKey,
+        isPlain(style) ? null : JSON.stringify(style),
+        text,
+        ipHash,
+        await commenterHash(c.env, body?.visitorId),
+      )
       .run();
   } catch (e) {
     if (avatarKey) await c.env.MEDIA.delete(avatarKey);
@@ -274,6 +308,34 @@ api.patch("/comments/:id", async (c) => {
     .bind(text, new Date().toISOString(), c.req.param("id"), await commenterHash(c.env, body?.visitorId))
     .run();
   return meta.changes ? c.json({ ok: true }) : c.json({ error: "This comment can't be edited" }, 403);
+});
+
+api.post("/comments/:id/like", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json<{ visitorId?: unknown; liked?: unknown }>().catch(() => null);
+  const owner = await isAdmin(c); // one like, whichever device they're on
+  const visitorHash = owner ? "owner" : await commenterHash(c.env, body?.visitorId);
+  if (!visitorHash || typeof body?.liked !== "boolean") return c.json({ error: "Bad request" }, 400);
+  const exists = await c.env.DB.prepare("SELECT 1 FROM comments WHERE id = ? AND hidden = 0").bind(id).first();
+  if (!exists) return c.json({ error: "Not found" }, 404);
+
+  if (body.liked) {
+    // Rate limit: 60 likes per 10 minutes per IP, as on posts
+    const ipHash = await sha256Hex(`${clientIp(c.req.raw)}:${c.env.SESSION_SECRET}`);
+    const recent = await c.env.DB
+      .prepare("SELECT COUNT(*) AS n FROM comment_likes WHERE ip_hash = ? AND created_at > ?")
+      .bind(ipHash, new Date(Date.now() - 10 * 60_000).toISOString())
+      .first<{ n: number }>();
+    if (!owner && (recent?.n ?? 0) >= 60) return c.json({ error: "Slow down a little" }, 429);
+    await c.env.DB
+      .prepare("INSERT OR IGNORE INTO comment_likes (comment_id, visitor_hash, ip_hash, by_owner) VALUES (?, ?, ?, ?)")
+      .bind(id, visitorHash, ipHash, owner ? 1 : 0)
+      .run();
+  } else {
+    await c.env.DB.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND visitor_hash = ?").bind(id, visitorHash).run();
+  }
+  const row = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM comment_likes WHERE comment_id = ?").bind(id).first<{ n: number }>();
+  return c.json({ likeCount: row?.n ?? 0 });
 });
 
 api.post("/posts/:id/like", async (c) => {
@@ -591,11 +653,14 @@ api.patch("/admin/comments/:id", async (c) => {
 });
 
 api.delete("/admin/comments/:id", async (c) => {
-  const row = await c.env.DB
-    .prepare("DELETE FROM comments WHERE id = ? RETURNING avatar_key")
-    .bind(c.req.param("id"))
-    .first<{ avatar_key: string | null }>();
-  if (row?.avatar_key) await c.env.MEDIA.delete(row.avatar_key);
+  // Its replies go with it
+  const id = c.req.param("id");
+  const { results } = await c.env.DB
+    .prepare("SELECT avatar_key FROM comments WHERE (id = ? OR parent_id = ?) AND avatar_key IS NOT NULL")
+    .bind(id, id)
+    .all<{ avatar_key: string }>();
+  await c.env.DB.prepare("DELETE FROM comments WHERE id = ? OR parent_id = ?").bind(id, id).run();
+  if (results.length) await c.env.MEDIA.delete(results.map((r) => r.avatar_key));
   return c.json({ ok: true });
 });
 

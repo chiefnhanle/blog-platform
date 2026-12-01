@@ -22,8 +22,13 @@ export const api = {
   timeline: () => request<TimelineMonth[]>("/timeline"),
   post: (id: string) => request<PostDetail>(`/posts/${id}`),
   /** `avatar` is a data: URL from prepareAvatar */
-  comment: (postId: string, body: { name?: string; body: string; avatar?: string; style: CommentStyle; turnstileToken: string }) =>
+  comment: (
+    postId: string,
+    body: { name?: string; body: string; avatar?: string; style: CommentStyle; replyTo?: string; turnstileToken?: string },
+  ) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json({ ...body, visitorId: visitorId() }) }),
+  likeComment: (id: string, liked: boolean) =>
+    request<{ likeCount: number }>(`/comments/${id}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
   editComment: (id: string, body: string) =>
     request(`/comments/${id}`, { method: "PATCH", body: json({ body, visitorId: visitorId() }) }),
 
@@ -205,5 +210,7 @@ function remember(key: string, id: string, on: boolean) {
 
 export const hasLiked = (postId: string) => remembers("liked-posts", postId);
 export const rememberLike = (postId: string, liked: boolean) => remember("liked-posts", postId, liked);
+export const hasLikedComment = (id: string) => remembers("liked-comments", id);
+export const rememberCommentLike = (id: string, liked: boolean) => remember("liked-comments", id, liked);
 export const isOwnComment = (id: string) => remembers("own-comments", id);
 export const rememberComment = (id: string) => remember("own-comments", id, true);

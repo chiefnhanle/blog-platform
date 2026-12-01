@@ -1,8 +1,10 @@
 import { SilverTitle } from "./SilverTitle";
 
-export function Avatar({ src, name, size = 40 }: { src: string | null; name: string; size?: number }) {
+/** Someone's picture, or their initial. `logo`: the EoL logo instead of an initial. */
+export function Avatar({ src, name, logo, size = 40 }: { src: string | null; name: string; logo?: boolean; size?: number }) {
   const style = { width: size, height: size };
   if (src) return <img src={src} alt="" style={style} className="shrink-0 rounded-full object-cover" />;
+  if (logo) return <img src="/favicon.svg?v=3" alt="" style={style} className="shrink-0 rounded-full bg-fg p-1" />;
   return (
     <div
       style={{ ...style, fontSize: size * 0.42 }}

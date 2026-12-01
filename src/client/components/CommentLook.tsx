@@ -180,11 +180,13 @@ function Toggle({ label, on, onChange, className }: { label: string; on: boolean
 export function AvatarPicker({
   src,
   name,
+  logo,
   onChange,
   onError,
 }: {
   src: string | null;
   name: string;
+  logo?: boolean;
   onChange: (src: string | null) => void;
   onError: (message: string) => void;
 }) {
@@ -205,7 +207,7 @@ export function AvatarPicker({
         }}
       />
       <button type="button" aria-label={label} title={label} onClick={() => input.current?.click()} className="rounded-full">
-        <Avatar src={src} name={name || "?"} size={36} />
+        <Avatar src={src} name={name || "?"} logo={logo} size={36} />
         {!src && (
           <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-fg text-bg">
             <Icon name="plus" size={12} />

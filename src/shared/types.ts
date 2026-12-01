@@ -66,7 +66,17 @@ export interface Comment {
   hidden: boolean;
   createdAt: string;
   editedAt: string | null;
+  /** Written by the owner, signed in */
+  byOwner: boolean;
+  /** Replies: the comment this is under, and the reply it answers, if it answers one */
+  parentId: string | null;
+  replyTo: string | null;
+  likeCount: number;
+  likedByOwner: boolean;
 }
+
+/** Who the owner is in the comments */
+export const OWNER_NAME = "EoL";
 
 export interface TimelineMonth {
   month: string; // "2026-11"

@@ -5,6 +5,7 @@ import { api, hasLiked, rememberLike } from "../api";
 import { splitTags, stripTags } from "../../shared/tags";
 import { Composer } from "./Composer";
 import { Sheet } from "./Sheet";
+import { LikeButton } from "./LikeButton";
 import { Icon, fullDate, timeAgo } from "./ui";
 
 /** With `tags` (the page to filter), #tags link to its posts with that tag. */
@@ -422,7 +423,15 @@ export function PostCard({
             {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
           </Link>
           <span>·</span>
-          <LikeButton postId={post.id} initialCount={post.likeCount} />
+          <LikeButton
+            initiallyLiked={hasLiked(post.id)}
+            initialCount={post.likeCount}
+            like={async (liked) => {
+              const { likeCount } = await api.like(post.id, liked);
+              rememberLike(post.id, liked);
+              return likeCount;
+            }}
+          />
           {profile.isAdmin && (
             <div className="ml-auto flex gap-2">
               <button onClick={() => setEditing(true)} className="chrome-button p-2" aria-label="Edit post">
@@ -449,44 +458,5 @@ export function PostCard({
         </Sheet>
       )}
     </article>
-  );
-}
-
-function LikeButton({ postId, initialCount }: { postId: string; initialCount: number }) {
-  const [liked, setLiked] = useState(() => hasLiked(postId));
-  const [count, setCount] = useState(initialCount);
-  const [pending, setPending] = useState(false);
-
-  const toggle = async () => {
-    if (pending) return;
-    const next = !liked;
-    // Optimistic: update straight away, roll back if the server says no.
-    setLiked(next);
-    setCount((n) => Math.max(0, n + (next ? 1 : -1)));
-    setPending(true);
-    try {
-      const { likeCount } = await api.like(postId, next);
-      setCount(likeCount);
-      rememberLike(postId, next);
-    } catch {
-      setLiked(!next);
-      setCount((n) => Math.max(0, n + (next ? -1 : 1)));
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <button
-      onClick={toggle}
-      // Disabled (not silently ignoring clicks) while the request is in flight
-      disabled={pending}
-      aria-pressed={liked}
-      aria-label={liked ? "Unlike" : "Like"}
-      className="-my-1 flex cursor-pointer items-center gap-1.5 py-1 whitespace-nowrap hover:text-fg"
-    >
-      <Icon name={liked ? "heartFilled" : "heart"} size={17} className={`transition-transform ${liked ? "scale-110 text-rose-500" : ""}`} />
-      {count > 0 ? count : "Like"}
-    </button>
   );
 }
