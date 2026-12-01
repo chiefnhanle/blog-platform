@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { SilverTitle } from "./SilverTitle";
 
 export function Avatar({ src, name, size = 40 }: { src: string | null; name: string; size?: number }) {
   const style = { width: size, height: size };
@@ -27,37 +27,20 @@ export function fullDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function Button({
-  children,
-  variant = "primary",
-  className = "",
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "ghost" | "chrome" }) {
-  const styles = {
-    primary: "bg-accent text-white hover:bg-accent-hover disabled:opacity-50",
-    outline: "border border-line hover:bg-card",
-    ghost: "hover:bg-card",
-    chrome: "chrome-button",
-  }[variant];
-  return (
-    <button
-      className={`rounded-lg px-4 py-2 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed ${styles} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  );
+/** A raised silver button (.chrome-button). Add chrome-button-in for pressed in. */
+export function Button({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button className={`chrome-button px-4 py-2 text-[15px] font-semibold ${className}`} {...props} />;
 }
 
-export function PageHeader({ title, back }: { title: ReactNode; back?: () => void }) {
+export function PageHeader({ title, back }: { title: string; back?: () => void }) {
   return (
     <div className="mb-6 flex items-center gap-3">
       {back && (
-        <button onClick={back} aria-label="Back" className="-ml-2 rounded-full p-2 text-muted hover:bg-card hover:text-fg">
+        <button onClick={back} aria-label="Back" className="chrome-button p-2">
           <Icon name="back" />
         </button>
       )}
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <SilverTitle text={title} />
     </div>
   );
 }

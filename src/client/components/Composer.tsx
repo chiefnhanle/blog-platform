@@ -292,7 +292,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
           <button
             onClick={() => fileInput.current?.click()}
             disabled={drafts.length >= LIMITS.mediaPerPost || !!reading}
-            className="rounded-full p-2 text-link hover:bg-line disabled:opacity-40"
+            className="chrome-button p-2"
             aria-label="Add photos, videos or a PDF"
             title={`Add photos, videos (up to ${LIMITS.videoSeconds}s) or a PDF — up to ${LIMITS.mediaPerPost} items; each PDF page counts as one`}
           >
@@ -350,9 +350,7 @@ function TilePicker({ cover, layout, onChange }: { cover: Draft; layout: PostLay
                 role="radio"
                 aria-checked={layout.frame === f}
                 onClick={() => onChange({ ...layout, frame: f })}
-                className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors ${
-                  layout.frame === f ? "border-fg text-fg" : "border-line text-muted hover:border-fg hover:text-fg"
-                }`}
+                className={`chrome-button px-2.5 py-1 text-[13px] ${layout.frame === f ? "chrome-button-in" : ""}`}
               >
                 {FRAME_LABELS[f]}
               </button>
@@ -414,7 +412,7 @@ function DraftCard({
   onRemove: () => void;
   onMove?: (by: -1 | 1) => void;
 }) {
-  const overlay = "rounded-full bg-black/70 p-1.5 text-white hover:bg-black/90 disabled:opacity-30";
+  const overlay = "chrome-button p-1.5";
   return (
     <div className="overflow-hidden rounded-xl border border-line">
       <div className="relative">

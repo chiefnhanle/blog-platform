@@ -76,8 +76,8 @@ html.splash-page body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(110% 70% at 22% -8%, rgb(246 248 250 / 0.8), rgb(246 248 250 / 0.3) 45%, rgb(244 247 250 / 0) 75%),
-    radial-gradient(100% 60% at 84% 108%, rgb(240 244 248 / 0.6), rgb(240 244 248 / 0.2) 50%, rgb(240 244 248 / 0) 78%),
+    radial-gradient(110% 70% at 22% -8%, rgb(226 229 232 / 0.8), rgb(226 229 232 / 0.3) 45%, rgb(224 228 232 / 0) 75%),
+    radial-gradient(100% 60% at 84% 108%, rgb(221 225 229 / 0.6), rgb(221 225 229 / 0.2) 50%, rgb(221 225 229 / 0) 78%),
     radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(162 169 177 / 0.9) 70%, rgb(157 164 172 / 0.9) 84%, rgb(162 169 177 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
     linear-gradient(176deg, #b9bec4 0%, #c3c8cd 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
 }
@@ -91,7 +91,7 @@ html.splash-page body {
    shows; isolating the page instead would trap the photo lightbox under the owner bar. */
 html.silver-page {
   --color-bg: #c3c8cd;
-  --color-card: #d3d7db;
+  --color-card: #cacfd3;
   --color-fg: #30343a;
   --color-muted: #353a40;
   --color-line: #7b8189;
@@ -196,7 +196,7 @@ html.splash-page body {
    the moving light, on its own layer so the filter isn't recomputed as it moves: the tone
    of the liquid metal behind, or a shine of its own where there's none (the art page). */
 .splash-lamb {
-  --lamb-chrome: linear-gradient(178deg, #f1f4f7 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
+  --lamb-chrome: linear-gradient(178deg, #dee2e6 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
   position: relative;
   display: block;
   isolation: isolate;
@@ -290,14 +290,25 @@ html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
-/* Filter buttons on the gallery and feed (Home.tsx) and the contact form's Send: pills
-   swelling out of the sheet like "Lamb",
-   lit from the top left. Pressed, or with something picked (-in), they sink into it. */
-.chrome-button {
+/* Every button: pills swelling out of the sheet like "Lamb", lit from the top left.
+   Pressed, or with something picked (-in), they sink into it. */
+@layer components {
+  .chrome-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 12px;
+}
+.chrome-button,
+::file-selector-button {
   border-radius: 9999px;
-  color: var(--color-fg);
+  color: #30343a; /* on the art page too, where --color-fg can be white */
   cursor: pointer;
-  background: linear-gradient(178deg, #f3f5f7 4%, #d9dde1 34%, #b7bdc4 60%, #a9b0b8 78%, #c3c9cf 100%);
+  background: linear-gradient(178deg, #e1e4e7 4%, #cfd3d8 34%, #b7bdc4 60%, #a9b0b8 78%, #c3c9cf 100%);
   box-shadow:
     inset 1px 1px 1px rgb(255 255 255 / 0.95),
     inset 3px 4px 6px rgb(255 255 255 / 0.6),
@@ -316,6 +327,7 @@ html.splash-page .site-nav .splash-lamb {
   }
 }
 .chrome-button:active,
+.chrome-button[aria-pressed="true"],
 .chrome-button-in {
   background: linear-gradient(178deg, #9ca4ac 0%, #aeb5bc 40%, #bcc2c8 70%, #c9ced3 100%);
   box-shadow:
@@ -506,12 +518,16 @@ html.splash-page .site-nav .splash-lamb {
 .site-nav .splash-lamb::before {
   filter: url(#nav-bulge);
 }
-/* Headings of the about and contact pages (SilverTitle.tsx) */
+/* Headings (SilverTitle.tsx) */
 .silver-title {
   letter-spacing: -0.03em;
 }
 .silver-title .splash-lamb::before {
-  filter: url(#title-bulge);
+  filter: var(--bulge);
+}
+/* These are on cards, so the light of the metal does not fall on them */
+html.silver-page h2.silver-title .splash-lamb-face {
+  background-image: none;
 }
 .splash .site-nav {
   padding-top: 0;
@@ -628,19 +644,10 @@ html.art-page body {
   align-items: center;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid #55585c;
-  border-radius: 999px;
-  background: rgb(43 46 50 / 0.7);
   pointer-events: auto;
-  cursor: pointer;
-}
-.art-controls button:hover:not(:disabled) {
-  color: #ffffff;
-  border-color: #777777;
 }
 .art-controls button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  pointer-events: none;
 }
 .art-controls [role="alert"] {
   color: #ff8a8a;

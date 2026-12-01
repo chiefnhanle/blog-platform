@@ -82,7 +82,7 @@ export function Art() {
 
       <div className="art-controls">
         {art && needsPlay && (
-          <button type="button" onClick={play} aria-label="Play video">
+          <button type="button" onClick={play} aria-label="Play video" className="chrome-button">
             <Icon name="play" size={16} />
           </button>
         )}
@@ -157,11 +157,11 @@ function OwnerControls({ hasVideo, onChanged }: { hasVideo: boolean; onChanged: 
           if (file) upload(file);
         }}
       />
-      <button type="button" disabled={!!busy} onClick={() => input.current?.click()}>
+      <button type="button" disabled={!!busy} onClick={() => input.current?.click()} className="chrome-button">
         {hasVideo ? "Change video" : "Add video"}
       </button>
       {hasVideo && (
-        <button type="button" disabled={!!busy} onClick={remove}>
+        <button type="button" disabled={!!busy} onClick={remove} className="chrome-button">
           Remove
         </button>
       )}

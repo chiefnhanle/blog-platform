@@ -87,7 +87,7 @@ function EditableTile({ post, layout, onChange }: { post: Post; layout: PostLayo
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; size: number; width: number } | null>(null);
   const setSize = (size: number) => onChange({ ...layout, size: cleanSize(size) });
-  const btn = "rounded-full bg-black/70 p-1.5 text-white hover:bg-black/90 disabled:opacity-30";
+  const btn = "chrome-button p-1.5";
 
   return (
     <div

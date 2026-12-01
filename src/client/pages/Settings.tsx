@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router";
 import { toTag } from "../../shared/categories";
 import { LIMITS, type Category } from "../../shared/types";
 import { api } from "../api";
+import { SilverTitle } from "../components/SilverTitle";
 import { Button, Icon, PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
 
@@ -83,7 +84,7 @@ function ProfileForm(p: {
   const { displayName, setDisplayName, bio, setBio, setAvatar, setHeader, save, busy, status } = p;
   return (
     <form onSubmit={save} className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-6">
-      <h2 className="text-lg font-bold">Profile</h2>
+      <SilverTitle as="h2" text="Profile" className="text-lg" />
       <label className="block space-y-1">
         <span className="text-[14px] text-muted">Display name</span>
         <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={LIMITS.displayName} className={field} />
@@ -191,7 +192,7 @@ function CategoriesForm({ categories, onSaved }: { categories: Category[]; onSav
   return (
     <form onSubmit={save} className="mt-6 space-y-4 rounded-xl border border-line bg-card p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold">Categories</h2>
+        <SilverTitle as="h2" text="Categories" className="text-lg" />
         <p className="text-[14px] text-muted">
           The dropdowns above your posts. Each option shows posts with its #tag; leave the tag blank to use the option's name.
         </p>
@@ -261,7 +262,7 @@ function CategoriesForm({ categories, onSaved }: { categories: Category[]; onSav
                   options: [...c.options, newOption()],
                 }))
               }
-              className="flex items-center gap-1 text-[14px] text-link hover:underline"
+              className="chrome-button flex items-center gap-1 px-3 py-1.5 text-[14px]"
             >
               <Icon name="plus" size={16} /> Add option
             </button>
@@ -276,7 +277,6 @@ function CategoriesForm({ categories, onSaved }: { categories: Category[]; onSav
         {draft.length < LIMITS.categories && (
           <Button
             type="button"
-            variant="outline"
             onClick={() => setDraft((all) => [...all, { id: crypto.randomUUID(), label: "", options: [newOption()] }])}
           >
             Add category
@@ -299,7 +299,7 @@ function IconButton({ icon, label, onClick }: { icon: "trash" | "close"; label: 
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="shrink-0 rounded-full p-2 text-muted hover:bg-bg hover:text-fg"
+      className="chrome-button shrink-0 p-2"
     >
       <Icon name={icon} size={18} />
     </button>

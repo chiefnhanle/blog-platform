@@ -26,7 +26,7 @@ export function OwnerContent({ page, title, empty }: { page: OwnerPageName; titl
       <div className="mb-6 flex items-center justify-between gap-3">
         <SilverTitle text={title} />
         {profile?.isAdmin && content && !editing && (
-          <Button variant="outline" onClick={() => setEditing(true)}>
+          <Button onClick={() => setEditing(true)}>
             Edit
           </Button>
         )}
@@ -154,13 +154,12 @@ function ContentForm({
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+        <Button type="button" disabled={busy} onClick={() => input.current?.click()}>
           {shown ? "Change image" : "Add image"}
         </Button>
         {shown && (
           <Button
             type="button"
-            variant="outline"
             disabled={busy}
             onClick={() => {
               setImage(content.image ? null : undefined);
@@ -218,7 +217,6 @@ function ContentForm({
         </Button>
         <Button
           type="button"
-          variant="outline"
           disabled={busy}
           onClick={() => {
             if (!dirty || confirm("Throw away your changes?")) onCancel();

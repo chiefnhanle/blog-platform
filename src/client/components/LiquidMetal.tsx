@@ -12,7 +12,7 @@ const FRAME_MS = 1000 / 30;
 const TONE = {
   /** How bright the metal is (0-255) where the letters are darkest and lightest */
   from: 150,
-  to: 228,
+  to: 213,
   /** How strongly they're darkened and lightened, at most. Lightening is less, to keep them readable. */
   dark: 0.6,
   light: 0.22,
@@ -20,19 +20,21 @@ const TONE = {
   stops: 9,
 };
 
-/** Rings that spread from the cursor (or a finger) as it moves, and slowly while it rests. */
-const RIPPLE = {
-  strength: 0.15,
-  lifeSeconds: 2.6,
-  /** Shortest time and distance (px) between rings as the cursor moves */
-  everyMs: 110,
-  everyPx: 14,
-  /** Time between the softer rings under a resting cursor */
-  restMs: 1100,
-  restStrength: 0.06,
+/**
+ * The cursor (or a finger) pulls the metal: gathered in towards it, dragged along as it
+ * moves, and let go slowly. Distances are in the shader's q, where the longer side is 3.4.
+ */
+const PULL = {
+  /** How far around the cursor it reaches */
+  reach: 0.6,
+  /** How much the metal gathers in towards the cursor */
+  gather: 0.3,
+  /** How far it can be dragged; more than about reach would tear it */
+  maxDrag: 0.4,
+  /** Seconds it takes to take hold, and for the metal to flow back */
+  holdSeconds: 0.25,
+  flowBackSeconds: 0.7,
 };
-/** Enough that a ring has faded before its slot is needed again */
-const MAX_RIPPLES = Math.ceil((RIPPLE.lifeSeconds * 1000) / RIPPLE.everyMs) + 1;
 
 // ---------------------------------------------------------------- shader
 
@@ -48,14 +50,14 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 size;
 uniform float time;
-uniform vec3 ripples[${MAX_RIPPLES}]; // where it started (as in q), and its age in seconds
-uniform float strengths[${MAX_RIPPLES}];
-uniform int rippleCount; // how many of them are in use
+uniform vec2 cursor; // as in q
+uniform vec2 drag; // how far the metal under it has been dragged
+uniform float hold; // how strongly it's held, 0 to 1
 out vec4 color;
 
 const vec3 DARK = vec3(0.615, 0.641, 0.671);
 const vec3 MID = vec3(0.735, 0.758, 0.782);
-const vec3 LIGHT = vec3(0.890, 0.904, 0.918);
+const vec3 LIGHT = vec3(0.826, 0.842, 0.859);
 
 // Each step bends the surface by the one before, which is what makes it look liquid
 float height(vec2 p) {
@@ -65,31 +67,20 @@ float height(vec2 p) {
   return 0.5 * (sin(p.x) + sin(p.y));
 }
 
-// How the ripples tilt the surface: each is a few waves in a band that spreads out and dies away
-vec2 rippleSlope(vec2 q) {
-  vec2 slope = vec2(0.0);
-  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-    if (i >= rippleCount) break;
-    float age = ripples[i].z;
-    vec2 away = q - ripples[i].xy;
-    float r = length(away);
-    float x = r - 0.62 * age; // distance from the front of the wave
-    if (abs(x) > 0.7) continue; // too far from it to show
-    float band = exp(-14.0 * x * x) * smoothstep(0.0, 0.06, r);
-    float fade = smoothstep(0.0, 0.1, age) * exp(-1.1 * age) * (1.0 - smoothstep(0.6, 1.0, age / float(${RIPPLE.lifeSeconds})));
-    slope += strengths[i] * fade * band * sin(22.0 * x) * away / max(r, 0.001);
-  }
-  return slope;
+// Where the metal seen at q was before it was pulled
+vec2 unpull(vec2 q) {
+  vec2 away = q - cursor;
+  float near = exp(-dot(away, away) / float(${PULL.reach * PULL.reach}));
+  return q + near * (hold * float(${PULL.gather}) * away - drag);
 }
 
 void main() {
   vec2 q = 3.4 * gl_FragCoord.xy / max(size.x, size.y);
-  vec2 p = q + vec2(0.0, 0.15 * time);
+  vec2 p = unpull(q) + vec2(0.0, 0.15 * time);
   // Measured over a wide step, and steep parts eased off, so folds round over instead of creasing
   const float e = 0.1;
   vec2 slope = vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e);
   slope /= 1.0 + 0.22 * length(slope);
-  slope += rippleSlope(q);
   vec3 normal = normalize(vec3(-slope * 1.5, 1.0));
 
   // What's reflected, from the ground (0) up to the sky (1): darkest just below the
@@ -101,14 +92,14 @@ void main() {
 
   // Bright glints where the surface faces the light
   float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 18.0);
-  color = vec4(mix(metal, vec3(0.985), 0.45 * glint), 1.0);
+  color = vec4(mix(metal, vec3(0.925), 0.45 * glint), 1.0);
 }`;
 
 // ---------------------------------------------------------------- component
 
 /**
  * The silver background of every page but the art page: slowly flowing liquid metal
- * that ripples where the cursor is.
+ * that the cursor pulls at.
  * Where it can't be drawn (no GPU), .splash-metal's own still chrome shows instead.
  */
 export function LiquidMetal() {
@@ -139,53 +130,57 @@ function startMetal(box: HTMLElement): () => void {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const uSize = gl.getUniformLocation(program, "size");
   const uTime = gl.getUniformLocation(program, "time");
-  const uRipples = gl.getUniformLocation(program, "ripples");
-  const uStrengths = gl.getUniformLocation(program, "strengths");
-  const uRippleCount = gl.getUniformLocation(program, "rippleCount");
+  const uCursor = gl.getUniformLocation(program, "cursor");
+  const uDrag = gl.getUniformLocation(program, "drag");
+  const uHold = gl.getUniformLocation(program, "hold");
 
-  // Slots are reused in turn. Anything older than a ripple's life counts as none.
-  const ripples = Array.from({ length: MAX_RIPPLES }, () => ({ x: 0, y: 0, born: -Infinity, strength: 0 }));
-  const places = new Float32Array(MAX_RIPPLES * 3);
-  const strengths = new Float32Array(MAX_RIPPLES);
-  let slot = 0;
-  let latest = { x: -Infinity, y: -Infinity, at: -Infinity }; // the last ripple
-  let resting: { x: number; y: number } | null = null; // where a mouse is, while it's over the page
-  const ripple = (x: number, y: number, strength: number, now: number) => {
-    ripples[slot] = { x, y, born: now, strength };
-    slot = (slot + 1) % MAX_RIPPLES;
-    latest = { x, y, at: now };
-  };
+  let held = false; // the cursor is over the page, or a finger is down
+  let hold = 0;
+  const cursor = { x: 0, y: 0 }; // px
+  const metal = { x: 0, y: 0 }; // the metal it took hold of, flowing after it
   const onPointer = (e: PointerEvent) => {
-    const now = performance.now();
-    resting = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null;
-    const near = Math.hypot(e.clientX - latest.x, e.clientY - latest.y) < RIPPLE.everyPx;
-    if (now - latest.at < RIPPLE.everyMs || (near && e.type === "pointermove")) return;
-    ripple(e.clientX, e.clientY, RIPPLE.strength, now);
+    cursor.x = e.clientX;
+    cursor.y = e.clientY;
+    if (!held && hold < 0.05) Object.assign(metal, cursor); // a fresh hold
+    held = true;
   };
-  const onLeave = () => {
-    resting = null;
+  const onRelease = () => {
+    held = false;
   };
-  const setRipples = (now: number) => {
-    if (resting && now - latest.at > RIPPLE.restMs) ripple(resting.x, resting.y, RIPPLE.restStrength, now);
+  const onLift = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") held = false;
+  };
+  let pulledAt = performance.now();
+  const setPull = (now: number) => {
+    const dt = Math.min(0.1, (now - pulledAt) / 1000);
+    pulledAt = now;
+    const flow = 1 - Math.exp(-dt / PULL.flowBackSeconds);
+    hold += ((held ? 1 : 0) - hold) * (held ? 1 - Math.exp(-dt / PULL.holdSeconds) : flow);
+    metal.x += (cursor.x - metal.x) * flow;
+    metal.y += (cursor.y - metal.y) * flow;
     const { clientWidth: w, clientHeight: h } = box;
-    const unit = 3.4 / Math.max(w, h, 1); // px to the shader's q, which counts up from the bottom left
-    let count = 0;
-    for (const r of ripples) {
-      const age = Math.max(0, (now - r.born) / 1000);
-      if (age >= RIPPLE.lifeSeconds) continue;
-      strengths[count] = r.strength;
-      places.set([r.x * unit, (h - r.y) * unit, age], count * 3);
-      count++;
-    }
-    gl.uniform3fv(uRipples, places);
-    gl.uniform1fv(uStrengths, strengths);
-    gl.uniform1i(uRippleCount, count);
+    const unit = 3.4 / Math.max(w, h, 1); // px to q, which counts up from the bottom left
+    const x = (cursor.x - metal.x) * unit * hold;
+    const y = (metal.y - cursor.y) * unit * hold;
+    const far = Math.hypot(x, y);
+    const ease = far > 0 ? (PULL.maxDrag * Math.tanh(far / PULL.maxDrag)) / far : 0; // harder to drag the further it goes
+    gl.uniform2f(uCursor, cursor.x * unit, (h - cursor.y) * unit);
+    gl.uniform2f(uDrag, x * ease, y * ease);
+    gl.uniform1f(uHold, hold);
   };
+  const events: [EventTarget, string, EventListener][] = [
+    [window, "pointermove", onPointer as EventListener],
+    [window, "pointerdown", onPointer as EventListener],
+    [window, "pointerup", onLift as EventListener],
+    [window, "pointercancel", onLift as EventListener],
+    [window, "blur", onRelease],
+    [document.documentElement, "pointerleave", onRelease],
+  ];
 
   // The same clock for every page, so the metal doesn't jump when moving between them
   const draw = () => {
     gl.uniform2f(uSize, canvas.width, canvas.height);
-    setRipples(performance.now());
+    setPull(performance.now());
     gl.uniform1f(uTime, reduceMotion ? 0 : (performance.now() / 1000) * SPEED);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -215,10 +210,7 @@ function startMetal(box: HTMLElement): () => void {
   const stop = () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
-    window.removeEventListener("pointermove", onPointer);
-    window.removeEventListener("pointerdown", onPointer);
-    window.removeEventListener("blur", onLeave);
-    document.documentElement.removeEventListener("pointerleave", onLeave);
+    for (const [target, type, listener] of events) target.removeEventListener(type, listener);
     canvas.remove(); // the still chrome is underneath
     document.documentElement.classList.remove("metal-flowing");
   };
@@ -230,10 +222,7 @@ function startMetal(box: HTMLElement): () => void {
   if (!reduceMotion) {
     document.documentElement.classList.add("metal-flowing");
     frame = requestAnimationFrame(loop);
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("pointerdown", onPointer, { passive: true });
-    window.addEventListener("blur", onLeave);
-    document.documentElement.addEventListener("pointerleave", onLeave);
+    for (const [target, type, listener] of events) target.addEventListener(type, listener, { passive: true });
   }
 
   return () => {

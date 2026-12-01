@@ -70,7 +70,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
           <div ref={turnstile.ref} />
           {(turnstile.failure ?? error) && <p className="text-[14px] text-red-500">{turnstile.failure ?? error}</p>}
           <div className="flex items-center gap-3">
-            <Button variant="ghost" type="button" aria-expanded={styling} onClick={() => setStyling(!styling)} className="-ml-2 px-2 hover:bg-bg">
+            <Button type="button" aria-expanded={styling} onClick={() => setStyling(!styling)} className={styling ? "chrome-button-in" : ""}>
               Style
             </Button>
             <span className="ml-auto text-[13px] text-muted">{body.length > LIMITS.commentBody - 100 && LIMITS.commentBody - body.length}</span>
@@ -107,11 +107,11 @@ export function CommentItem({ comment, profile, onChange }: { comment: Comment; 
           </span>
           {comment.hidden && <span className="text-[13px] text-muted">(hidden)</span>}
           {profile.isAdmin && (
-            <span className="-my-1 -mr-2 ml-auto flex shrink-0">
-              <button onClick={toggle} className="rounded-full p-2 text-muted hover:bg-card" title={comment.hidden ? "Show" : "Hide"}>
+            <span className="-my-1 ml-auto flex shrink-0 gap-1.5">
+              <button onClick={toggle} className="chrome-button p-1.5" title={comment.hidden ? "Show" : "Hide"}>
                 <Icon name={comment.hidden ? "eye" : "eyeOff"} size={16} />
               </button>
-              <button onClick={remove} className="rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500" title="Delete">
+              <button onClick={remove} className="chrome-button p-1.5" title="Delete">
                 <Icon name="trash" size={16} />
               </button>
             </span>

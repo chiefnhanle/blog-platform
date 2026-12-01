@@ -111,7 +111,7 @@ export function RichTextEditor({
     refresh();
   };
 
-  const button = "flex h-9 w-9 items-center justify-center rounded-md hover:bg-bg aria-pressed:bg-accent aria-pressed:text-white";
+  const button = "chrome-button flex size-9 items-center justify-center";
 
   return (
     <div className="rounded-md border border-line bg-bg focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">

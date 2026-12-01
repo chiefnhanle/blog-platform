@@ -158,7 +158,7 @@ function Toggle({ label, on, onChange, className }: { label: string; on: boolean
       title={label}
       aria-pressed={on}
       onClick={() => onChange(!on)}
-      className={`size-8 rounded-md border text-[15px] ${on ? "border-fg bg-fg text-bg" : "border-line hover:bg-bg"} ${className}`}
+      className={`chrome-button size-8 text-[15px] ${on ? "chrome-button-in" : ""} ${className}`}
     >
       {label[0]}
     </button>
@@ -179,7 +179,6 @@ export function AvatarPicker({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const label = src ? "Change your picture" : "Add your picture";
-  const badge = "absolute flex items-center justify-center rounded-full bg-fg text-bg";
   return (
     <div className="relative size-9 shrink-0">
       <input
@@ -197,7 +196,7 @@ export function AvatarPicker({
       <button type="button" aria-label={label} title={label} onClick={() => input.current?.click()} className="rounded-full">
         <Avatar src={src} name={name || "?"} size={36} />
         {!src && (
-          <span className={`${badge} -right-1 -bottom-1 size-4`}>
+          <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-fg text-bg">
             <Icon name="plus" size={12} />
           </span>
         )}
@@ -208,7 +207,7 @@ export function AvatarPicker({
           aria-label="Remove your picture"
           title="Remove your picture"
           onClick={() => onChange(null)}
-          className={`${badge} -top-1.5 -right-1.5 size-5`}
+          className={"chrome-button absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center"}
         >
           <Icon name="close" size={12} />
         </button>

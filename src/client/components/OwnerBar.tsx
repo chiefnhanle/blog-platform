@@ -15,20 +15,20 @@ export function OwnerBar({ onCompose, onSettings, onLogout }: { onCompose: () =>
         hidden ? "pointer-events-none translate-y-[150%] opacity-0" : "opacity-80 hover:opacity-100"
       }`}
     >
-      <BarButton icon="plus" label="New post" onClick={onCompose} primary />
+      <BarButton icon="plus" label="New post" onClick={onCompose} />
       <BarButton icon="settings" label="Settings" onClick={onSettings} />
       <BarButton icon="logout" label="Sign out" onClick={onLogout} />
     </nav>
   );
 }
 
-function BarButton({ icon, label, onClick, primary }: { icon: IconName; label: string; onClick: () => void; primary?: boolean }) {
+function BarButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex size-8 items-center justify-center rounded-full ${primary ? "bg-fg/90 text-bg" : "bg-line/60 text-muted hover:text-fg"}`}
+      className="chrome-button flex size-8 items-center justify-center"
     >
       <Icon name={icon} size={16} />
     </button>

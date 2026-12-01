@@ -137,8 +137,7 @@ function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) =
     const el = track.current;
     if (el) el.scrollTo({ left: Math.max(0, Math.min(i, media.length - 1)) * el.clientWidth, behavior: "smooth" });
   };
-  const arrow =
-    "absolute top-1/2 hidden -translate-y-1/2 rounded-full bg-black/60 p-1.5 text-white transition-opacity hover:bg-black/80 sm:block";
+  const arrow = "chrome-button absolute top-1/2 hidden -translate-y-1/2 p-1.5 sm:flex";
 
   return (
     <div
@@ -230,7 +229,7 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
     const el = track.current;
     if (el) el.scrollTo({ top: Math.max(0, Math.min(i, media.length - 1)) * el.clientHeight, behavior: "smooth" });
   };
-  const btn = "rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 disabled:opacity-30";
+  const btn = "chrome-button p-1.5";
 
   return (
     <div
@@ -326,7 +325,7 @@ function Lightbox({
       tabIndex={-1}
       ref={(el) => el?.focus()}
     >
-      <button className="absolute top-4 left-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70" aria-label="Close">
+      <button className="chrome-button absolute top-4 left-4 p-2" aria-label="Close">
         <Icon name="close" />
       </button>
       {m.kind === "video" ? (
@@ -414,7 +413,7 @@ export function PostCard({
           {profile.isAdmin && (
             <button
               onClick={remove}
-              className="-mr-2 ml-auto rounded-full p-2 text-muted hover:bg-red-500/10 hover:text-red-500"
+              className="chrome-button ml-auto p-2"
               aria-label="Delete post"
             >
               <Icon name="trash" size={18} />
@@ -457,9 +456,9 @@ function LikeButton({ postId, initialCount }: { postId: string; initialCount: nu
       disabled={pending}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
-      className={`-my-1 flex items-center gap-1.5 rounded-full px-1 py-1 whitespace-nowrap transition-colors ${liked ? "text-rose-500" : "hover:text-rose-500"}`}
+      className={`chrome-button flex items-center gap-1.5 px-3 py-1 whitespace-nowrap ${liked ? "chrome-button-in" : ""}`}
     >
-      <Icon name={liked ? "heartFilled" : "heart"} size={17} className={`transition-transform ${liked ? "scale-110" : ""}`} />
+      <Icon name={liked ? "heartFilled" : "heart"} size={17} className={`transition-transform ${liked ? "scale-110 text-rose-500" : ""}`} />
       {count > 0 ? count : "Like"}
     </button>
   );

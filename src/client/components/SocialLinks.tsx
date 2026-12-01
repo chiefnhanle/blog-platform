@@ -30,7 +30,7 @@ export function SocialLinks() {
         </a>
       ))}
       {profile.isAdmin && (
-        <Button variant="outline" onClick={() => setEditing(true)} className="py-1.5 text-sm">
+        <Button onClick={() => setEditing(true)} className="py-1.5 text-sm">
           {shown.length > 0 ? "Edit links" : "Add social links"}
         </Button>
       )}
@@ -80,7 +80,7 @@ function LinksForm({ profile, onDone }: { profile: Profile; onDone: () => void }
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={onDone}>
+        <Button type="button" disabled={busy} onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>

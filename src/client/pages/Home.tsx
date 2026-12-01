@@ -270,7 +270,7 @@ function LayoutBar({
   if (!editing) {
     return (
       <div className="flex justify-end px-4 py-2">
-        <Button variant="outline" onClick={onEdit} className="flex items-center gap-1.5 py-1.5 text-sm">
+        <Button onClick={onEdit} className="flex items-center gap-1.5 py-1.5 text-sm">
           <Icon name="layout" size={16} /> Edit layout
         </Button>
       </div>
@@ -280,7 +280,7 @@ function LayoutBar({
     <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 bg-bg/90 px-4 py-2 backdrop-blur">
       <p className="mr-auto text-sm text-muted">Pick a shape, use − / +, or drag a corner to resize.</p>
       {error && <p className="w-full text-sm text-red-500">{error}</p>}
-      <Button variant="outline" onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
+      <Button onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
         Cancel
       </Button>
       <Button onClick={onSave} disabled={saving || !dirty} className="py-1.5 text-sm">

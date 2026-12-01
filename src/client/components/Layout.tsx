@@ -6,6 +6,7 @@ import { useProfile } from "../profile";
 import { Composer } from "./Composer";
 import { OwnerBar } from "./OwnerBar";
 import { SilverPage } from "./SilverPage";
+import { SilverTitle } from "./SilverTitle";
 import { SiteNav } from "./SiteNav";
 import { Icon } from "./ui";
 
@@ -94,8 +95,8 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
         className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-w-[560px] sm:rounded-2xl"
       >
         <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="font-semibold">New post</h2>
-          <button onClick={onClose} aria-label="Close" className="-mr-1 rounded-full p-2 text-muted hover:bg-card hover:text-fg">
+          <SilverTitle as="h2" text="New post" className="text-lg" />
+          <button onClick={onClose} aria-label="Close" className="chrome-button p-2">
             <Icon name="close" size={20} />
           </button>
         </div>
