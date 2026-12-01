@@ -409,4 +409,38 @@ test.describe("desktop timeline", () => {
     await page.goto("/gallery");
     await expect(page.getByRole("complementary", { name: "Timeline" })).toBeHidden();
   });
+
+  test("on phones is a month in the top bar that jumps to a month and back to latest", async ({ page, isMobile }) => {
+    const picker = page.getByRole("combobox", { name: "Timeline: jump to a month" });
+    await page.goto("/gallery?view=feed");
+    await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true"); // page loaded
+    if (!isMobile) return expect(picker).toBeHidden();
+
+    await expect(picker).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const months = (await (await page.request.get("/api/timeline")).json()).map((m: { month: string }) => m.month);
+    test.skip(months.length < 2, "needs posts in at least two months (run npm run seed:local)");
+    await expect(picker).toHaveValue(months[0]);
+
+    // Inside the bar, under the wordmark: it adds no height and overlaps nothing in it
+    const box = (await picker.boundingBox())!;
+    const bar = (await page.locator("div.sticky.top-0").boundingBox())!;
+    const home = (await page.getByRole("link", { name: "Echo of Lamb", exact: true }).boundingBox())!;
+    expect(bar.height).toBe(84);
+    expect(box.y).toBeGreaterThanOrEqual(home.y + home.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+    expect(box.height).toBeGreaterThanOrEqual(36);
+
+    await picker.selectOption(months.at(-1));
+    await expect(page.locator("[data-created]").first()).toHaveAttribute("data-created", new RegExp("^" + months.at(-1)));
+    await expect(picker).toHaveValue(months.at(-1));
+    await picker.selectOption("latest");
+    await expect(page.locator("[data-created]").first()).toHaveAttribute("data-created", new RegExp("^" + months[0]));
+    await expect(picker).toHaveValue(months[0]);
+
+    await page.goto("/gallery");
+    await expect(picker).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await noHorizontalScroll(page);
+  });
 });

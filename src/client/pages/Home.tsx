@@ -18,6 +18,7 @@ export function Home() {
   const view: View = params.get("view") === "feed" ? "feed" : "gallery"; // gallery is the main view
   const feed = usePostPages();
   const { prepend } = feed;
+  const months = useTimeline(profile?.postCount);
   const tabsAnchor = useRef<HTMLDivElement>(null);
   // Gallery edit view (owner only): unsaved tile layouts by post id, or null when not editing
   const [edits, setEdits] = useState<Record<string, PostLayout> | null>(null);
@@ -77,20 +78,19 @@ export function Home() {
     }
   };
 
+  const jump = async (month: string | null) => {
+    await feed.jumpTo(month ? startOfNextMonth(month) : null);
+    // Scroll to just above the tabs (a sticky element can't be scrolled to itself)
+    const top = (tabsAnchor.current?.getBoundingClientRect().top ?? 0) + window.scrollY;
+    window.scrollTo({ top, behavior: "smooth" });
+    requestAnimationFrame(() => window.dispatchEvent(new Event("scroll"))); // refresh the highlight
+  };
+
   const shown = feed.posts?.filter((p) => picked.every((o) => p.tags.includes(o.tag)) && matchesTags(p, tagTerms)) ?? null;
 
   return (
     <div className="relative">
-      <Timeline
-        onJump={async (month) => {
-          await feed.jumpTo(month ? startOfNextMonth(month) : null);
-          // Scroll to just above the tabs (a sticky element can't be scrolled to itself)
-          const top = (tabsAnchor.current?.getBoundingClientRect().top ?? 0) + window.scrollY;
-          window.scrollTo({ top, behavior: "smooth" });
-          requestAnimationFrame(() => window.dispatchEvent(new Event("scroll"))); // refresh the highlight
-        }}
-        refreshKey={profile.postCount}
-      />
+      <Timeline months={months} onJump={jump} />
       {/* Single-owner site: no visible profile card, but keep a heading for screen readers */}
       <h1 className="sr-only">{profile.displayName}</h1>
 
@@ -100,13 +100,16 @@ export function Home() {
         className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
       >
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
-        <HomeLink
-          onClick={(e) => {
-            const unsaved = edits !== null && Object.keys(edits).length > 0;
-            if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
-          }}
-          className="justify-center self-start"
-        />
+        <div className="flex min-w-0 flex-col items-center">
+          <HomeLink
+            onClick={(e) => {
+              const unsaved = edits !== null && Object.keys(edits).length > 0;
+              if (unsaved && !confirm("Leave without saving your layout changes?")) e.preventDefault();
+            }}
+            className="justify-center max-xl:pb-1!"
+          />
+          <MonthPicker months={months} onJump={jump} />
+        </div>
         <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
 
@@ -400,22 +403,70 @@ function useVisibleMonth(): string | null {
   return month;
 }
 
-/** Desktop-only month scrubber to the right of the feed, for moving through posts chronologically. */
-function Timeline({ onJump, refreshKey }: { onJump: (month: string | null) => void; refreshKey: number }) {
+/** Months that have posts, newest first. Refetched when the number of posts changes. */
+function useTimeline(postCount: number | undefined): TimelineMonth[] {
   const [months, setMonths] = useState<TimelineMonth[]>([]);
-  const visible = useVisibleMonth();
-
   useEffect(() => {
-    api.timeline().then(setMonths).catch(console.error);
-  }, [refreshKey]);
+    if (postCount !== undefined) api.timeline().then(setMonths).catch(console.error);
+  }, [postCount]);
+  return months;
+}
 
-  if (months.length === 0) return null;
-
+function groupByYear(months: TimelineMonth[]): [string, TimelineMonth[]][] {
   const byYear = new Map<string, TimelineMonth[]>();
   for (const m of months) {
     const year = m.month.slice(0, 4);
     byYear.set(year, [...(byYear.get(year) ?? []), m]);
   }
+  return [...byYear];
+}
+
+function monthName(month: string, style: Intl.DateTimeFormatOptions): string {
+  return new Date(`${month}-15T00:00:00Z`).toLocaleDateString(undefined, { ...style, timeZone: "UTC" });
+}
+
+/**
+ * The timeline on phones and tablets: the month you're looking at, in the empty strip
+ * under the site name in the sticky bar, so it covers nothing and takes no extra room.
+ * Tapping it opens the phone's own picker (an invisible native <select> on top).
+ */
+function MonthPicker({ months, onJump }: { months: TimelineMonth[]; onJump: (month: string | null) => void }) {
+  const visible = useVisibleMonth();
+  if (months.length === 0) return null;
+  const current = months.find((m) => m.month === visible) ?? months[0];
+  return (
+    <div className="relative flex min-h-0 w-full flex-1 items-center justify-center rounded-md text-xs font-semibold text-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fg xl:hidden">
+      <span aria-hidden className="flex items-center gap-1 whitespace-nowrap tabular-nums">
+        <Icon name="calendar" size={14} />
+        {monthName(current.month, { month: "short", year: "numeric" })}
+        <Icon name="chevronDown" size={14} />
+      </span>
+      <select
+        value={current.month}
+        onChange={(e) => onJump(e.target.value === "latest" ? null : e.target.value)}
+        aria-label="Timeline: jump to a month"
+        // 16px: iOS zooms the page in on anything smaller
+        className="absolute inset-0 w-full cursor-pointer appearance-none text-base opacity-0"
+      >
+        <option value="latest">Latest</option>
+        {groupByYear(months).map(([year, list]) => (
+          <optgroup key={year} label={year}>
+            {list.map((m) => (
+              <option key={m.month} value={m.month}>
+                {monthName(m.month, { month: "long", year: "numeric" })} ({m.count})
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Desktop-only month scrubber to the right of the feed, for moving through posts chronologically. */
+function Timeline({ months, onJump }: { months: TimelineMonth[]; onJump: (month: string | null) => void }) {
+  const visible = useVisibleMonth();
+  if (months.length === 0) return null;
 
   return (
     <aside aria-label="Timeline" className="absolute top-0 left-full ml-10 hidden h-full w-36 xl:block">
@@ -423,7 +474,7 @@ function Timeline({ onJump, refreshKey }: { onJump: (month: string | null) => vo
         <button onClick={() => onJump(null)} className="mb-3 block font-semibold text-muted hover:text-fg">
           Latest
         </button>
-        {[...byYear].map(([year, list]) => (
+        {groupByYear(months).map(([year, list]) => (
           <div key={year} className="mb-3">
             <div className="mb-1 font-semibold">{year}</div>
             <ul>
@@ -439,7 +490,7 @@ function Timeline({ onJump, refreshKey }: { onJump: (month: string | null) => vo
                       }`}
                     >
                       {active && <span className="absolute top-1/2 -left-[17px] h-4 w-0.5 -translate-y-1/2 bg-fg" />}
-                      <span>{new Date(`${m.month}-15T00:00:00Z`).toLocaleDateString(undefined, { month: "long", timeZone: "UTC" })}</span>
+                      <span>{monthName(m.month, { month: "long" })}</span>
                       <span className="text-xs text-muted tabular-nums">{m.count}</span>
                     </button>
                   </li>
