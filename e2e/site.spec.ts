@@ -337,9 +337,11 @@ test.describe("owner", () => {
     expect((await page.request.get(url)).status()).toBe(404);
   });
 
-  test("text can be formatted and images sized on the about and contact pages", async ({ page }) => {
-    await signIn(page);
-    for (const [path, name] of [["/about", "About"], ["/contact", "Contact"]]) {
+  for (const [path, name] of [["/about", "About"], ["/contact", "Contact"]]) {
+    test(`text can be formatted and the image sized on the ${name.toLowerCase()} page`, async ({ page }) => {
+      test.slow(); // many steps
+      await page.emulateMedia({ reducedMotion: "reduce" }); // the moving background is slow to draw without a GPU
+      await signIn(page);
       const before = await (await page.request.get(`/api${path}`)).json();
       test.skip(before.text !== "" || before.image !== null, `would replace the local ${name} page`);
       await page.goto(path);
@@ -364,10 +366,11 @@ test.describe("owner", () => {
       await page.getByPlaceholder("Describe this image (alt text)").fill("A sized tile");
       await page.getByLabel("Image size").fill("50");
       await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
       await page.reload();
 
       const title = page.locator(".rich-text").getByText("Title line");
+      await expect(title).toBeVisible({ timeout: 20_000 });
       await expect(title).toHaveCSS("font-weight", "700");
       expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(30);
       await expect(title).toHaveCSS("text-align", "center");
@@ -386,7 +389,7 @@ test.describe("owner", () => {
       await page.getByRole("button", { name: "Edit" }).click();
       await page.getByLabel("Image size").fill("80");
       await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
       const again = await (await page.request.get(`/api${path}`)).json();
       expect(again.blocks).toEqual(saved.blocks);
       expect(again.image.size).toBe(80);
@@ -396,10 +399,10 @@ test.describe("owner", () => {
       await page.getByRole("button", { name: "Remove image" }).click();
       await page.getByLabel(`${name} text`).fill("");
       await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible({ timeout: 20_000 });
       expect(await (await page.request.get(`/api${path}`)).json()).toEqual({ text: "", blocks: [], image: null });
-    }
-  });
+    });
+  }
 
   test("a large art video uploads in pieces, plays back byte for byte, and is deleted when removed", async ({ page }) => {
     await signIn(page);
