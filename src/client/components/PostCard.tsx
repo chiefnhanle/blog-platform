@@ -483,7 +483,7 @@ function LikeButton({ postId, initialCount }: { postId: string; initialCount: nu
       disabled={pending}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
-      className={`chrome-button flex items-center gap-1.5 px-3 py-1 whitespace-nowrap ${liked ? "chrome-button-in" : ""}`}
+      className="-my-1 flex cursor-pointer items-center gap-1.5 py-1 whitespace-nowrap hover:text-fg"
     >
       <Icon name={liked ? "heartFilled" : "heart"} size={17} className={`transition-transform ${liked ? "scale-110 text-rose-500" : ""}`} />
       {count > 0 ? count : "Like"}
