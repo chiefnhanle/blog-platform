@@ -8,7 +8,7 @@ import { api } from "../api";
 /** The image flicker inside "Echo of". */
 export const FLICKER = {
   /** Time each image stays up. Never below 1000ms: faster flashing over a large area can trigger seizures. */
-  intervalMs: 1000,
+  intervalMs: 1500,
   /** Same seed, same order of images. */
   seed: 2026,
 };
