@@ -191,66 +191,53 @@ html.splash-page body {
   background-clip: text;
 }
 
-/* "Lamb" swelling out of the sheet, in the same steel. Two copies of the word: behind
-   (::before), the rounded letters, shaded by the filter in Wordmark.tsx; in front, only
-   the moving light, on its own layer so the filter isn't recomputed as it moves: the tone
-   of the liquid metal behind, or a shine of its own where there's none (the art page). */
+/* "Lamb", the titles and the bottom links: pressed up out of the silver they're on. The letters
+   are see-through, so they're exactly the silver behind them, as it moves; the filter
+   (ReliefFilter in Wordmark.tsx) draws only their edges. */
 .splash-lamb {
-  --lamb-chrome: linear-gradient(178deg, #cfd4d9 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
   position: relative;
   display: block;
-  isolation: isolate;
 }
-.splash-lamb::before,
+.splash-lamb::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: url(#lamb-relief);
+}
+.splash-lamb::after,
 .splash-lamb-face {
   /* Room for the last letter, which tight letter-spacing pushes past the box */
   margin-right: -0.06em;
   padding-right: 0.06em;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-.splash-lamb::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* Chrome like the sheet, but deeper, so the letters stand out from it: light from above,
-     a dark horizon through the middle, light off the ground */
-  background-image: var(--lamb-chrome);
-  filter: url(#lamb-bulge);
 }
 .splash-lamb-face {
   display: block;
-  background-image: linear-gradient(
-    186deg,
-    rgb(255 255 255 / 0) 35%,
-    rgb(255 255 255 / 0.16) 43%,
-    rgb(255 255 255 / 0.42) 50%,
-    rgb(255 255 255 / 0.16) 57%,
-    rgb(255 255 255 / 0) 65%
-  );
-  background-size: 100% 300%;
-  will-change: transform; /* own layer */
+  color: transparent;
+}
+/* No silver behind them on the art page: filled with the landing page's */
+.art .splash-lamb-face {
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(100deg, #a5abb3 0%, #babfc5 12%, #cdd1d6 22%, #9fa6ae 36%, #b3b8be 50%) 0 0 / 200% 100%;
+  background-repeat: repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
   animation: splash-lamb-shine 14s ease-in-out infinite alternate;
 }
-/* --tone is kept up to date by LiquidMetal.tsx */
-html.metal-flowing .splash-lamb-face {
-  background-image: var(--tone);
-  background-size: 100% 100%;
-  animation: none;
+/* On black, shade as strong as on silver would eat the letters away */
+.art .splash-lamb::after {
+  opacity: 0.45;
 }
 @keyframes splash-lamb-shine {
   from {
-    background-position: 0 100%;
+    background-position: 100% 0;
   }
   to {
     background-position: 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-lamb-face {
+  .art .splash-lamb-face {
     animation: none;
   }
 }
@@ -259,7 +246,7 @@ html.metal-flowing .splash-lamb-face {
   .splash-echo-text {
     filter: none;
   }
-  .splash-lamb::before {
+  .splash-lamb::after {
     content: none;
   }
   .splash-lamb-face {
@@ -280,14 +267,6 @@ html.metal-flowing .splash-lamb-face {
   line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
-}
-
-/* Too small for pale chrome to read on the silver pages */
-html.silver-page .home-link .splash-lamb,
-html.silver-page .silver-title .splash-lamb,
-html.silver-page .site-nav .splash-lamb,
-html.splash-page .site-nav .splash-lamb {
-  --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
 /* Every button: pills raised gently from the sheet, lit from the top left. Almost flat silver,
@@ -595,19 +574,15 @@ html.splash-page .site-nav .splash-lamb {
   letter-spacing: -0.03em;
 }
 /* Lettered like "Lamb", with the filter sized for this text */
-.site-nav .splash-lamb::before {
-  filter: url(#nav-bulge);
+.site-nav .splash-lamb::after {
+  filter: url(#nav-relief);
 }
 /* Headings (SilverTitle.tsx) */
 .silver-title {
   letter-spacing: -0.03em;
 }
-.silver-title .splash-lamb::before {
-  filter: var(--bulge);
-}
-/* These are on cards, so the light of the metal does not fall on them */
-html.silver-page h2.silver-title .splash-lamb-face {
-  background-image: none;
+.silver-title .splash-lamb::after {
+  filter: var(--relief);
 }
 .splash .site-nav {
   padding-top: 0;
