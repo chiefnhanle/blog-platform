@@ -40,7 +40,7 @@ uniform vec3 ripples[${MAX_RIPPLES}]; // where it started (as in q), and its age
 uniform float strengths[${MAX_RIPPLES}]; // 0 = no ripple
 out vec4 color;
 
-const vec3 DARK = vec3(0.561, 0.588, 0.620);
+const vec3 DARK = vec3(0.615, 0.641, 0.671);
 const vec3 MID = vec3(0.735, 0.758, 0.782);
 const vec3 LIGHT = vec3(0.890, 0.904, 0.918);
 

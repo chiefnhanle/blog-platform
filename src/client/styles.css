@@ -3,6 +3,10 @@
 
 /* Palette taken from Hollo's profile page (Tailwind neutral greys + slate links). */
 @theme {
+  /* Nothing on the site is full black: overlays and video surrounds (bg-black) are charcoal too.
+     Only the dark art page is, behind its video. */
+  --color-black: #2b2e32;
+
   /* The one font, everywhere. Arial is the stand-in on devices without Helvetica. */
   --font-sans: Helvetica, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: var(--font-sans);
@@ -10,7 +14,7 @@
 
   --color-bg: #ffffff;
   --color-card: #fafafa;
-  --color-fg: #0a0a0a;
+  --color-fg: #30343a;
   --color-muted: #737373;
   --color-line: #e5e5e5;
   --color-link: #64748b;
@@ -20,11 +24,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0a0a0a;
-    --color-card: #171717;
+    --color-bg: #26292d;
+    --color-card: #303338;
     --color-fg: #f5f5f5;
     --color-muted: #a1a1a1;
-    --color-line: #262626;
+    --color-line: #474b51;
     --color-link: #94a3b8;
     --color-accent: #64748b;
     --color-accent-hover: #94a3b8;
@@ -37,6 +41,12 @@
 
 body {
   @apply bg-bg font-sans text-fg antialiased;
+}
+/* The browser's own focus ring is black */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
 }
 
 /* Post page on desktop: the window itself doesn't scroll; the post and the
@@ -68,7 +78,7 @@ html.splash-page body {
   background:
     radial-gradient(110% 70% at 22% -8%, rgb(246 248 250 / 0.8), rgb(246 248 250 / 0.3) 45%, rgb(244 247 250 / 0) 75%),
     radial-gradient(100% 60% at 84% 108%, rgb(240 244 248 / 0.6), rgb(240 244 248 / 0.2) 50%, rgb(240 244 248 / 0) 78%),
-    radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(150 157 166 / 0.9) 70%, rgb(138 146 155 / 0.9) 84%, rgb(150 158 167 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
+    radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(162 169 177 / 0.9) 70%, rgb(157 164 172 / 0.9) 84%, rgb(162 169 177 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
     linear-gradient(176deg, #b9bec4 0%, #c3c8cd 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
 }
 .splash-metal canvas {
@@ -82,12 +92,12 @@ html.splash-page body {
 html.silver-page {
   --color-bg: #c3c8cd;
   --color-card: #d3d7db;
-  --color-fg: #0d0f12;
-  --color-muted: #23272c;
+  --color-fg: #30343a;
+  --color-muted: #353a40;
   --color-line: #7b8189;
-  --color-link: #16202f;
-  --color-accent: #2b3646;
-  --color-accent-hover: #16202f;
+  --color-link: #2f3a4a;
+  --color-accent: #3c4858;
+  --color-accent-hover: #2f3a4a;
   --color-red-500: #7a1010;
   --color-rose-500: #860f33;
   background: #aeb3b9;
@@ -111,7 +121,7 @@ html.splash-page body {
   padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom))
     max(24px, env(safe-area-inset-left));
   isolation: isolate; /* keeps .splash-metal behind the text but above the page */
-  color: #141517;
+  color: #30343a;
   font-weight: 400;
 }
 
@@ -120,7 +130,7 @@ html.splash-page body {
   text-decoration: none;
 }
 .splash a:focus-visible {
-  outline: 2px solid #141517;
+  outline: 2px solid #30343a;
   outline-offset: 12px;
 }
 
@@ -144,7 +154,7 @@ html.splash-page body {
   font-size: max(24px, min((100vw - 48px) / 6.6, 100dvh - 140px));
   line-height: 0.9;
   letter-spacing: -0.03em;
-  color: #141517;
+  color: #30343a;
 }
 
 /* Phones and tablets: nearly edge to edge, into the page's side padding. Touch is checked as well
@@ -284,10 +294,10 @@ html.splash-page .site-nav .splash-lamb {
   box-shadow:
     inset 1px 1px 1px rgb(255 255 255 / 0.95),
     inset 3px 4px 6px rgb(255 255 255 / 0.6),
-    inset -1px -1px 1px rgb(30 36 43 / 0.35),
-    inset -3px -5px 7px rgb(30 36 43 / 0.3),
-    0 0 2px rgb(20 22 25 / 0.55),
-    0 1px 4px rgb(20 22 25 / 0.35);
+    inset -1px -1px 1px rgb(58 64 72 / 0.4),
+    inset -3px -5px 7px rgb(58 64 72 / 0.35),
+    0 0 2px rgb(58 64 72 / 0.6),
+    0 1px 4px rgb(58 64 72 / 0.4);
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
   transition:
     box-shadow 0.15s ease,
@@ -302,10 +312,10 @@ html.splash-page .site-nav .splash-lamb {
 .chrome-button-in {
   background: linear-gradient(178deg, #9ca4ac 0%, #aeb5bc 40%, #bcc2c8 70%, #c9ced3 100%);
   box-shadow:
-    inset 2px 3px 6px rgb(20 24 29 / 0.5),
-    inset 1px 1px 2px rgb(20 24 29 / 0.45),
+    inset 2px 3px 6px rgb(58 64 72 / 0.55),
+    inset 1px 1px 2px rgb(58 64 72 / 0.5),
     inset -2px -3px 5px rgb(255 255 255 / 0.45),
-    0 0 1px rgb(20 22 25 / 0.5),
+    0 0 1px rgb(58 64 72 / 0.55),
     1px 1px 1px rgb(255 255 255 / 0.7);
 }
 .chrome-button:disabled {
@@ -497,9 +507,9 @@ html.art-page body {
   align-items: center;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid #3a3a3a;
+  border: 1px solid #55585c;
   border-radius: 999px;
-  background: rgb(15 15 15 / 0.7);
+  background: rgb(43 46 50 / 0.7);
   pointer-events: auto;
   cursor: pointer;
 }
