@@ -1,5 +1,6 @@
 import type { CommentStyle } from "../shared/commentStyle";
 import type { PostLayout } from "../shared/layout";
+import type { SocialLinks } from "../shared/socials";
 import type { TextBlock } from "../shared/richtext";
 import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type OwnerPage, type OwnerPageName, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
 
@@ -59,6 +60,7 @@ export const api = {
   deleteComment: (id: string) => request(`/admin/comments/${id}`, { method: "DELETE" }),
   updateCategories: (categories: Category[]) =>
     request<Category[]>("/admin/categories", { method: "PUT", body: json({ categories }) }),
+  updateSocials: (links: SocialLinks) => request<SocialLinks>("/admin/socials", { method: "PUT", body: json(links) }),
   art: () => request<{ video: ArtVideo | null }>("/art"),
   /** Show an already-uploaded video on the art page, replacing the current one */
   setArtVideo: (mediaId: string) => request<{ video: ArtVideo }>("/admin/art", { method: "PUT", body: json({ mediaId }) }),

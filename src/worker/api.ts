@@ -3,6 +3,7 @@ import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/ca
 import { cleanCommentStyle, isPlain } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
 import { cleanBlocks, cleanImageSize, fromPlainText, plainText, type TextBlock } from "../shared/richtext";
+import { cleanSocials, NO_SOCIALS, SocialError } from "../shared/socials";
 import { LIMITS, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting, type Reader } from "./db";
@@ -83,6 +84,7 @@ api.get("/profile", async (c) => {
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY,
     isAdmin: await isAdmin(c),
     categories: readCategories(s),
+    socials: readSocials(s),
   };
   return c.json(profile);
 });
@@ -166,6 +168,15 @@ for (const page of ["about", "contact"] as const) {
     const s = await getSettings(c.env.DB);
     return c.json(toOwnerPage(readPageBlocks(s, page), readPageImage(s, page), new URL(c.req.url).origin));
   });
+}
+
+function readSocials(s: Record<string, string>) {
+  if (!s.socials) return NO_SOCIALS;
+  try {
+    return cleanSocials(JSON.parse(s.socials));
+  } catch {
+    return NO_SOCIALS;
+  }
 }
 
 function readCategories(s: Record<string, string>) {
@@ -673,6 +684,19 @@ api.put("/admin/categories", async (c) => {
   }
   await setSetting(c.env.DB, "categories", JSON.stringify(categories));
   return c.json(categories);
+});
+
+api.put("/admin/socials", async (c) => {
+  const body = await c.req.json<unknown>().catch(() => null);
+  let socials;
+  try {
+    socials = cleanSocials(body);
+  } catch (e) {
+    if (e instanceof SocialError) return c.json({ error: e.message }, 400);
+    throw e;
+  }
+  await setSetting(c.env.DB, "socials", JSON.stringify(socials));
+  return c.json(socials);
 });
 
 export default api;

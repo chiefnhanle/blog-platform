@@ -2,6 +2,7 @@
 
 import type { CommentStyle } from "./commentStyle";
 import type { PostLayout } from "./layout";
+import type { SocialLinks } from "./socials";
 import type { TextBlock } from "./richtext";
 
 export interface Profile {
@@ -15,6 +16,7 @@ export interface Profile {
   turnstileSiteKey: string;
   isAdmin: boolean;
   categories: Category[];
+  socials: SocialLinks;
 }
 
 export interface Category {

@@ -3,6 +3,7 @@ import { LIMITS, type Profile } from "../../shared/types";
 import { api } from "../api";
 import { useTurnstile } from "../components/Comments";
 import { OwnerContent } from "../components/OwnerContent";
+import { SocialLinks } from "../components/SocialLinks";
 import { Button, Spinner } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
@@ -23,6 +24,7 @@ export function Contact() {
       ) : (
         <Spinner />
       )}
+      <SocialLinks />
     </>
   );
 }
