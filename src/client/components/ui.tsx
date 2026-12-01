@@ -53,7 +53,7 @@ export function PageHeader({ title, back }: { title: string; back?: () => void }
   );
 }
 
-// Icons come from Iconify (Lucide set, plus Phosphor's filled heart and logos) via the
+// Icons come from Iconify (Lucide set, plus Phosphor's filled heart) via the
 // Tailwind plugin: compiled into CSS at build time, no runtime requests.
 // Class names must stay literal strings so Tailwind can find them.
 const ICONS = {
@@ -81,9 +81,6 @@ const ICONS = {
   minus: "icon-[lucide--minus]",
   resize: "icon-[lucide--move-diagonal-2]",
   layout: "icon-[lucide--layout-dashboard]",
-  instagram: "icon-[ph--instagram-logo-fill]",
-  pinterest: "icon-[ph--pinterest-logo-fill]",
-  youtube: "icon-[ph--youtube-logo-fill]",
   bold: "icon-[lucide--bold]",
   italic: "icon-[lucide--italic]",
   underline: "icon-[lucide--underline]",

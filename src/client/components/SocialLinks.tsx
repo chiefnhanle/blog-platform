@@ -3,9 +3,9 @@ import { SOCIAL_NAMES, SOCIALS, type Social } from "../../shared/socials";
 import type { Profile } from "../../shared/types";
 import { api } from "../api";
 import { useProfile } from "../profile";
-import { Button, Icon } from "./ui";
+import { Button } from "./ui";
 
-/** The owner's social media, as a row of icons. The owner edits the links in place; blank ones aren't shown. */
+/** The owner's social media, as a row of logos. The owner edits the links in place; blank ones aren't shown. */
 export function SocialLinks() {
   const { profile } = useProfile();
   const [editing, setEditing] = useState(false);
@@ -24,9 +24,9 @@ export function SocialLinks() {
           rel="me noopener noreferrer"
           aria-label={SOCIALS[s].label}
           title={SOCIALS[s].label}
-          className="chrome-button flex size-12 items-center justify-center"
+          className="rounded-lg transition-opacity hover:opacity-80"
         >
-          <Icon name={s} size={24} />
+          <Logo of={s} className="h-10 w-auto" />
         </a>
       ))}
       {profile.isAdmin && (
@@ -36,6 +36,11 @@ export function SocialLinks() {
       )}
     </section>
   );
+}
+
+/** The site's own logo, in its own colours (public/logos). */
+function Logo({ of, className }: { of: Social; className: string }) {
+  return <img src={`/logos/${of}.svg`} alt="" className={`shrink-0 object-contain ${className}`} />;
 }
 
 function LinksForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
@@ -62,7 +67,7 @@ function LinksForm({ profile, onDone }: { profile: Profile; onDone: () => void }
     <form onSubmit={save} aria-label="Social media links" className="mt-10 space-y-3 rounded-xl border border-line bg-card p-4">
       {SOCIAL_NAMES.map((s) => (
         <label key={s} className="flex items-center gap-3">
-          <Icon name={s} size={24} />
+          <Logo of={s} className="size-7" />
           <span className="sr-only">{SOCIALS[s].label}</span>
           <input
             value={links[s] ?? ""}
