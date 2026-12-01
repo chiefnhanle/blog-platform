@@ -281,7 +281,8 @@ html.splash-page body {
   display: flex;
   gap: 0.25em;
   padding: 12px;
-  font-size: 1.125rem;
+  /* 28px on phones, up to 40px; the gallery bar is 84px tall and needs room for both tabs */
+  font-size: clamp(1.5rem, 1.4rem + 1.6vw, 2.5rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
