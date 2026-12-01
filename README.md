@@ -4,7 +4,7 @@ A self-hosted, single-owner photo microblog on Cloudflare Workers. You post phot
 
 - **Worker:** Hono, D1 for data, R2 for photos
 - **Frontend:** React 19 + React Router + Tailwind v4, served as Workers static assets. Single-column layout inspired by Hollo's profile page
-- **Comments:** anonymous (optional nickname), protected by Cloudflare Turnstile and rate-limited per hashed IP; you can hide or delete any comment
+- **Comments:** anonymous (optional nickname, picture and text style), protected by Cloudflare Turnstile and rate-limited per hashed IP; you can hide or delete any comment
 
 ## Run locally
 

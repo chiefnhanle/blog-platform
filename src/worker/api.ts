@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
+import { cleanCommentStyle, isPlain } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
 import { cleanBlocks, cleanImageSize, fromPlainText, plainText, type TextBlock } from "../shared/richtext";
 import { LIMITS, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
@@ -42,6 +43,25 @@ async function putImage(env: Env, file: File, folder: string): Promise<string> {
   const key = `${folder}/${crypto.randomUUID()}.${ext}`;
   await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
   return key;
+}
+
+/**
+ * A commenter's picture, sent as a JPEG data: URL. Anyone can send one, so the bytes
+ * are checked too, not just what it says it is. Throws if it isn't acceptable.
+ */
+function readAvatar(value: unknown): Uint8Array | null {
+  if (value === undefined || value === null) return null;
+  const prefix = "data:image/jpeg;base64,";
+  if (typeof value !== "string" || !value.startsWith(prefix)) throw new Error("Unsupported picture");
+  if (value.length > prefix.length + Math.ceil(LIMITS.commentAvatarBytes / 3) * 4) throw new Error("Picture is too large");
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(value.slice(prefix.length)), (ch) => ch.charCodeAt(0));
+  } catch {
+    throw new Error("Unsupported picture");
+  }
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Error("Unsupported picture");
+  return bytes;
 }
 
 // ---------------------------------------------------------------- public
@@ -180,17 +200,26 @@ api.get("/posts/:id", async (c) => {
   const reader = await getReader(c);
   const post = await getPost(c.env.DB, origin, reader, c.req.param("id"));
   if (!post) return c.json({ error: "Not found" }, 404);
-  const detail: PostDetail = { post, comments: await listComments(c.env.DB, post.id, reader.admin) };
+  const detail: PostDetail = { post, comments: await listComments(c.env.DB, origin, post.id, reader.admin) };
   return c.json(detail);
 });
 
 api.post("/posts/:id/comments", async (c) => {
   const postId = c.req.param("id");
-  const body = await c.req.json<{ name?: string; body?: string; turnstileToken?: string }>().catch(() => null);
+  const body = await c.req
+    .json<{ name?: string; body?: string; avatar?: unknown; style?: unknown; turnstileToken?: string }>()
+    .catch(() => null);
   const text = body?.body?.trim() ?? "";
   const name = body?.name?.trim().slice(0, LIMITS.commentName) || null;
   if (!text) return c.json({ error: "Comment can't be empty" }, 400);
   if (text.length > LIMITS.commentBody) return c.json({ error: "Comment is too long" }, 400);
+  const style = cleanCommentStyle(body?.style);
+  let avatar: Uint8Array | null;
+  try {
+    avatar = readAvatar(body?.avatar);
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 400);
+  }
 
   const exists = await c.env.DB.prepare("SELECT 1 FROM posts WHERE id = ?").bind(postId).first();
   if (!exists) return c.json({ error: "Not found" }, 404);
@@ -208,11 +237,18 @@ api.post("/posts/:id/comments", async (c) => {
   if ((recent?.n ?? 0) >= 30) return c.json({ error: "Slow down a little, try again in a few minutes" }, 429);
 
   const id = newId();
-  await c.env.DB
-    .prepare("INSERT INTO comments (id, post_id, author_name, body, ip_hash) VALUES (?, ?, ?, ?, ?)")
-    .bind(id, postId, name, text, ipHash)
-    .run();
-  const comments = await listComments(c.env.DB, postId, false);
+  const avatarKey = avatar && `comments/${crypto.randomUUID()}.jpg`;
+  if (avatar && avatarKey) await c.env.MEDIA.put(avatarKey, avatar, { httpMetadata: { contentType: "image/jpeg" } });
+  try {
+    await c.env.DB
+      .prepare("INSERT INTO comments (id, post_id, author_name, avatar_key, style, body, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, postId, name, avatarKey, isPlain(style) ? null : JSON.stringify(style), text, ipHash)
+      .run();
+  } catch (e) {
+    if (avatarKey) await c.env.MEDIA.delete(avatarKey);
+    throw e;
+  }
+  const comments = await listComments(c.env.DB, new URL(c.req.url).origin, postId, false);
   return c.json(comments.find((x) => x.id === id), 201);
 });
 
@@ -448,9 +484,16 @@ api.delete("/admin/posts/:id", async (c) => {
     .prepare("SELECT r2_key, poster_key FROM media WHERE post_id = ?")
     .bind(id)
     .all<{ r2_key: string; poster_key: string | null }>();
+  const { results: avatars } = await c.env.DB
+    .prepare("SELECT avatar_key FROM comments WHERE post_id = ? AND avatar_key IS NOT NULL")
+    .bind(id)
+    .all<{ avatar_key: string }>();
   const res = await c.env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id).run();
   if (!res.meta.changes) return c.json({ error: "Not found" }, 404);
-  const keys = media.flatMap((m) => (m.poster_key ? [m.r2_key, m.poster_key] : [m.r2_key]));
+  const keys = [
+    ...media.flatMap((m) => (m.poster_key ? [m.r2_key, m.poster_key] : [m.r2_key])),
+    ...avatars.map((a) => a.avatar_key),
+  ];
   if (keys.length) await c.env.MEDIA.delete(keys);
   return c.json({ ok: true });
 });
@@ -462,7 +505,11 @@ api.patch("/admin/comments/:id", async (c) => {
 });
 
 api.delete("/admin/comments/:id", async (c) => {
-  await c.env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(c.req.param("id")).run();
+  const row = await c.env.DB
+    .prepare("DELETE FROM comments WHERE id = ? RETURNING avatar_key")
+    .bind(c.req.param("id"))
+    .first<{ avatar_key: string | null }>();
+  if (row?.avatar_key) await c.env.MEDIA.delete(row.avatar_key);
   return c.json({ ok: true });
 });
 

@@ -1,5 +1,6 @@
 // Shapes returned by /api/*, shared by the Worker and the React app.
 
+import type { CommentStyle } from "./commentStyle";
 import type { PostLayout } from "./layout";
 import type { TextBlock } from "./richtext";
 
@@ -55,6 +56,8 @@ export interface Post {
 export interface Comment {
   id: string;
   authorName: string | null;
+  avatarUrl: string | null;
+  style: CommentStyle;
   body: string;
   hidden: boolean;
   createdAt: string;
@@ -95,6 +98,7 @@ export interface PostDetail {
 export const LIMITS = {
   commentBody: 1000,
   commentName: 40,
+  commentAvatarBytes: 200 * 1024, // the browser shrinks pictures to 192px first
   postContent: 2000,
   mediaPerPost: 100, // a carousel: photos and/or PDF pages
   mediaBytes: 12 * 1024 * 1024, // per image or video as stored and served

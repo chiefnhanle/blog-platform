@@ -1,3 +1,4 @@
+import type { CommentStyle } from "../shared/commentStyle";
 import type { PostLayout } from "../shared/layout";
 import type { TextBlock } from "../shared/richtext";
 import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type OwnerPage, type OwnerPageName, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
@@ -19,7 +20,8 @@ export const api = {
   posts: (before?: string) => request<PostPage>(`/posts${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   timeline: () => request<TimelineMonth[]>("/timeline"),
   post: (id: string) => request<PostDetail>(`/posts/${id}`),
-  comment: (postId: string, body: { name?: string; body: string; turnstileToken: string }) =>
+  /** `avatar` is a data: URL from prepareAvatar */
+  comment: (postId: string, body: { name?: string; body: string; avatar?: string; style: CommentStyle; turnstileToken: string }) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json(body) }),
 
   like: (postId: string, liked: boolean) =>
@@ -139,6 +141,22 @@ export async function prepareImage(file: File): Promise<{ blob: Blob; width: num
   bitmap.close();
   const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
   return { blob, width, height };
+}
+
+/** The middle of a picture as a 192px square JPEG data: URL. Re-encoding strips EXIF, as above. */
+export async function prepareAvatar(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error("That picture couldn't be read. Try a JPEG or PNG.");
+  });
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 192;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#ffffff"; // JPEG has no transparency
+  ctx.fillRect(0, 0, 192, 192);
+  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 192, 192);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.86);
 }
 
 // ---------------------------------------------------------------- likes

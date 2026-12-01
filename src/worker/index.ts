@@ -20,6 +20,7 @@ app.get("/media/*", async (c) => {
   headers.set("etag", obj.httpEtag);
   headers.set("cache-control", "public, max-age=31536000, immutable");
   headers.set("accept-ranges", "bytes");
+  headers.set("x-content-type-options", "nosniff"); // visitors can upload pictures too
   const r = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
   if (range && r) {
     const offset = r.suffix !== undefined ? obj.size - r.suffix : (r.offset ?? 0);

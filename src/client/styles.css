@@ -376,6 +376,59 @@ html.splash-page .site-nav .splash-lamb {
   pointer-events: none;
 }
 
+/* Comments in the commenter's own style (CommentLook.tsx). --ink is the colour they picked. */
+.comment-text {
+  color: var(--ink);
+}
+.comment-glitter,
+.comment-rainbow {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+/* Specks of light and shadow at three spacings, hopping about so they twinkle. Bold, to give them room */
+.comment-glitter {
+  font-weight: 700;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255) 0.5px, rgb(255 255 255 / 0) 1.1px),
+    radial-gradient(circle, rgb(255 255 255 / 0.85) 0.4px, rgb(255 255 255 / 0) 1px),
+    radial-gradient(circle, rgb(0 0 0 / 0.55) 0.5px, rgb(0 0 0 / 0) 1.1px),
+    linear-gradient(110deg, var(--ink), color-mix(in oklab, var(--ink) 75%, white), var(--ink));
+  background-size:
+    7px 9px,
+    11px 6px,
+    5px 8px,
+    100% 100%;
+  animation: comment-twinkle 1.6s steps(5) infinite;
+}
+@keyframes comment-twinkle {
+  to {
+    background-position:
+      21px -18px,
+      -22px 18px,
+      15px 16px,
+      0 0;
+  }
+}
+.comment-rainbow {
+  background-image: linear-gradient(90deg, #9b1515, #7f3206, #5f4300, #0f5127, #173f9c, #5a1c97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .comment-glitter {
+    animation: none;
+  }
+}
+/* High contrast modes drop backgrounds: show plain text instead */
+@media (forced-colors: active) {
+  .comment-glitter,
+  .comment-rainbow {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+    background: none;
+  }
+}
+
 /* Links at the bottom of every page (SiteNav.tsx) */
 .site-nav {
   display: flex;

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { isPlain } from "../../shared/commentStyle";
 import { LIMITS, type Comment, type Profile } from "../../shared/types";
 import { api } from "../api";
+import { AvatarPicker, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
 import { Avatar, Button, Icon, fullDate, timeAgo } from "./ui";
 
 declare global {
@@ -83,6 +85,8 @@ export function useTurnstile(siteKey: string) {
 export function CommentForm({ postId, profile, onAdded }: { postId: string; profile: Profile; onAdded: (c: Comment) => void }) {
   const [name, setName] = useState(() => localStorage.getItem("comment-name") ?? "");
   const [body, setBody] = useState("");
+  const [look, setLook] = useState(loadLook);
+  const [styling, setStyling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const turnstile = useTurnstile(profile.turnstileSiteKey);
@@ -97,7 +101,14 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
       return setError(turnstile.failure ?? "Couldn't confirm you're human. If a checkbox appeared above, tick it and try again.");
     }
     try {
-      const comment = await api.comment(postId, { name: name.trim() || undefined, body, turnstileToken: token });
+      const comment = await api.comment(postId, {
+        name: name.trim() || undefined,
+        body,
+        avatar: look.avatar ?? undefined,
+        style: look.style,
+        turnstileToken: token,
+      });
+      saveLook(look);
       try {
         localStorage.setItem("comment-name", name.trim());
       } catch {}
@@ -114,9 +125,15 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
   return (
     <form onSubmit={submit} className="mt-2 rounded-xl border border-line bg-card p-4">
       <div className="flex gap-3">
-        <div className="hidden sm:block">
-          <Avatar src={null} name={name || "?"} size={36} />
-        </div>
+        <AvatarPicker
+          src={look.avatar}
+          name={name}
+          onChange={(avatar) => {
+            setError(null);
+            setLook((l) => ({ ...l, avatar }));
+          }}
+          onError={setError}
+        />
         <div className="min-w-0 flex-1 space-y-2">
           <input
             value={name}
@@ -133,10 +150,19 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
             rows={2}
             className="w-full resize-none bg-transparent text-[17px] outline-none placeholder:text-muted"
           />
+          {styling && <StylePicker style={look.style} onChange={(style) => setLook((l) => ({ ...l, style }))} />}
+          {!isPlain(look.style) && (
+            <div role="group" aria-label="Preview" className="max-h-24 overflow-y-auto">
+              <CommentText text={body || "Your comment will look like this"} style={look.style} />
+            </div>
+          )}
           <div ref={turnstile.ref} />
           {(error ?? turnstile.failure) && <p className="text-[14px] text-red-500">{error ?? turnstile.failure}</p>}
-          <div className="flex items-center justify-end gap-3">
-            <span className="text-[13px] text-muted">{body.length > LIMITS.commentBody - 100 && LIMITS.commentBody - body.length}</span>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" type="button" aria-expanded={styling} onClick={() => setStyling(!styling)} className="-ml-2 px-2 hover:bg-bg">
+              Style
+            </Button>
+            <span className="ml-auto text-[13px] text-muted">{body.length > LIMITS.commentBody - 100 && LIMITS.commentBody - body.length}</span>
             <Button type="submit" disabled={busy || !body.trim()}>
               {busy ? "Sending…" : "Reply"}
             </Button>
@@ -161,7 +187,7 @@ export function CommentItem({ comment, profile, onChange }: { comment: Comment; 
 
   return (
     <article className={`flex gap-3 border-b border-line py-4 ${comment.hidden ? "opacity-50" : ""}`}>
-      <Avatar src={null} name={name} size={36} />
+      <Avatar src={comment.avatarUrl} name={name} size={36} />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2 text-[15px]">
           <span className={`min-w-0 truncate font-semibold ${comment.authorName ? "" : "text-muted"}`}>{name}</span>
@@ -180,7 +206,7 @@ export function CommentItem({ comment, profile, onChange }: { comment: Comment; 
             </span>
           )}
         </div>
-        <p className="mt-0.5 whitespace-pre-wrap break-words">{comment.body}</p>
+        <CommentText text={comment.body} style={comment.style} />
       </div>
     </article>
   );

@@ -1,3 +1,4 @@
+import { cleanCommentStyle } from "../shared/commentStyle";
 import { cleanLayout } from "../shared/layout";
 import { postTags, stripTags } from "../shared/tags";
 import type { Comment, MediaItem, Post } from "../shared/types";
@@ -32,6 +33,8 @@ interface MediaRow {
 interface CommentRow {
   id: string;
   author_name: string | null;
+  avatar_key: string | null;
+  style: string | null;
   body: string;
   hidden: number;
   created_at: string;
@@ -104,7 +107,7 @@ export async function getPost(db: D1Database, origin: string, reader: Reader, id
   return (await attachMedia(db, origin, [row], reader))[0];
 }
 
-export async function listComments(db: D1Database, postId: string, includeHidden: boolean): Promise<Comment[]> {
+export async function listComments(db: D1Database, origin: string, postId: string, includeHidden: boolean): Promise<Comment[]> {
   const { results } = await db
     .prepare(
       `SELECT * FROM comments WHERE post_id = ? ${includeHidden ? "" : "AND hidden = 0"} ORDER BY created_at ASC`,
@@ -114,6 +117,8 @@ export async function listComments(db: D1Database, postId: string, includeHidden
   return results.map((r) => ({
     id: r.id,
     authorName: r.author_name,
+    avatarUrl: r.avatar_key ? mediaUrl(origin, r.avatar_key) : null,
+    style: cleanCommentStyle(parseJson(r.style)),
     body: r.body,
     hidden: r.hidden === 1,
     createdAt: r.created_at,
