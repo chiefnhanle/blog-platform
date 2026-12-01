@@ -648,7 +648,7 @@ test.describe("desktop timeline", () => {
     const box = (await picker.boundingBox())!;
     const bar = (await page.locator("div.sticky.top-0").boundingBox())!;
     const home = (await page.getByRole("link", { name: "Echo of Lamb", exact: true }).boundingBox())!;
-    expect(bar.height).toBe(84);
+    expect(bar.height).toBe(104);
     expect(box.y).toBeGreaterThanOrEqual(home.y + home.height);
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
     expect(box.height).toBeGreaterThanOrEqual(36);

@@ -5,7 +5,8 @@ import { api } from "../api";
 import { CategoryFilters } from "../components/CategoryFilters";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
-import { Button, Icon, Spinner, type IconName } from "../components/ui";
+import { SilverTitle } from "../components/SilverTitle";
+import { Button, Icon, Spinner } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 import { matchesTags, parseTagQuery } from "../../shared/tags";
@@ -99,10 +100,10 @@ export function Home() {
       {/* Gallery / Feed switcher with the site name (home link) in the middle */}
       <div ref={tabsAnchor} className="-mt-3 sm:-mt-6" />
       <div
-        className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
+        className={`sticky top-0 z-10 mb-3 grid h-[104px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
       >
-        <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
-        <div className="flex min-w-0 flex-col items-center">
+        <ViewTab label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
+        <div className="flex h-[84px] min-w-0 flex-col items-center">
           <HomeLink
             onClick={(e) => {
               const unsaved = edits !== null && Object.keys(edits).length > 0;
@@ -112,7 +113,7 @@ export function Home() {
           />
           <MonthPicker months={months} onJump={jump} />
         </div>
-        <ViewTab icon="feed" label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
+        <ViewTab label="Feed" active={view === "feed"} onClick={() => setParam("view", "feed")} />
       </div>
 
       {profile.isAdmin && view === "gallery" && feed.posts && feed.posts.length > 0 && (
@@ -290,7 +291,7 @@ function LayoutBar({
     );
   }
   return (
-    <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 bg-bg/90 px-4 py-2 backdrop-blur">
+    <div className="sticky top-[104px] z-10 flex flex-wrap items-center gap-2 bg-bg/90 px-4 py-2 backdrop-blur">
       <p className="mr-auto text-sm text-muted">Pick a shape, use − / +, or drag a corner to resize.</p>
       {error && <p className="w-full text-sm text-red-500">{error}</p>}
       <Button onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
@@ -304,19 +305,18 @@ function LayoutBar({
 }
 
 /** Silver button, pressed in while its view is showing. Just the icon on phones. */
-function ViewTab({ icon, label, active, onClick }: { icon: IconName; label: string; active: boolean; onClick: () => void }) {
+/** Silver title text. The view that's showing stands out; the other is fainter. */
+function ViewTab({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
       aria-label={label}
-      title={label}
-      className={`chrome-button mb-2.5 flex size-10 items-center justify-center gap-2 self-end justify-self-center text-sm font-semibold sm:w-auto sm:px-5 ${
-        active ? "chrome-button-in" : ""
+      className={`mb-1.5 flex h-10 cursor-pointer items-center self-end justify-self-center rounded-md px-1 transition-opacity sm:px-3 ${
+        active ? "" : "opacity-70 hover:opacity-100 focus-visible:opacity-100"
       }`}
     >
-      <Icon name={icon} size={18} />
-      <span className="hidden sm:inline">{label}</span>
+      <SilverTitle as="span" text={label} className="text-lg sm:text-2xl" />
     </button>
   );
 }

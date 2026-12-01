@@ -3,7 +3,7 @@ import { Lettering } from "./SiteNav";
 import { BulgeFilter, useFontSize } from "./Wordmark";
 
 /** A heading, lettered like "Lamb" and the links at the bottom. */
-export function SilverTitle({ text, as: Heading = "h1", className = "text-2xl" }: { text: string; as?: "h1" | "h2"; className?: string }) {
+export function SilverTitle({ text, as: Heading = "h1", className = "text-2xl" }: { text: string; as?: "h1" | "h2" | "span"; className?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   const em = useFontSize(title);
   const bulge = useId(); // each title has its own filter, sized for its text
