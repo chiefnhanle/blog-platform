@@ -116,12 +116,8 @@ export function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend
         {/* k2 is ambient light: it keeps the far edges grey, so they don't read as a cast side */}
         <feComposite in={bend > 0 ? "bent" : "SourceGraphic"} in2="shade" operator="arithmetic" k1={0.82} k2={0.2} result="shaded" />
         <feComposite in="gloss" in2="shaded" operator="over" />
-        <feComposite in2="SourceAlpha" operator="in" result="letters" />
-        {/* Soft, even contact shadow where the letters meet the sheet */}
-        <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.01} result="contact" />
-        <feFlood floodColor="#141619" floodOpacity={0.42} />
-        <feComposite in2="contact" operator="in" />
-        <feComposite in="letters" operator="over" />
+        {/* Nothing outside the letters: no shadow on the page */}
+        <feComposite in2="SourceAlpha" operator="in" />
       </filter>
     </svg>
   );
