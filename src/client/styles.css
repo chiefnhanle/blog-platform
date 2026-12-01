@@ -54,9 +54,9 @@ html.splash-page body {
   color-scheme: light;
 }
 
-/* Polished chrome: bright, cool bands with a crisp horizon where each reflection turns
-   dark, and a shine drifting up and down over them (::before). The darkest band is as
-   dark as the text on it allows (4.5:1 with --color-muted).
+/* Polished chrome: one broad, curved sweep from light to dark and back, rather than
+   stripes, with a wide shine drifting up and down over it (::before). The darkest part is
+   as dark as the text on it allows (4.5:1 with --color-muted).
    Only the shine moves, by transform, so nothing repaints. */
 .splash-metal {
   position: fixed;
@@ -65,40 +65,22 @@ html.splash-page body {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(120% 60% at 18% 0%, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 60%),
-    radial-gradient(90% 50% at 92% 78%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 65%),
-    linear-gradient(
-      184deg,
-      #9ba1a8 0%,
-      #bcc1c7 9%,
-      #dde1e5 14%,
-      #b4bac0 17%,
-      #949aa2 23%,
-      #a7adb4 33%,
-      #c6cbd0 43%,
-      #e6e9ec 51%,
-      #b5bbc2 54%,
-      #949aa2 61%,
-      #a9afb6 72%,
-      #c6cbd0 84%,
-      #dde1e4 88%,
-      #aab0b7 92%,
-      #999fa7 100%
-    );
+    radial-gradient(110% 70% at 22% -8%, rgb(246 248 250 / 0.8), rgb(246 248 250 / 0.3) 45%, rgb(244 247 250 / 0) 75%),
+    radial-gradient(100% 60% at 84% 108%, rgb(240 244 248 / 0.6), rgb(240 244 248 / 0.2) 50%, rgb(240 244 248 / 0) 78%),
+    radial-gradient(150% 74% at 38% 112%, rgb(190 196 203 / 0.9) 30%, rgb(150 157 166 / 0.9) 70%, rgb(138 146 155 / 0.9) 84%, rgb(150 158 167 / 0.5) 91%, rgb(200 206 212 / 0) 97%),
+    linear-gradient(176deg, #b9bec4 0%, #c3c8cd 30%, #adb3ba 55%, #a5abb3 75%, #b6bbc1 100%);
 }
 .splash-metal::before {
   content: "";
   position: absolute;
   inset: -60% 0;
   background: linear-gradient(
-    186deg,
-    rgb(255 255 255 / 0) 24%,
-    rgb(30 38 50 / 0.07) 37%,
-    rgb(255 255 255 / 0.14) 45%,
-    rgb(255 255 255 / 0.4) 50%,
-    rgb(255 255 255 / 0.14) 54%,
-    rgb(30 38 50 / 0.07) 62%,
-    rgb(255 255 255 / 0) 76%
+    190deg,
+    rgb(255 255 255 / 0) 22%,
+    rgb(255 255 255 / 0.1) 38%,
+    rgb(255 255 255 / 0.3) 50%,
+    rgb(255 255 255 / 0.1) 62%,
+    rgb(255 255 255 / 0) 78%
   );
   animation: splash-shine 14s ease-in-out infinite alternate;
 }
@@ -227,6 +209,7 @@ html.splash-page body {
    (::before), the rounded letters, shaded by the filter in Wordmark.tsx; in front, only
    the moving shine, on its own layer so the filter isn't recomputed as it moves. */
 .splash-lamb {
+  --lamb-chrome: linear-gradient(178deg, #f1f4f7 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
   position: relative;
   display: block;
   isolation: isolate;
@@ -246,8 +229,9 @@ html.splash-page body {
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* The sheet's own bands */
-  background-image: linear-gradient(184deg, #b3b5b8 0%, #adb0b3 20%, #a0a3a7 40%, #b3b5b8 58%, #a3a6aa 76%, #abaeb1 90%, #9a9da1 100%);
+  /* Chrome like the sheet, but deeper, so the letters stand out from it: light from above,
+     a dark horizon through the middle, light off the ground */
+  background-image: var(--lamb-chrome);
   filter: url(#lamb-bulge);
 }
 .splash-lamb-face {
@@ -303,6 +287,11 @@ html.splash-page body {
   line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
+}
+
+/* Too small for pale chrome to read on the silver pages */
+html.silver-page .home-link .splash-lamb {
+  --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
 /* Links at the bottom of every page (SiteNav.tsx) */
