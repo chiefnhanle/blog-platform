@@ -517,6 +517,68 @@ api.post("/admin/posts", async (c) => {
   return c.json(await getPost(c.env.DB, new URL(c.req.url).origin, await getReader(c), id), 201);
 });
 
+/** A date and time from the owner, in the form the database sorts by; null if it isn't one or hasn't happened yet. */
+function cleanPostDate(x: unknown): Date | null {
+  const date = new Date(typeof x === "string" ? x : NaN);
+  const time = date.getTime();
+  return time >= Date.UTC(1900, 0, 1) && time <= Date.now() + 60_000 ? date : null;
+}
+
+// Edit a post: its words, date, tile, and which photos and videos it has, in which order.
+api.put("/admin/posts/:id", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req
+    .json<{ content?: unknown; media?: { id?: unknown; alt?: unknown }[]; layout?: unknown; createdAt?: unknown }>()
+    .catch(() => null);
+  if (!body || typeof body.content !== "string" || !Array.isArray(body.media)) return c.json({ error: "Bad request" }, 400);
+  const content = body.content.trim();
+  const media = body.media.map((m) => ({ id: String(m?.id), alt: typeof m?.alt === "string" ? m.alt.trim().slice(0, 1500) : "" }));
+  if (!content && media.length === 0) return c.json({ error: "Post is empty" }, 400);
+  if (content.length > LIMITS.postContent) return c.json({ error: "Post is too long" }, 400);
+  if (media.length > LIMITS.mediaPerPost) return c.json({ error: `A post can hold up to ${LIMITS.mediaPerPost} images` }, 400);
+  if (new Set(media.map((m) => m.id)).size !== media.length) return c.json({ error: "The same image is there twice" }, 400);
+
+  const old = await c.env.DB.prepare("SELECT created_at FROM posts WHERE id = ?").bind(id).first<{ created_at: string }>();
+  if (!old) return c.json({ error: "Not found" }, 404);
+
+  let createdAt = old.created_at;
+  if (body.createdAt !== undefined && body.createdAt !== createdAt) {
+    const date = cleanPostDate(body.createdAt);
+    if (!date) return c.json({ error: "The date can't be in the future" }, 400);
+    // Lists page by date, so no two posts may share one: move on a millisecond if taken
+    for (;;) {
+      createdAt = date.toISOString();
+      const taken = await c.env.DB.prepare("SELECT 1 FROM posts WHERE created_at = ? AND id <> ?").bind(createdAt, id).first();
+      if (!taken) break;
+      date.setTime(date.getTime() + 1);
+    }
+  }
+
+  const { results: had } = await c.env.DB
+    .prepare("SELECT id, r2_key, poster_key FROM media WHERE post_id = ?")
+    .bind(id)
+    .all<{ id: string; r2_key: string; poster_key: string | null }>();
+  const keep = new Set(media.map((m) => m.id));
+  const removed = had.filter((m) => !keep.has(m.id));
+  await c.env.DB.batch([
+    c.env.DB
+      .prepare("UPDATE posts SET content = ?, layout = ?, created_at = ?, updated_at = ? WHERE id = ?")
+      .bind(content, JSON.stringify(cleanLayout(body.layout)), createdAt, new Date().toISOString(), id),
+    // Its own, or newly uploaded: never another post's
+    ...media.map((m, i) =>
+      c.env.DB
+        .prepare("UPDATE media SET post_id = ?, alt = ?, position = ? WHERE id = ? AND (post_id IS NULL OR post_id = ?)")
+        .bind(id, m.alt || null, i, m.id, id),
+    ),
+    ...removed.map((m) => c.env.DB.prepare("DELETE FROM media WHERE id = ? AND post_id = ?").bind(m.id, id)),
+  ]);
+  // Only once nothing points at them
+  const keys = removed.flatMap((m) => (m.poster_key ? [m.r2_key, m.poster_key] : [m.r2_key]));
+  if (keys.length) await c.env.MEDIA.delete(keys);
+
+  return c.json(await getPost(c.env.DB, new URL(c.req.url).origin, await getReader(c), id));
+});
+
 // Save tile shapes and sizes from the gallery's edit view, all at once.
 api.put("/admin/layouts", async (c) => {
   const body = await c.req.json<{ layouts?: { id?: unknown; layout?: unknown }[] }>().catch(() => null);

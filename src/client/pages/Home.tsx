@@ -19,7 +19,8 @@ export function Home() {
   const view: View = params.get("view") === "feed" ? "feed" : "gallery"; // gallery is the main view
   const feed = usePostPages();
   const { prepend } = feed;
-  const months = useTimeline(profile?.postCount);
+  const [moves, setMoves] = useState(0); // posts given a new date: the timeline counts again
+  const months = useTimeline(profile?.postCount, moves);
   const tabsAnchor = useRef<HTMLDivElement>(null);
   // Gallery edit view (owner only): unsaved tile layouts by post id, or null when not editing
   const [edits, setEdits] = useState<Record<string, PostLayout> | null>(null);
@@ -163,6 +164,10 @@ export function Home() {
                 feed.remove(post.id);
                 refresh();
               }}
+              onEdited={(saved) => {
+                feed.update(saved);
+                setMoves((n) => n + 1);
+              }}
             />
           </div>
         ))
@@ -223,6 +228,14 @@ function usePostPages() {
     loadMore,
     jumpTo,
     prepend: useCallback((post: Post) => setPosts((p) => (p && !p.some((x) => x.id === post.id) ? [post, ...p] : p)), []),
+    /** Put an edited post where its date says. One that's now older than everything loaded comes back with the next page. */
+    update: (post: Post) =>
+      setPosts((p) => {
+        if (!p) return p;
+        const rest = p.filter((x) => x.id !== post.id);
+        if (cursor !== null && post.createdAt < cursor) return rest;
+        return [...rest, post].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      }),
     remove: (id: string) => setPosts((p) => p?.filter((x) => x.id !== id) ?? null),
     /** Apply saved tile layouts without refetching */
     setLayouts: (layouts: Record<string, PostLayout>) =>
@@ -342,11 +355,11 @@ function useVisibleMonth(): string | null {
 }
 
 /** Months that have posts, newest first. Refetched when the number of posts changes. */
-function useTimeline(postCount: number | undefined): TimelineMonth[] {
+function useTimeline(postCount: number | undefined, moves: number): TimelineMonth[] {
   const [months, setMonths] = useState<TimelineMonth[]>([]);
   useEffect(() => {
     if (postCount !== undefined) api.timeline().then(setMonths).catch(console.error);
-  }, [postCount]);
+  }, [postCount, moves]);
   return months;
 }
 

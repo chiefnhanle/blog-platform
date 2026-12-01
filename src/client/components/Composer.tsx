@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toTag } from "../../shared/categories";
 import { postTags, tagAtCaret } from "../../shared/tags";
-import { LIMITS, type Category, type Post, type Profile } from "../../shared/types";
+import { LIMITS, type Category, type MediaItem, type Post, type Profile } from "../../shared/types";
 import { api, prepareImage } from "../api";
 import { renderPdfPages } from "../pdf";
 import { DEFAULT_LAYOUT, FRAME_LABELS, FRAMES, SIZE, type PostLayout } from "../../shared/layout";
@@ -10,15 +10,23 @@ import { Button, Icon } from "./ui";
 
 interface Draft {
   key: string;
-  /** A photo to shrink at post time, or a PDF page that's already rendered */
-  source: File | { blob: Blob; width: number; height: number } | { video: File; width: number; height: number };
+  /** A photo to shrink at post time, a PDF page that's already rendered, a video, or what the post being edited already has */
+  source: File | { blob: Blob; width: number; height: number } | { video: File; width: number; height: number } | { existing: MediaItem };
   preview: string;
   alt: string;
 }
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 const isVideo = (f: File) => f.type.startsWith("video/");
-const isVideoDraft = (d: Draft) => "video" in d.source;
+const isVideoDraft = (d: Draft) => "video" in d.source || ("existing" in d.source && d.source.existing.kind === "video");
+const existingDraft = (m: MediaItem): Draft => ({ key: m.id, source: { existing: m }, preview: m.url, alt: m.alt ?? "" });
+
+/** A date as <input type="datetime-local"> has it: the owner's own time, to the minute. */
+function toLocalInput(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const day = `${String(date.getFullYear()).padStart(4, "0")}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  return `${day}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
 
 /** A video's length and size, read by the browser without uploading it. */
 export function videoInfo(url: string): Promise<{ duration: number; width: number; height: number }> {
@@ -31,10 +39,23 @@ export function videoInfo(url: string): Promise<{ duration: number; width: numbe
   });
 }
 
-export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (post: Post) => void }) {
-  const [text, setText] = useState("");
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [layout, setLayout] = useState<PostLayout>(DEFAULT_LAYOUT);
+/** Writes a new post or, given one, edits it: everything about it, and its date. */
+export function Composer({
+  profile,
+  post,
+  onPosted,
+  onDirty,
+}: {
+  profile: Profile;
+  post?: Post;
+  onPosted: (post: Post) => void;
+  /** Whether there are edits to lose */
+  onDirty?: (dirty: boolean) => void;
+}) {
+  const [text, setText] = useState(post?.content ?? "");
+  const [drafts, setDrafts] = useState<Draft[]>(() => post?.media.map(existingDraft) ?? []);
+  const [layout, setLayout] = useState<PostLayout>(post?.layout ?? DEFAULT_LAYOUT);
+  const [date, setDate] = useState(post ? toLocalInput(new Date(post.createdAt)) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null); // "Reading report.pdf… 3/12"
@@ -90,6 +111,17 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
       setDismissed(true);
     }
   };
+
+  const dateChanged = !!post && date !== toLocalInput(new Date(post.createdAt));
+  const dirty =
+    !!post &&
+    (dateChanged ||
+      text !== post.content ||
+      layout.frame !== post.layout.frame ||
+      layout.size !== post.layout.size ||
+      drafts.length !== post.media.length ||
+      drafts.some((d, i) => d.key !== post.media[i].id || d.alt !== (post.media[i].alt ?? "")));
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
   useEffect(() => () => drafts.forEach((d) => URL.revokeObjectURL(d.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -176,6 +208,10 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
       for (const [i, d] of drafts.entries()) {
         const n = drafts.length > 1 ? ` ${i + 1}/${drafts.length}` : "";
         const s = d.source;
+        if ("existing" in s) {
+          media.push({ id: s.existing.id, alt: d.alt });
+          continue;
+        }
         if ("video" in s) {
           setReading(`Uploading and compressing video${n}… this can take a minute`);
           const { id } = await api.uploadVideo(s.video, s.width, s.height);
@@ -187,12 +223,18 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
         const { id } = await api.uploadMedia(blob, width, height, s instanceof File ? "photo" : "page");
         media.push({ id, alt: d.alt });
       }
-      const post = await api.createPost(text, media, layout);
+      if (post) {
+        // An unchanged date keeps its seconds, which the field doesn't show
+        const createdAt = dateChanged ? new Date(date).toISOString() : undefined;
+        onPosted(await api.updatePost(post.id, { content: text, media, layout, createdAt }));
+        return;
+      }
+      const created = await api.createPost(text, media, layout);
       drafts.forEach((d) => URL.revokeObjectURL(d.preview));
       setText("");
       setDrafts([]);
       setLayout(DEFAULT_LAYOUT);
-      onPosted(post);
+      onPosted(created);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -202,7 +244,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
   };
 
   const remaining = LIMITS.postContent - text.length;
-  const canPost = !busy && !reading && remaining >= 0 && (text.trim().length > 0 || drafts.length > 0);
+  const canPost = !busy && !reading && remaining >= 0 && (text.trim().length > 0 || drafts.length > 0) && (!post || (dirty && !!date));
 
   return (
     <div
@@ -214,6 +256,19 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
       }}
     >
       <div className="min-w-0 flex-1">
+        {post && (
+          <label className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+            Date and time
+            <input
+              type="datetime-local"
+              value={date}
+              min="1900-01-02T00:00"
+              max={toLocalInput(new Date())}
+              onChange={(e) => setDate(e.target.value)}
+              className="min-w-0 rounded-md border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent [&::-webkit-calendar-picker-indicator]:opacity-70"
+            />
+          </label>
+        )}
         <textarea
           ref={textarea}
           value={text}
@@ -303,7 +358,7 @@ export function Composer({ profile, onPosted }: { profile: Profile; onPosted: (p
               <span className={`text-[13px] ${remaining < 0 ? "text-red-500" : "text-muted"}`}>{remaining}</span>
             )}
             <Button onClick={submit} disabled={!canPost}>
-              {busy ? "Posting…" : "Post"}
+              {post ? (busy ? "Saving…" : "Save") : busy ? "Posting…" : "Post"}
             </Button>
           </div>
         </div>
@@ -334,9 +389,10 @@ function categorySuggestions(categories: Category[], typed: string, text: string
 /** How this post's tile will look in the gallery: shape chips, a size slider, and a live preview. */
 function TilePicker({ cover, layout, onChange }: { cover: Draft; layout: PostLayout; onChange: (l: PostLayout) => void }) {
   // "Original" follows the cover's own shape, which for a photo is only known once it loads
-  const [dims, setDims] = useState<{ width: number; height: number } | undefined>(
-    "width" in cover.source ? { width: cover.source.width, height: cover.source.height } : undefined,
-  );
+  const [dims, setDims] = useState<{ width: number; height: number } | undefined>(() => {
+    const { width, height } = "existing" in cover.source ? cover.source.existing : "width" in cover.source ? cover.source : {};
+    return width && height ? { width, height } : undefined;
+  });
   const style = tileStyle(layout, dims);
   return (
     <fieldset className="mt-3 rounded-xl border border-line p-3">

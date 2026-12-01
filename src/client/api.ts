@@ -54,6 +54,9 @@ export const api = {
     }),
   createPost: (content: string, media: { id: string; alt?: string }[], layout: PostLayout) =>
     request<Post>("/admin/posts", { method: "POST", body: json({ content, media, layout }) }),
+  /** `createdAt` is left as it was if missing */
+  updatePost: (id: string, post: { content: string; media: { id: string; alt?: string }[]; layout: PostLayout; createdAt?: string }) =>
+    request<Post>(`/admin/posts/${id}`, { method: "PUT", body: json(post) }),
   saveLayouts: (layouts: { id: string; layout: PostLayout }[]) =>
     request("/admin/layouts", { method: "PUT", body: json({ layouts }) }),
   deletePost: (id: string) => request(`/admin/posts/${id}`, { method: "DELETE" }),

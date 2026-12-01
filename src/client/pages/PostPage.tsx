@@ -63,7 +63,13 @@ export function PostPage() {
         // row stops the grid from growing to fit every comment.
         <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10">
           <div className={`${column} ${noBar} min-w-0 lg:h-full lg:[&>article]:border-b-0 lg:[&>article]:pt-0`}>
-            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/echoof")} />
+            <PostCard
+              post={detail.post}
+              profile={profile}
+              detail
+              onDeleted={() => navigate("/echoof")}
+              onEdited={(post) => setDetail((d) => d && { ...d, post })}
+            />
           </div>
           <aside aria-label="Comments" className="lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:border-l lg:border-line lg:pl-6">
             <div

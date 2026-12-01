@@ -66,6 +66,7 @@ const ICONS = {
   heartFilled: "icon-[ph--heart-fill]",
   image: "icon-[lucide--image]",
   trash: "icon-[lucide--trash-2]",
+  edit: "icon-[lucide--pencil]",
   eye: "icon-[lucide--eye]",
   eyeOff: "icon-[lucide--eye-off]",
   close: "icon-[lucide--x]",

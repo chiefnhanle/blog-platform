@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
 import { api, hasLiked, rememberLike } from "../api";
 import { splitTags, stripTags } from "../../shared/tags";
+import { Composer } from "./Composer";
+import { Sheet } from "./Sheet";
 import { Icon, fullDate, timeAgo } from "./ui";
 
 /** With `tags` (the page to filter), #tags link to its posts with that tag. */
@@ -375,12 +377,23 @@ export function PostCard({
   profile,
   detail = false,
   onDeleted,
+  onEdited,
 }: {
   post: Post;
   profile: Profile;
   detail?: boolean;
   onDeleted?: () => void;
+  onEdited?: (post: Post) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const dirty = useRef(false); // are there edits to lose?
+  const onDirty = useCallback((d: boolean) => {
+    dirty.current = d;
+  }, []);
+  const closeEditor = useCallback(() => {
+    if (!dirty.current || confirm("Throw away your changes?")) setEditing(false);
+  }, []);
+
   const remove = async () => {
     if (!confirm("Delete this post?")) return;
     await api.deletePost(post.id);
@@ -411,16 +424,30 @@ export function PostCard({
           <span>·</span>
           <LikeButton postId={post.id} initialCount={post.likeCount} />
           {profile.isAdmin && (
-            <button
-              onClick={remove}
-              className="chrome-button ml-auto p-2"
-              aria-label="Delete post"
-            >
-              <Icon name="trash" size={18} />
-            </button>
+            <div className="ml-auto flex gap-2">
+              <button onClick={() => setEditing(true)} className="chrome-button p-2" aria-label="Edit post">
+                <Icon name="edit" size={18} />
+              </button>
+              <button onClick={remove} className="chrome-button p-2" aria-label="Delete post">
+                <Icon name="trash" size={18} />
+              </button>
+            </div>
           )}
         </footer>
       </div>
+      {editing && profile.isAdmin && (
+        <Sheet title="Edit post" onClose={closeEditor}>
+          <Composer
+            profile={profile}
+            post={post}
+            onDirty={onDirty}
+            onPosted={(saved) => {
+              setEditing(false);
+              onEdited?.(saved);
+            }}
+          />
+        </Sheet>
+      )}
     </article>
   );
 }

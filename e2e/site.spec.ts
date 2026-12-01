@@ -271,6 +271,79 @@ test.describe("owner", () => {
     await expect(page.locator("article", { hasText: caption })).toHaveCount(0);
   });
 
+  test("everything about a post can be edited: words, date, photos, descriptions and tile", async ({ page }) => {
+    test.slow(); // many steps
+    await page.emulateMedia({ reducedMotion: "reduce" }); // the moving background is slow to draw without a GPU
+    const caption = `e2e edit ${Date.now()}`;
+    await signIn(page);
+    const api = page.request;
+    const upload = async () => {
+      const file = { name: "a.png", mimeType: "image/png", buffer: png() };
+      return (await (await api.post("/api/admin/media", { multipart: { kind: "photo", file, width: "120", height: "80" } })).json()) as { id: string; url: string };
+    };
+    const [a, b] = [await upload(), await upload()];
+    const layout = { frame: "original", size: 1 };
+    const media = [{ id: a.id, alt: "first" }, { id: b.id, alt: "second" }];
+    const post = await (await api.post("/api/admin/posts", { data: { content: caption, media, layout } })).json();
+
+    // From the post's own page
+    await page.goto(`/posts/${post.id}`);
+    await page.getByRole("button", { name: "Edit post" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit post" });
+    const save = dialog.getByRole("button", { name: "Save" });
+    await expect(save).toBeDisabled(); // nothing changed yet
+    await expect(dialog.locator("textarea")).toHaveValue(caption);
+
+    // Closing with edits asks first; refusing keeps them
+    await dialog.locator("textarea").fill(`${caption} changed #e2etag`);
+    page.once("dialog", (d) => d.dismiss());
+    await page.keyboard.press("Escape");
+    await expect(dialog.locator("textarea")).toHaveValue(`${caption} changed #e2etag`);
+
+    // New date, second photo first, the other removed, a new one added, all described; an oval tile
+    await dialog.getByLabel("Date and time").fill("2025-03-04T15:06");
+    await dialog.getByRole("button", { name: "Move earlier" }).nth(1).click();
+    await dialog.getByRole("button", { name: "Remove image" }).nth(1).click();
+    await dialog.locator('input[type="file"]').setInputFiles({ name: "new.png", mimeType: "image/png", buffer: png(90, 90) });
+    await dialog.getByPlaceholder("Alt text").nth(0).fill("second, described again");
+    await dialog.getByPlaceholder("Alt text").nth(1).fill("new one");
+    await dialog.getByRole("radio", { name: "Oval" }).click();
+    await save.click();
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator("article", { hasText: `${caption} changed` })).toContainText("2025");
+
+    const { post: saved } = await (await api.get(`/api/posts/${post.id}`)).json();
+    expect(saved.content).toBe(`${caption} changed #e2etag`);
+    const local = await page.evaluate(() => new Date("2025-03-04T15:06").toISOString());
+    expect(saved.createdAt).toBe(local);
+    expect(saved.media.map((m: { alt: string }) => m.alt)).toEqual(["second, described again", "new one"]);
+    expect(saved.media[0].id).toBe(b.id);
+    expect(saved.layout.frame).toBe("oval");
+    expect((await api.get(a.url)).status()).toBe(404); // the removed photo's file is gone
+    expect((await api.get(b.url)).status()).toBe(200);
+
+    // An edit that leaves the date alone keeps it to the millisecond; two posts never share one; no future dates
+    const body = { content: caption, media: saved.media, layout: saved.layout };
+    const kept = await (await api.put(`/api/admin/posts/${post.id}`, { data: body })).json();
+    expect(kept.createdAt).toBe(local);
+    const other = await (await api.post("/api/admin/posts", { data: { content: `${caption} other`, media: [], layout } })).json();
+    const clash = await (await api.put(`/api/admin/posts/${other.id}`, { data: { content: "x", media: [], layout, createdAt: local } })).json();
+    expect(Date.parse(clash.createdAt)).toBe(Date.parse(local) + 1);
+    const bad = async (data: object) => (await api.put(`/api/admin/posts/${post.id}`, { data: { ...body, ...data } })).status();
+    expect(await bad({ createdAt: "2999-01-01T00:00:00Z" })).toBe(400);
+    expect(await bad({ createdAt: "nonsense" })).toBe(400);
+    expect(await bad({ content: " ", media: [] })).toBe(400);
+    // Another post's photo can't be taken
+    await api.put(`/api/admin/posts/${other.id}`, { data: { content: "thief", media: [{ id: b.id, alt: "" }], layout } });
+    expect((await (await api.get(`/api/posts/${post.id}`)).json()).post.media).toHaveLength(2);
+
+    // Clean up, and only the owner can edit
+    await api.delete(`/api/admin/posts/${other.id}`);
+    await api.delete(`/api/admin/posts/${post.id}`);
+    await api.post("/api/logout");
+    expect((await api.put(`/api/admin/posts/${post.id}`, { data: body })).status()).toBe(401);
+  });
+
   test("a PDF and a photo post as one document that scrolls down", async ({ page, browser }) => {
     // Make a 3-page PDF with the browser itself, so no fixture file is needed
     const gen = await browser.newPage();

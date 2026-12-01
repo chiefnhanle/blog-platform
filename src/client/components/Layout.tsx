@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import type { Post } from "../../shared/types";
 import { api } from "../api";
 import { useProfile } from "../profile";
 import { Composer } from "./Composer";
 import { OwnerBar } from "./OwnerBar";
+import { Sheet } from "./Sheet";
 import { SilverPage } from "./SilverPage";
-import { SilverTitle } from "./SilverTitle";
 import { SiteNav } from "./SiteNav";
-import { Icon } from "./ui";
 
 export function Layout() {
   const { profile, refresh } = useProfile();
@@ -64,45 +63,10 @@ export function Layout() {
       {profile?.isAdmin && !composing && <OwnerBar onCompose={() => setComposing(true)} onSettings={() => navigate("/settings")} onLogout={logout} />}
 
       {composing && profile?.isAdmin && (
-        <Sheet onClose={() => setComposing(false)}>
+        <Sheet title="New post" onClose={() => setComposing(false)}>
           <Composer profile={profile} onPosted={posted} />
         </Sheet>
       )}
     </div>
   );
 }
-
-/** Centered dialog on desktop, bottom sheet on phones. Closes on Esc or backdrop tap. */
-function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden"; // no background scroll
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-start sm:pt-[12vh]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="New post"
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:max-w-[560px] sm:rounded-2xl"
-      >
-        <div className="mb-2 flex items-center justify-between px-1">
-          <SilverTitle as="h2" text="New post" className="text-lg" />
-          <button onClick={onClose} aria-label="Close" className="chrome-button p-2">
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
