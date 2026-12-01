@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 // ---------------------------------------------------------------- settings
 
 /** How fast the metal flows. */
-const SPEED = 0.36;
+const SPEED = 0.18;
 /** Drawn small and stretched to fit: it's smooth, so it looks the same and costs far less. */
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
