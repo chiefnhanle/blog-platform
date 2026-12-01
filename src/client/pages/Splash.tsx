@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
+import { LiquidMetal } from "../components/LiquidMetal";
 import { SiteNav } from "../components/SiteNav";
 import { useWordmark } from "../components/Wordmark";
 
@@ -26,7 +27,7 @@ export function Splash() {
 
   return (
     <div className="splash">
-      <div className="splash-metal" aria-hidden="true" />
+      <LiquidMetal />
       <main className="splash-main">
         <h1 className="splash-headline">
           <Link to={GALLERY_URL} className="splash-echo" aria-label="Echo of: open the gallery">

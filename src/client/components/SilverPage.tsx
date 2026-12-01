@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
+import { LiquidMetal } from "./LiquidMetal";
 
-/** Silver steel background and colours (styles.css), only while the page rendering this is up. */
+/** Liquid metal background and silver colours (styles.css), only while the page rendering this is up. */
 export function SilverPage() {
   // Before paint, so there's no white flash
   useLayoutEffect(() => {
@@ -8,5 +9,5 @@ export function SilverPage() {
     root.classList.add("silver-page");
     return () => root.classList.remove("silver-page");
   }, []);
-  return <div className="splash-metal" aria-hidden="true" />;
+  return <LiquidMetal />;
 }
