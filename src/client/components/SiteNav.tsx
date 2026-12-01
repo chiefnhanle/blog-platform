@@ -1,20 +1,38 @@
+import { useRef } from "react";
 import { Link } from "react-router";
+import { BulgeFilter, useFontSize } from "./Wordmark";
 
-/** Links at the bottom of every page. Swap in the real destination for Shop. */
+/** Links at the bottom of every page, lettered like "Lamb". Swap in the real destination for Shop. */
 const LINKS = [
   { label: "Shop ↗", href: "#shop", external: true },
 ];
 
 export function SiteNav() {
+  const nav = useRef<HTMLElement>(null);
+  const em = useFontSize(nav);
+  // The lettering draws each word twice: aria-label keeps it from being read twice
   return (
-    <nav className="site-nav" aria-label="Site">
-      <Link to="/about">About</Link>
-      <Link to="/contact">Contact</Link>
+    <nav ref={nav} className="site-nav" aria-label="Site">
+      <Link to="/about" aria-label="About">
+        <Lettering text="About" />
+      </Link>
+      <Link to="/contact" aria-label="Contact">
+        <Lettering text="Contact" />
+      </Link>
       {LINKS.map((l) => (
-        <a key={l.label} href={l.href} {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-          {l.label}
+        <a key={l.label} aria-label={l.label} href={l.href} {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          <Lettering text={l.label} />
         </a>
       ))}
+      <BulgeFilter id="nav-bulge" em={em} />
     </nav>
+  );
+}
+
+function Lettering({ text }: { text: string }) {
+  return (
+    <span className="splash-lamb" data-text={text}>
+      <span className="splash-lamb-face">{text}</span>
+    </span>
   );
 }

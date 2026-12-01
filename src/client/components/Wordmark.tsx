@@ -69,7 +69,7 @@ export function HomeLink({ className = "", onClick }: { className?: string; onCl
 // ---------------------------------------------------------------- bulging letters
 
 /** Font size of an element in px, kept up to date as the window resizes. */
-function useFontSize(ref: RefObject<HTMLElement | null>): number {
+export function useFontSize(ref: RefObject<HTMLElement | null>): number {
   const [size, setSize] = useState(144);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -91,7 +91,7 @@ function useFontSize(ref: RefObject<HTMLElement | null>): number {
  * `bend` (in em) also bends the picture inside the letters around the curve, like
  * looking through a bead of glass. The letters' own outline is never moved.
  */
-function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: number }) {
+export function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: number }) {
   const light = <feDistantLight azimuth={245} elevation={60} />;
   return (
     <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>

@@ -290,7 +290,9 @@ html.splash-page body {
 }
 
 /* Too small for pale chrome to read on the silver pages */
-html.silver-page .home-link .splash-lamb {
+html.silver-page .home-link .splash-lamb,
+html.silver-page .site-nav .splash-lamb,
+html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
@@ -301,20 +303,18 @@ html.silver-page .home-link .splash-lamb {
   justify-content: center;
   gap: 32px;
   padding-top: 24px;
-  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 14px;
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-muted);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
-.site-nav a:hover {
-  color: var(--color-fg);
+/* Lettered like "Lamb", with the filter sized for this text */
+.site-nav .splash-lamb::before {
+  filter: url(#nav-bulge);
 }
 .splash .site-nav {
   padding-top: 0;
-  color: #1c1f23;
-}
-.splash .site-nav a:hover {
-  color: #000000;
 }
 .art .site-nav {
   position: fixed;
@@ -323,15 +323,10 @@ html.silver-page .home-link .splash-lamb {
   bottom: max(20px, env(safe-area-inset-bottom));
   left: 20px;
   padding-top: 0;
-  color: #a8a8a8;
-  text-shadow: 0 0 6px #000000;
   pointer-events: none; /* the gaps between links still move the circle */
 }
 .art .site-nav a {
   pointer-events: auto;
-}
-.art .site-nav a:hover {
-  color: #ffffff;
 }
 
 @media (max-width: 640px) {
