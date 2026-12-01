@@ -387,6 +387,50 @@ html.splash-page .site-nav .splash-lamb {
   -webkit-background-clip: text;
   background-clip: text;
 }
+/* Typing one (CommentInput): the textarea lies over a copy of its text, wrapped the same */
+.comment-input {
+  display: grid;
+  color: var(--ink);
+}
+.comment-input > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0 0 0.35em; /* room for tall fonts, or the textarea would scroll a pixel out of line */
+  letter-spacing: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.comment-input > textarea {
+  width: 100%;
+  overflow: hidden; /* it's always as tall as its text */
+  background: none;
+  outline: none;
+  resize: none;
+  font: inherit;
+  line-height: 1.5;
+  caret-color: var(--ink);
+}
+.comment-input > textarea::placeholder {
+  color: var(--color-muted);
+  -webkit-text-fill-color: var(--color-muted);
+  opacity: 1;
+}
+.comment-input-effect > textarea {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.comment-input:not(.comment-input-effect) > .comment-input-copy {
+  visibility: hidden;
+}
+/* iPhones zoom the page in on anything smaller */
+@media (pointer: coarse) {
+  .comment-input > * {
+    font-size: max(16px, 1em) !important;
+  }
+}
 /* Specks of light and shadow at three spacings, hopping about so they twinkle. Bold, to give them room */
 .comment-glitter {
   font-weight: 700;
@@ -426,6 +470,13 @@ html.splash-page .site-nav .splash-lamb {
     color: CanvasText;
     -webkit-text-fill-color: CanvasText;
     background: none;
+  }
+  .comment-input > textarea {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+  .comment-input > .comment-input-copy {
+    visibility: hidden;
   }
 }
 

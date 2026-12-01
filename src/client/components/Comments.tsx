@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { isPlain } from "../../shared/commentStyle";
 import { LIMITS, type Comment, type Profile } from "../../shared/types";
 import { api } from "../api";
-import { AvatarPicker, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
+import { AvatarPicker, CommentInput, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
 import { Avatar, Button, Icon, fullDate, timeAgo } from "./ui";
 
 declare global {
@@ -142,20 +141,8 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
             placeholder="Name (optional, leave empty to stay anonymous)"
             className="w-full bg-transparent text-base outline-none placeholder:text-muted sm:text-[15px]"
           />
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            maxLength={LIMITS.commentBody}
-            placeholder="Leave a comment"
-            rows={2}
-            className="w-full resize-none bg-transparent text-[17px] outline-none placeholder:text-muted"
-          />
+          <CommentInput value={body} style={look.style} onChange={setBody} />
           {styling && <StylePicker style={look.style} onChange={(style) => setLook((l) => ({ ...l, style }))} />}
-          {!isPlain(look.style) && (
-            <div role="group" aria-label="Preview" className="max-h-24 overflow-y-auto">
-              <CommentText text={body || "Your comment will look like this"} style={look.style} />
-            </div>
-          )}
           <div ref={turnstile.ref} />
           {(error ?? turnstile.failure) && <p className="text-[14px] text-red-500">{error ?? turnstile.failure}</p>}
           <div className="flex items-center gap-3">

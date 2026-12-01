@@ -8,6 +8,7 @@ import {
   PLAIN_STYLE,
   type CommentStyle,
 } from "../../shared/commentStyle";
+import { LIMITS } from "../../shared/types";
 import { prepareAvatar } from "../api";
 import { Avatar, Icon } from "./ui";
 
@@ -38,20 +39,51 @@ export function saveLook(look: CommentLook) {
 
 // ---------------------------------------------------------------- text
 
-/** A comment's text in its style. */
-export function CommentText({ text, style }: { text: string; style: CommentStyle }) {
-  const css: CSSProperties & { "--ink": string } = {
+function textCss(style: CommentStyle): CSSProperties & { "--ink": string } {
+  return {
     "--ink": COMMENT_COLORS[style.color].css,
     fontFamily: COMMENT_FONTS[style.font].css,
     fontSize: COMMENT_SIZES[style.size].css,
-    fontWeight: style.bold ? 700 : undefined,
+    fontWeight: style.bold || style.effect === "glitter" ? 700 : undefined,
     fontStyle: style.italic ? "italic" : undefined,
   };
-  const effect = style.effect === "none" ? "" : `comment-${style.effect}`;
+}
+
+function effectClass(style: CommentStyle): string {
+  return style.effect === "none" ? "" : `comment-${style.effect}`;
+}
+
+/** A comment's text in its style. */
+export function CommentText({ text, style }: { text: string; style: CommentStyle }) {
   return (
-    <p className={`comment-text mt-0.5 break-words whitespace-pre-wrap ${effect}`} style={css}>
+    <p className={`comment-text mt-0.5 break-words whitespace-pre-wrap ${effectClass(style)}`} style={textCss(style)}>
       {text}
     </p>
+  );
+}
+
+/**
+ * The box a comment is typed in, showing it in its style as it's typed. Browsers can't all
+ * draw the effects in a textarea, so for those its own text is see-through and the same
+ * text lies right behind it. That copy also makes the box grow with what's typed.
+ */
+export function CommentInput({ value, style, onChange }: { value: string; style: CommentStyle; onChange: (v: string) => void }) {
+  return (
+    <div className="max-h-48 overflow-y-auto">
+      <div className={`comment-input ${style.effect === "none" ? "" : "comment-input-effect"}`} style={textCss(style)}>
+        {/* The zero-width space gives a new, still empty last line its height */}
+        <div aria-hidden="true" className={`comment-input-copy ${effectClass(style)}`}>
+          {value + "\u200b"}
+        </div>
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={LIMITS.commentBody}
+          placeholder="Leave a comment"
+          rows={2}
+        />
+      </div>
+    </div>
   );
 }
 

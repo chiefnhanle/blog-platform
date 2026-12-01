@@ -33,7 +33,20 @@ test("visitors can comment with their own picture and style; deleting the commen
     await visitor.getByRole("button", { name: "Pink" }).click();
     await visitor.getByRole("button", { name: "Bold" }).click();
     await visitor.getByPlaceholder("Leave a comment").fill("so sparkly");
-    await expect(visitor.getByRole("group", { name: "Preview" }).locator("p")).toHaveClass(/comment-glitter/);
+    // Typed in its style, with nothing but the box itself to show it
+    const box = visitor.getByPlaceholder("Leave a comment");
+    const copy = visitor.locator(".comment-input-copy");
+    await expect(box).toHaveCSS("font-family", /Comic Sans MS/);
+    await expect(copy).toHaveClass(/comment-glitter/);
+    await expect(copy).toContainText("so sparkly");
+    await expect(visitor.getByText("Your comment will look like this")).toHaveCount(0);
+    // It grows, and the copy behind stays exactly the size of the text in front
+    const height = (await box.boundingBox())!.height;
+    await box.fill("so sparkly\n" + "and it wraps onto more lines ".repeat(8) + "\n\nthe end");
+    expect((await box.boundingBox())!.height).toBeGreaterThan(height);
+    const gap = await box.evaluate((el) => Math.abs(el.scrollHeight - el.previousElementSibling!.scrollHeight));
+    expect(gap).toBeLessThanOrEqual(1);
+    await box.fill("so sparkly");
     await visitor.getByRole("button", { name: "Reply" }).click();
 
     const comment = visitor.locator("article", { hasText: "so sparkly" });
@@ -47,7 +60,7 @@ test("visitors can comment with their own picture and style; deleting the commen
     // Remembered for next time
     await visitor.reload();
     await expect(visitor.getByRole("button", { name: "Remove your picture" })).toBeVisible();
-    await expect(visitor.getByRole("group", { name: "Preview" }).locator("p")).toHaveClass(/comment-glitter/);
+    await expect(copy).toHaveClass(/comment-glitter/);
 
     // Only real, small JPEGs are taken
     for (const avatar of [
