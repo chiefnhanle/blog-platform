@@ -168,7 +168,7 @@ function ContactForm({ profile }: { profile: Profile }) {
         </p>
       )}
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={busy || !name.trim() || !email.trim() || !message.trim()}>
+        <Button type="submit" variant="chrome" disabled={busy || !name.trim() || !email.trim() || !message.trim()}>
           {busy ? "Sending…" : "Send"}
         </Button>
         <span role="status" className="text-[15px]">

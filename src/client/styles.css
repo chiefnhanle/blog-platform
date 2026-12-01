@@ -273,7 +273,8 @@ html.splash-page .site-nav .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #7c848d 15%, #59616a 42%, #363c44 56%, #525a63 68%, #78808a 100%);
 }
 
-/* Filter buttons on the gallery and feed (Home.tsx): pills swelling out of the sheet like "Lamb",
+/* Filter buttons on the gallery and feed (Home.tsx) and the contact form's Send: pills
+   swelling out of the sheet like "Lamb",
    lit from the top left. Pressed, or with something picked (-in), they sink into it. */
 .chrome-button {
   border-radius: 9999px;
@@ -306,6 +307,10 @@ html.splash-page .site-nav .splash-lamb {
     inset -2px -3px 5px rgb(255 255 255 / 0.45),
     0 0 1px rgb(20 22 25 / 0.5),
     1px 1px 1px rgb(255 255 255 / 0.7);
+}
+.chrome-button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .chrome-button:focus-visible,
 .chrome-button:has(:focus-visible) {

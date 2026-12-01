@@ -32,11 +32,12 @@ export function Button({
   variant = "primary",
   className = "",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "ghost" }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "ghost" | "chrome" }) {
   const styles = {
     primary: "bg-accent text-white hover:bg-accent-hover disabled:opacity-50",
     outline: "border border-line hover:bg-card",
     ghost: "hover:bg-card",
+    chrome: "chrome-button",
   }[variant];
   return (
     <button
