@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { LIMITS, type Profile } from "../../shared/types";
 import { api } from "../api";
-import { useTurnstile } from "../components/Comments";
 import { OwnerContent } from "../components/OwnerContent";
 import { SocialLinks } from "../components/SocialLinks";
 import { Button, Spinner } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
+import { useTurnstile } from "../turnstile";
 
 /** The owner's own words and image, then a form whose messages are emailed to the owner. */
 export function Contact() {
@@ -48,7 +48,7 @@ function ContactForm({ profile }: { profile: Profile }) {
     const turnstileToken = await turnstile.getToken();
     if (!turnstileToken) {
       setBusy(false);
-      return setError(turnstile.failure ?? "Couldn't confirm you're human. If a checkbox appeared, tick it and try again.");
+      return setError("Couldn't confirm you're human. If a checkbox appeared, tick it and try again.");
     }
     try {
       await api.contact({ name, email, message, turnstileToken });
@@ -92,9 +92,9 @@ function ContactForm({ profile }: { profile: Profile }) {
         />
       </label>
       <div ref={turnstile.ref} />
-      {(error ?? turnstile.failure) && (
+      {(turnstile.failure ?? error) && (
         <p role="alert" className="text-[14px] text-red-500">
-          {error ?? turnstile.failure}
+          {turnstile.failure ?? error}
         </p>
       )}
       <div className="flex items-center gap-3">

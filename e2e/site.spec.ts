@@ -152,6 +152,51 @@ test.describe("visitor", () => {
     expect(bad.status()).toBe(400);
   });
 
+  test("the bot check's passing failures don't stop a message", async ({ page }) => {
+    // A stand-in for Cloudflare's script whose checks fail as many times as window.fails says
+    await page.route("https://challenges.cloudflare.com/**", (r) => r.abort());
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, any>;
+      w.fails = 3;
+      w.shown = [];
+      const check = (o: any) => setTimeout(() => (w.fails-- > 0 ? (o["error-callback"]("600010"), check(o)) : o.callback("a-token")), 150);
+      let id = 0;
+      const widgets: Record<string, any> = {};
+      w.turnstile = {
+        render: (_: HTMLElement, o: any) => (w.shown.push(o.appearance), (widgets[++id] = o), check(o), String(id)),
+        reset: (i: string) => check(widgets[i]),
+        remove: () => {},
+      };
+    });
+    const sent: string[] = [];
+    await page.route("**/api/contact", (r) => {
+      if (r.request().method() !== "POST") return r.continue();
+      sent.push(r.request().postDataJSON().turnstileToken);
+      return r.fulfill({ json: { ok: true } });
+    });
+    const send = async () => {
+      await page.getByLabel("Name").fill("Visitor");
+      await page.getByLabel("Your email").fill("visitor@example.com");
+      await page.getByLabel("Message").fill("Hello");
+      await page.getByRole("button", { name: "Send" }).click();
+    };
+    await page.goto("/contact");
+    await send();
+    await expect(page.getByRole("status")).toHaveText(/has been sent/);
+    expect(sent).toEqual(["a-token"]);
+    expect(await page.evaluate(() => (window as any).shown.at(-1))).toBe("always"); // shown after two failures
+
+    // Failing for good says so; sending again starts a new check
+    await page.evaluate(() => ((window as any).fails = 1000));
+    await page.reload();
+    await page.evaluate(() => ((window as any).fails = 1000));
+    await expect(page.getByRole("alert")).toHaveText(/didn't pass \(error 600010\)/);
+    await page.evaluate(() => ((window as any).fails = 0));
+    await send();
+    await expect(page.getByRole("status")).toHaveText(/has been sent/);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("the gallery's old address forwards, filters and all", async ({ page }) => {
     await page.goto("/gallery");
     await expect(page).toHaveURL("/echoof");

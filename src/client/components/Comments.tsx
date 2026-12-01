@@ -1,85 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { LIMITS, type Comment, type Profile } from "../../shared/types";
 import { api } from "../api";
+import { useTurnstile } from "../turnstile";
 import { AvatarPicker, CommentInput, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
 import { Avatar, Button, Icon, fullDate, timeAgo } from "./ui";
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
-      reset: (id: string) => void;
-      remove: (id: string) => void;
-    };
-  }
-}
-
-/** The invisible bot check; put `ref` on an empty div in the form. */
-export function useTurnstile(siteKey: string) {
-  const ref = useRef<HTMLDivElement>(null);
-  const widget = useRef<string | null>(null);
-  const [token, setTokenState] = useState<string | null>(null);
-  const tokenRef = useRef<string | null>(null);
-  const setToken = (t: string | null) => {
-    tokenRef.current = t;
-    setTokenState(t);
-  };
-  const [failure, setFailure] = useState<string | null>(null);
-  const failureRef = useRef<string | null>(null);
-  failureRef.current = failure;
-
-  useEffect(() => {
-    let cancelled = false;
-    let tries = 0;
-    const mount = () => {
-      if (cancelled || !ref.current) return;
-      if (!window.turnstile) {
-        // Script still loading, or blocked (ad blockers sometimes block challenges.cloudflare.com).
-        if (++tries > 50) return setFailure("The bot check couldn't load. Disable content blockers for this site and reload.");
-        return void setTimeout(mount, 200);
-      }
-      widget.current = window.turnstile.render(ref.current, {
-        sitekey: siteKey,
-        // Invisible unless Cloudflare needs the visitor to click something.
-        // Cloudflare's test keys (1x…/2x…/3x…, used on localhost) stay visible for debugging.
-        appearance: /^[123]x/.test(siteKey) ? "always" : "interaction-only",
-        theme: "light", // post pages are silver in dark mode too
-        size: "flexible",
-        callback: (t: string) => {
-          setToken(t);
-          setFailure(null);
-        },
-        "expired-callback": () => setToken(null),
-        "timeout-callback": () => setToken(null),
-        "unsupported-callback": () => setFailure("This browser isn't supported by the bot check."),
-        "error-callback": (code: string) => {
-          setToken(null);
-          setFailure(`The bot check failed (error ${code}). Reload the page to try again.`);
-          return true; // handled; don't throw in the console
-        },
-      });
-    };
-    mount();
-    return () => {
-      cancelled = true;
-      if (widget.current) window.turnstile?.remove(widget.current);
-    };
-  }, [siteKey]);
-
-  const reset = () => {
-    setToken(null);
-    if (widget.current) window.turnstile?.reset(widget.current);
-  };
-  /** Resolves with a token, waiting up to 15s for the background check to finish. */
-  const getToken = async (): Promise<string | null> => {
-    for (let waited = 0; waited < 15_000; waited += 250) {
-      if (tokenRef.current || failureRef.current) break;
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    return tokenRef.current;
-  };
-  return { ref, token, failure, reset, getToken };
-}
 
 export function CommentForm({ postId, profile, onAdded }: { postId: string; profile: Profile; onAdded: (c: Comment) => void }) {
   const [name, setName] = useState(() => localStorage.getItem("comment-name") ?? "");
@@ -97,7 +21,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
     const token = await turnstile.getToken();
     if (!token) {
       setBusy(false);
-      return setError(turnstile.failure ?? "Couldn't confirm you're human. If a checkbox appeared above, tick it and try again.");
+      return setError("Couldn't confirm you're human. If a checkbox appeared above, tick it and try again.");
     }
     try {
       const comment = await api.comment(postId, {
@@ -144,7 +68,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
           <CommentInput value={body} style={look.style} onChange={setBody} />
           {styling && <StylePicker style={look.style} onChange={(style) => setLook((l) => ({ ...l, style }))} />}
           <div ref={turnstile.ref} />
-          {(error ?? turnstile.failure) && <p className="text-[14px] text-red-500">{error ?? turnstile.failure}</p>}
+          {(turnstile.failure ?? error) && <p className="text-[14px] text-red-500">{turnstile.failure ?? error}</p>}
           <div className="flex items-center gap-3">
             <Button variant="ghost" type="button" aria-expanded={styling} onClick={() => setStyling(!styling)} className="-ml-2 px-2 hover:bg-bg">
               Style
