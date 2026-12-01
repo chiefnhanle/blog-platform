@@ -23,6 +23,14 @@ export function timeAgo(iso: string): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" });
 }
 
+/** "5 minutes ago" */
+export function timeAgoInWords(iso: string): string {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  const [n, unit] = s < 3600 ? [s / 60, "minute" as const] : s < 86400 ? [s / 3600, "hour" as const] : [s / 86400, "day" as const];
+  return new Intl.RelativeTimeFormat("en").format(-Math.floor(n), unit);
+}
+
 export function fullDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
@@ -66,6 +74,7 @@ const ICONS = {
   feed: "icon-[lucide--rows-3]",
   grid: "icon-[lucide--grid-3x3]",
   multiple: "icon-[lucide--copy]",
+  edit: "icon-[lucide--pencil]",
   plus: "icon-[lucide--plus]",
   play: "icon-[lucide--play]",
   chevronDown: "icon-[lucide--chevron-down]",

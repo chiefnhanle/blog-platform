@@ -23,7 +23,9 @@ export const api = {
   post: (id: string) => request<PostDetail>(`/posts/${id}`),
   /** `avatar` is a data: URL from prepareAvatar */
   comment: (postId: string, body: { name?: string; body: string; avatar?: string; style: CommentStyle; turnstileToken: string }) =>
-    request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json(body) }),
+    request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json({ ...body, visitorId: visitorId() }) }),
+  editComment: (id: string, body: string) =>
+    request(`/comments/${id}`, { method: "PATCH", body: json({ body, visitorId: visitorId() }) }),
 
   like: (postId: string, liked: boolean) =>
     request<{ likeCount: number }>(`/posts/${postId}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
@@ -168,8 +170,8 @@ export async function prepareAvatar(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.86);
 }
 
-// ---------------------------------------------------------------- likes
-// Anonymous: the browser keeps a random id and remembers which posts it liked.
+// ---------------------------------------------------------------- likes and own comments
+// Anonymous: the browser keeps a random id, and remembers which posts it liked and which comments are its own.
 
 function store<T>(key: string, fallback: T): T {
   try {
@@ -191,15 +193,20 @@ function visitorId(): string {
   return id;
 }
 
-export function hasLiked(postId: string): boolean {
-  return store<string[]>("liked-posts", []).includes(postId);
+function remembers(key: string, id: string): boolean {
+  return store<string[]>(key, []).includes(id);
 }
 
-export function rememberLike(postId: string, liked: boolean) {
-  const set = new Set(store<string[]>("liked-posts", []));
-  if (liked) set.add(postId);
-  else set.delete(postId);
+function remember(key: string, id: string, on: boolean) {
+  const set = new Set(store<string[]>(key, []));
+  if (on) set.add(id);
+  else set.delete(id);
   try {
-    localStorage.setItem("liked-posts", JSON.stringify([...set]));
+    localStorage.setItem(key, JSON.stringify([...set]));
   } catch {}
 }
+
+export const hasLiked = (postId: string) => remembers("liked-posts", postId);
+export const rememberLike = (postId: string, liked: boolean) => remember("liked-posts", postId, liked);
+export const isOwnComment = (id: string) => remembers("own-comments", id);
+export const rememberComment = (id: string) => remember("own-comments", id, true);

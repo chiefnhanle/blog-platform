@@ -37,6 +37,18 @@ async function isHuman(c: Context<{ Bindings: Env }>, token: unknown): Promise<b
   return verify.success;
 }
 
+/** A commenter's salted hash, from the random id their browser keeps to itself; null if it isn't one. */
+async function commenterHash(env: Env, visitorId: unknown): Promise<string | null> {
+  if (typeof visitorId !== "string" || !/^[A-Za-z0-9-]{16,64}$/.test(visitorId)) return null;
+  return sha256Hex(`commenter:${visitorId}:${env.SESSION_SECRET}`);
+}
+
+/** What's wrong with a comment's text, if anything. */
+function commentProblem(text: string): string | null {
+  if (!text) return "Comment can't be empty";
+  return text.length > LIMITS.commentBody ? "Comment is too long" : null;
+}
+
 async function putImage(env: Env, file: File, folder: string): Promise<string> {
   const ext = IMAGE_TYPES[file.type];
   if (!ext) throw new Error("Unsupported image type");
@@ -232,12 +244,12 @@ api.get("/posts/:id", async (c) => {
 api.post("/posts/:id/comments", async (c) => {
   const postId = c.req.param("id");
   const body = await c.req
-    .json<{ name?: string; body?: string; avatar?: unknown; style?: unknown; turnstileToken?: string }>()
+    .json<{ name?: string; body?: string; avatar?: unknown; style?: unknown; visitorId?: unknown; turnstileToken?: string }>()
     .catch(() => null);
   const text = body?.body?.trim() ?? "";
   const name = body?.name?.trim().slice(0, LIMITS.commentName) || null;
-  if (!text) return c.json({ error: "Comment can't be empty" }, 400);
-  if (text.length > LIMITS.commentBody) return c.json({ error: "Comment is too long" }, 400);
+  const problem = commentProblem(text);
+  if (problem) return c.json({ error: problem }, 400);
   const style = cleanCommentStyle(body?.style);
   let avatar: Uint8Array | null;
   try {
@@ -266,8 +278,8 @@ api.post("/posts/:id/comments", async (c) => {
   if (avatar && avatarKey) await c.env.MEDIA.put(avatarKey, avatar, { httpMetadata: { contentType: "image/jpeg" } });
   try {
     await c.env.DB
-      .prepare("INSERT INTO comments (id, post_id, author_name, avatar_key, style, body, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, postId, name, avatarKey, isPlain(style) ? null : JSON.stringify(style), text, ipHash)
+      .prepare("INSERT INTO comments (id, post_id, author_name, avatar_key, style, body, ip_hash, author_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, postId, name, avatarKey, isPlain(style) ? null : JSON.stringify(style), text, ipHash, await commenterHash(c.env, body?.visitorId))
       .run();
   } catch (e) {
     if (avatarKey) await c.env.MEDIA.delete(avatarKey);
@@ -275,6 +287,19 @@ api.post("/posts/:id/comments", async (c) => {
   }
   const comments = await listComments(c.env.DB, new URL(c.req.url).origin, postId, false);
   return c.json(comments.find((x) => x.id === id), 201);
+});
+
+// Edit your own comment's text. Not one the owner has hidden.
+api.patch("/comments/:id", async (c) => {
+  const body = await c.req.json<{ body?: unknown; visitorId?: unknown }>().catch(() => null);
+  const text = typeof body?.body === "string" ? body.body.trim() : "";
+  const problem = commentProblem(text);
+  if (problem) return c.json({ error: problem }, 400);
+  const { meta } = await c.env.DB
+    .prepare("UPDATE comments SET body = ?, edited_at = ? WHERE id = ? AND author_hash = ? AND hidden = 0")
+    .bind(text, new Date().toISOString(), c.req.param("id"), await commenterHash(c.env, body?.visitorId))
+    .run();
+  return meta.changes ? c.json({ ok: true }) : c.json({ error: "This comment can't be edited" }, 403);
 });
 
 api.post("/posts/:id/like", async (c) => {

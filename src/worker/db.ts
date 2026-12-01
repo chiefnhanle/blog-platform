@@ -38,6 +38,7 @@ interface CommentRow {
   body: string;
   hidden: number;
   created_at: string;
+  edited_at: string | null;
 }
 
 const POST_SELECT = `
@@ -122,6 +123,7 @@ export async function listComments(db: D1Database, origin: string, postId: strin
     body: r.body,
     hidden: r.hidden === 1,
     createdAt: r.created_at,
+    editedAt: r.edited_at,
   }));
 }
 

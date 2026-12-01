@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { LIMITS, type Comment, type Profile } from "../../shared/types";
-import { api } from "../api";
+import { api, isOwnComment, rememberComment } from "../api";
 import { useTurnstile } from "../turnstile";
 import { AvatarPicker, CommentInput, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
-import { Avatar, Button, Icon, fullDate, timeAgo } from "./ui";
+import { Avatar, Button, Icon, fullDate, timeAgo, timeAgoInWords } from "./ui";
 
 export function CommentForm({ postId, profile, onAdded }: { postId: string; profile: Profile; onAdded: (c: Comment) => void }) {
   const [name, setName] = useState(() => localStorage.getItem("comment-name") ?? "");
@@ -31,6 +31,7 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
         style: look.style,
         turnstileToken: token,
       });
+      rememberComment(comment.id);
       saveLook(look);
       try {
         localStorage.setItem("comment-name", name.trim());
@@ -86,6 +87,8 @@ export function CommentForm({ postId, profile, onAdded }: { postId: string; prof
 
 export function CommentItem({ comment, profile, onChange }: { comment: Comment; profile: Profile; onChange: () => void }) {
   const name = comment.authorName || "Anonymous";
+  const [editing, setEditing] = useState(false);
+  const canEdit = isOwnComment(comment.id) && !comment.hidden && !editing;
   const toggle = async () => {
     await api.setCommentHidden(comment.id, !comment.hidden);
     onChange();
@@ -106,19 +109,84 @@ export function CommentItem({ comment, profile, onChange }: { comment: Comment; 
             {timeAgo(comment.createdAt)}
           </span>
           {comment.hidden && <span className="text-[13px] text-muted">(hidden)</span>}
-          {profile.isAdmin && (
+          {(canEdit || profile.isAdmin) && (
             <span className="-my-1 ml-auto flex shrink-0 gap-1.5">
-              <button onClick={toggle} className="chrome-button p-1.5" title={comment.hidden ? "Show" : "Hide"}>
-                <Icon name={comment.hidden ? "eye" : "eyeOff"} size={16} />
-              </button>
-              <button onClick={remove} className="chrome-button p-1.5" title="Delete">
-                <Icon name="trash" size={16} />
-              </button>
+              {canEdit && (
+                <button onClick={() => setEditing(true)} className="chrome-button p-1.5" aria-label="Edit comment" title="Edit">
+                  <Icon name="edit" size={16} />
+                </button>
+              )}
+              {profile.isAdmin && (
+                <>
+                  <button onClick={toggle} className="chrome-button p-1.5" title={comment.hidden ? "Show" : "Hide"}>
+                    <Icon name={comment.hidden ? "eye" : "eyeOff"} size={16} />
+                  </button>
+                  <button onClick={remove} className="chrome-button p-1.5" title="Delete">
+                    <Icon name="trash" size={16} />
+                  </button>
+                </>
+              )}
             </span>
           )}
         </div>
-        <CommentText text={comment.body} style={comment.style} />
+        {editing ? (
+          <CommentEditor
+            comment={comment}
+            onSaved={() => {
+              setEditing(false);
+              onChange();
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <CommentText text={comment.body} style={comment.style} />
+        )}
+        {comment.editedAt && (
+          <p className="mt-1 text-[12px] text-muted" title={fullDate(comment.editedAt)}>
+            edited {timeAgoInWords(comment.editedAt)}
+          </p>
+        )}
       </div>
     </article>
+  );
+}
+
+/** Edits a comment's text in place, in its own style. */
+function CommentEditor({ comment, onSaved, onCancel }: { comment: Comment; onSaved: () => void; onCancel: () => void }) {
+  const [body, setBody] = useState(comment.body);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (body.trim() === comment.body) return onCancel(); // nothing changed, so not "edited"
+    setBusy(true);
+    setError(null);
+    try {
+      await api.editComment(comment.id, body);
+      onSaved();
+    } catch (err) {
+      setError((err as Error).message); // the edit stays in the box
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="mt-1 space-y-2">
+      <CommentInput value={body} style={comment.style} onChange={setBody} label="Edit your comment" />
+      {error && (
+        <p role="alert" className="text-[14px] text-red-500">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy || !body.trim()} className="py-1">
+          {busy ? "Saving…" : "Save"}
+        </Button>
+        <Button type="button" disabled={busy} onClick={onCancel} className="py-1">
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }

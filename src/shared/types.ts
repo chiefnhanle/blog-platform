@@ -65,6 +65,7 @@ export interface Comment {
   body: string;
   hidden: boolean;
   createdAt: string;
+  editedAt: string | null;
 }
 
 export interface TimelineMonth {

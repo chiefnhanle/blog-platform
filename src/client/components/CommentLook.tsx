@@ -67,7 +67,17 @@ export function CommentText({ text, style }: { text: string; style: CommentStyle
  * draw the effects in a textarea, so for those its own text is see-through and the same
  * text lies right behind it. That copy also makes the box grow with what's typed.
  */
-export function CommentInput({ value, style, onChange }: { value: string; style: CommentStyle; onChange: (v: string) => void }) {
+export function CommentInput({
+  value,
+  style,
+  onChange,
+  label = "Leave a comment",
+}: {
+  value: string;
+  style: CommentStyle;
+  onChange: (v: string) => void;
+  label?: string;
+}) {
   return (
     <div className="max-h-48 overflow-y-auto">
       <div className={`comment-input ${style.effect === "none" ? "" : "comment-input-effect"}`} style={textCss(style)}>
@@ -79,7 +89,8 @@ export function CommentInput({ value, style, onChange }: { value: string; style:
           value={value}
           onChange={(e) => onChange(e.target.value)}
           maxLength={LIMITS.commentBody}
-          placeholder="Leave a comment"
+          placeholder={label}
+          aria-label={label}
           rows={2}
         />
       </div>
