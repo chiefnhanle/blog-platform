@@ -75,7 +75,6 @@ const ICONS = {
   feed: "icon-[lucide--rows-3]",
   grid: "icon-[lucide--grid-3x3]",
   multiple: "icon-[lucide--copy]",
-  edit: "icon-[lucide--pencil]",
   plus: "icon-[lucide--plus]",
   play: "icon-[lucide--play]",
   chevronDown: "icon-[lucide--chevron-down]",
