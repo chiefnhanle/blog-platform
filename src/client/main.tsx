@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Layout } from "./components/Layout";
 import { ProfileProvider } from "./profile";
 import { Home } from "./pages/Home";
@@ -13,6 +13,12 @@ import { Settings } from "./pages/Settings";
 import { Splash } from "./pages/Splash";
 import "./styles.css";
 
+/** Forwards an old address, keeping what's after it (?view=feed and filters). */
+function Moved({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
@@ -20,9 +26,11 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route index element={<Splash />} />
           <Route path="lamb" element={<Art />} />
-          <Route path="art" element={<Navigate to="/lamb" replace />} /> {/* its old address */}
+          {/* Old addresses */}
+          <Route path="art" element={<Moved to="/lamb" />} />
+          <Route path="gallery" element={<Moved to="/echoof" />} />
           <Route element={<Layout />}>
-            <Route path="gallery" element={<Home />} />
+            <Route path="echoof" element={<Home />} />
             <Route path="about" element={<About />} />
             <Route path="users/:handle" element={<Home />} />
             <Route path="posts/:id" element={<PostPage />} />

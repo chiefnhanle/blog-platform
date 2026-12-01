@@ -48,11 +48,11 @@ test.describe("visitor", () => {
   test("landing page links Echo of to the gallery and Lamb to the art page", async ({ page }) => {
     await page.goto("/");
     const echo = page.getByRole("link", { name: "Echo of: open the gallery" });
-    await expect(echo).toHaveAttribute("href", "/gallery");
+    await expect(echo).toHaveAttribute("href", "/echoof");
     await expect(page.getByRole("link", { name: "Lamb: open the art page" })).toHaveAttribute("href", "/lamb");
     await noHorizontalScroll(page);
     await echo.click();
-    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page).toHaveURL(/\/echoof$/);
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -89,7 +89,7 @@ test.describe("visitor", () => {
   });
 
   test("sees the gallery, but no profile card, owner controls or sign-in link", async ({ page }) => {
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await expect(page.locator("h1")).toHaveCount(1); // screen-reader-only site heading
     await expect(page.locator("section h1")).toHaveCount(0); // profile card is suppressed
     await expect(page.getByRole("button", { name: "Feed" })).toBeVisible();
@@ -101,7 +101,7 @@ test.describe("visitor", () => {
   });
 
   test("Echo of Lamb on the gallery, feed and art page goes back to the landing page", async ({ page }) => {
-    for (const url of ["/gallery", "/gallery?view=feed", "/lamb", "/contact"]) {
+    for (const url of ["/echoof", "/echoof?view=feed", "/lamb", "/contact"]) {
       await page.goto(url);
       await noHorizontalScroll(page);
       await page.getByRole("link", { name: "Echo of Lamb", exact: true }).click();
@@ -112,7 +112,7 @@ test.describe("visitor", () => {
 
   test("About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
     const { posts } = await (await page.request.get("/api/posts")).json();
-    for (const path of ["/", "/art", "/gallery", "/gallery?view=feed", "/about", "/contact", "/login", `/posts/${posts[0].id}`]) {
+    for (const path of ["/", "/art", "/echoof", "/echoof?view=feed", "/about", "/contact", "/login", `/posts/${posts[0].id}`]) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "Site" });
       await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop"]);
@@ -125,7 +125,7 @@ test.describe("visitor", () => {
   });
 
   test("About link opens the about page, with nothing to edit", async ({ page }) => {
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "About" }).click();
     await expect(page).toHaveURL(/\/about$/);
     await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
@@ -135,7 +135,7 @@ test.describe("visitor", () => {
   });
 
   test("contact page sends a message; only the owner can edit its text", async ({ page }) => {
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Contact" }).click();
     await expect(page).toHaveURL(/\/contact$/);
     const send = page.getByRole("button", { name: "Send" });
@@ -152,13 +152,21 @@ test.describe("visitor", () => {
     expect(bad.status()).toBe(400);
   });
 
+  test("the gallery's old address forwards, filters and all", async ({ page }) => {
+    await page.goto("/gallery");
+    await expect(page).toHaveURL("/echoof");
+    await page.goto("/gallery?view=feed&type=writing");
+    await expect(page).toHaveURL("/echoof?view=feed&type=writing");
+    await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("admin API is locked", async ({ request }) => {
     const res = await request.post("/api/admin/posts", { data: { content: "nope" } });
     expect(res.status()).toBe(401);
   });
 
   test("gallery is the default view; feed is the other tab", async ({ page }) => {
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await expect(page.getByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Feed" }).click();
     await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
@@ -214,7 +222,7 @@ test.describe("owner", () => {
     // Delete the post
     page.once("dialog", (d) => d.accept());
     await page.locator("article", { hasText: caption }).getByRole("button", { name: "Delete post" }).click();
-    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page).toHaveURL(/\/echoof$/);
     await expect(page.locator("article", { hasText: caption })).toHaveCount(0);
   });
 
@@ -265,7 +273,7 @@ test.describe("owner", () => {
     await dialog.getByRole("button", { name: "Post", exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     const tile = page.locator(`a:has(img[alt="${alt}"])`);
     await expect(tile).toHaveCSS("border-radius", "50%");
     const box = await tile.boundingBox();
@@ -290,7 +298,7 @@ test.describe("owner", () => {
     await tile.click();
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Delete post" }).click();
-    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page).toHaveURL(/\/echoof$/);
   });
 
   test("the about page's text and image can be added, edited and removed", async ({ page }) => {
@@ -449,7 +457,7 @@ test.describe("owner", () => {
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
-    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page).toHaveURL(/\/echoof$/);
   });
 });
 
@@ -457,7 +465,7 @@ test.describe("desktop timeline", () => {
   test("jumps to a month and back to latest", async ({ page, isMobile }) => {
     test.skip(isMobile, "timeline is desktop-only");
     // Feed view: CI's two timeline fixtures are text-only posts, which the gallery grid leaves out
-    await page.goto("/gallery?view=feed");
+    await page.goto("/echoof?view=feed");
     await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true"); // page loaded
     const timeline = page.getByRole("complementary", { name: "Timeline" });
     const months = timeline.locator("li button");
@@ -473,13 +481,13 @@ test.describe("desktop timeline", () => {
 
   test("is hidden on phones", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phone-only check");
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await expect(page.getByRole("complementary", { name: "Timeline" })).toBeHidden();
   });
 
   test("on phones is a month in the top bar that jumps to a month and back to latest", async ({ page, isMobile }) => {
     const picker = page.getByRole("combobox", { name: "Timeline: jump to a month" });
-    await page.goto("/gallery?view=feed");
+    await page.goto("/echoof?view=feed");
     await expect(page.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true"); // page loaded
     if (!isMobile) return expect(picker).toBeHidden();
 
@@ -505,7 +513,7 @@ test.describe("desktop timeline", () => {
     await expect(page.locator("[data-created]").first()).toHaveAttribute("data-created", new RegExp("^" + months[0]));
     await expect(picker).toHaveValue(months[0]);
 
-    await page.goto("/gallery");
+    await page.goto("/echoof");
     await expect(picker).toBeVisible();
     await page.setViewportSize({ width: 320, height: 568 });
     await noHorizontalScroll(page);

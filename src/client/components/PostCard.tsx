@@ -19,7 +19,7 @@ export function Linkified({ text, tags }: { text: string; tags?: "gallery" | "fe
         ) : tags ? (
           splitTags(p).map((s, j) =>
             "tag" in s ? (
-              <Link key={`${i}-${j}`} to={`/gallery?${tags === "feed" ? "view=feed&" : ""}tags=${encodeURIComponent(`#${s.tag}`)}`} className="text-link hover:underline">
+              <Link key={`${i}-${j}`} to={`/echoof?${tags === "feed" ? "view=feed&" : ""}tags=${encodeURIComponent(`#${s.tag}`)}`} className="text-link hover:underline">
                 {s.raw}
               </Link>
             ) : (

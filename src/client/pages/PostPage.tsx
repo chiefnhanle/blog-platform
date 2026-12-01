@@ -46,7 +46,7 @@ export function PostPage() {
     list.current.scrollTop = list.current.scrollHeight;
   }, [detail]);
 
-  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/gallery"));
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/echoof"));
 
   return (
     <>
@@ -63,7 +63,7 @@ export function PostPage() {
         // row stops the grid from growing to fit every comment.
         <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10">
           <div className={`${column} ${noBar} min-w-0 lg:h-full lg:[&>article]:border-b-0 lg:[&>article]:pt-0`}>
-            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/gallery")} />
+            <PostCard post={detail.post} profile={profile} detail onDeleted={() => navigate("/echoof")} />
           </div>
           <aside aria-label="Comments" className="lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:border-l lg:border-line lg:pl-6">
             <div

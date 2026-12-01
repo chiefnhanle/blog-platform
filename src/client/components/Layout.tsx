@@ -18,14 +18,14 @@ export function Layout() {
   const logout = async () => {
     await api.logout();
     await refresh();
-    navigate("/gallery");
+    navigate("/echoof");
   };
 
   const posted = (post: Post) => {
     setComposing(false);
     refresh(); // post count
     // Show the new post in the feed (the gallery tab is the default)
-    navigate("/gallery?view=feed");
+    navigate("/echoof?view=feed");
     // Home listens for this and puts the post at the top of the feed
     setTimeout(() => window.dispatchEvent(new CustomEvent("post-created", { detail: post })), 0);
   };
@@ -35,7 +35,7 @@ export function Layout() {
   // The gallery and feed fill the window on a computer: 4rem in from the left, up to
   // the timeline on the right (14rem kept for it on xl), at most 1600px wide
   // and centred once the window is wider than that.
-  const gallery = location.pathname === "/gallery"; // both tabs
+  const gallery = location.pathname === "/echoof"; // both tabs
   const width = gallery
     ? "lg:mx-16 lg:max-w-none xl:mr-56 xl:ml-[max(4rem,calc((100vw_-_1600px_-_14rem)/2))] xl:max-w-[1600px]"
     : wide

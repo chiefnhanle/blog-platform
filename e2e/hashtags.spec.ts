@@ -41,11 +41,11 @@ test("only the owner gets hashtags; category filters still work for visitors", a
     // Clicking one filters the gallery from the post page, and the feed from the feed
     const link = page.getByRole("link", { name: "#" + secret });
     await link.click();
-    await expect(page).toHaveURL("/gallery?tags=%23" + secret);
+    await expect(page).toHaveURL("/echoof?tags=%23" + secret);
     await expect(page.getByRole("button", { name: "Clear tag filter" })).toContainText("#" + secret);
-    await page.goto("/gallery?view=feed");
+    await page.goto("/echoof?view=feed");
     await link.click();
-    await expect(page).toHaveURL("/gallery?view=feed&tags=%23" + secret);
+    await expect(page).toHaveURL("/echoof?view=feed&tags=%23" + secret);
     await expect(page.locator("article")).toHaveCount(1);
     await expect(page.locator("article")).toContainText(word);
 
@@ -61,20 +61,20 @@ test("only the owner gets hashtags; category filters still work for visitors", a
     await expect(visitor.locator("article p").first()).toHaveText(word);
 
     const card = visitor.locator("article", { hasText: word });
-    await visitor.goto("/gallery?view=feed&" + cat.key + "=" + tag);
+    await visitor.goto("/echoof?view=feed&" + cat.key + "=" + tag);
     await expect(card).toHaveCount(1);
-    await visitor.goto("/gallery?view=feed&" + cat.key + "=" + other.tag);
+    await visitor.goto("/echoof?view=feed&" + cat.key + "=" + other.tag);
     await expect(visitor.getByRole("button", { name: "Feed" })).toBeVisible();
     await visitor.waitForLoadState("networkidle");
     await expect(card).toHaveCount(0);
 
     // Old tag links don't filter or show the tag
-    await visitor.goto("/gallery?view=feed&tags=%23" + secret);
+    await visitor.goto("/echoof?view=feed&tags=%23" + secret);
     await expect(card).toHaveCount(1);
     await expect(visitor.getByText(secret)).toHaveCount(0);
 
     // Signing out in the feed hides tags already on screen
-    await page.goto("/gallery?view=feed");
+    await page.goto("/echoof?view=feed");
     await expect(page.locator("article", { hasText: word })).toContainText("#" + secret);
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.getByRole("button", { name: "Feed" }).click();

@@ -4,7 +4,7 @@ import { LiquidMetal } from "../components/LiquidMetal";
 import { SiteNav } from "../components/SiteNav";
 import { useWordmark } from "../components/Wordmark";
 
-const GALLERY_URL = "/gallery";
+const GALLERY_URL = "/echoof";
 const ART_URL = "/lamb";
 
 // ---------------------------------------------------------------- page
