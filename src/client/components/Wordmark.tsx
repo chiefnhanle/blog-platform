@@ -24,13 +24,11 @@ export function useWordmark() {
 
   return {
     echo: (
-      <span className="splash-echo-glow">
-        <span
-          className={current ? "splash-echo-text splash-echo-mask" : "splash-echo-text"}
-          style={current ? { backgroundImage: `url("${current}")` } : undefined}
-        >
-          Echo of
-        </span>
+      <span
+        className={current ? "splash-echo-text splash-echo-mask" : "splash-echo-text"}
+        style={current ? { backgroundImage: `url("${current}")` } : undefined}
+      >
+        Echo of
       </span>
     ),
     lamb: (
