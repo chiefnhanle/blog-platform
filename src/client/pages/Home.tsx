@@ -97,7 +97,7 @@ export function Home() {
       {/* Gallery / Feed switcher with the site name (home link) in the middle */}
       <div ref={tabsAnchor} className="-mt-3 sm:-mt-6" />
       <div
-        className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] border-b border-line transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
+        className={`sticky top-0 z-10 mb-8 grid h-[84px] grid-cols-[1fr_auto_1fr] transition-colors ${stuck ? "bg-bg/90 backdrop-blur" : ""}`}
       >
         <ViewTab icon="grid" label="Gallery" active={view === "gallery"} onClick={() => setParam("view", null)} />
         <div className="flex min-w-0 flex-col items-center">
@@ -129,7 +129,7 @@ export function Home() {
         <>
           <CategoryFilters categories={profile.categories} value={(key) => params.get(key) ?? ""} onChange={(key, tag) => setParam(key, tag || null)} />
           {tagTerms.length > 0 && (
-            <div className="border-b border-line px-4 py-2">
+            <div className="px-4 py-2">
               <button
                 onClick={() => setParam("tags", null)}
                 aria-label="Clear tag filter"
@@ -261,7 +261,7 @@ function CategoryFilters({
   const usable = categories.filter((c) => c.options.length > 0); // a new category shows once it has options
   if (usable.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 px-4 py-4 lg:grid-cols-4">
       {usable.map((c) => (
         <CategorySelect key={c.key} label={c.label} options={c.options} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
       ))}
@@ -330,7 +330,7 @@ function LayoutBar({
 }) {
   if (!editing) {
     return (
-      <div className="flex justify-end border-b border-line px-4 py-2">
+      <div className="flex justify-end px-4 py-2">
         <Button variant="outline" onClick={onEdit} className="flex items-center gap-1.5 py-1.5 text-sm">
           <Icon name="layout" size={16} /> Edit layout
         </Button>
@@ -338,7 +338,7 @@ function LayoutBar({
     );
   }
   return (
-    <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur">
+    <div className="sticky top-[84px] z-10 flex flex-wrap items-center gap-2 bg-bg/90 px-4 py-2 backdrop-blur">
       <p className="mr-auto text-sm text-muted">Pick a shape, use − / +, or drag a corner to resize.</p>
       {error && <p className="w-full text-sm text-red-500">{error}</p>}
       <Button variant="outline" onClick={onCancel} disabled={saving} className="py-1.5 text-sm">
