@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 // ---------------------------------------------------------------- settings
 
 /** How fast the metal flows. */
-const SPEED = 0.45;
+const SPEED = 0.36;
 /** Drawn small and stretched to fit: it's smooth, so it looks the same and costs far less. */
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
@@ -59,7 +59,7 @@ const vec3 LIGHT = vec3(0.890, 0.904, 0.918);
 // Each step bends the surface by the one before, which is what makes it look liquid
 float height(vec2 p) {
   for (float i = 1.0; i < 5.0; i++) {
-    p += 0.55 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
+    p += 0.48 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
   }
   return 0.5 * (sin(p.x) + sin(p.y));
 }
@@ -83,9 +83,10 @@ vec2 rippleSlope(vec2 q) {
 void main() {
   vec2 q = 3.4 * gl_FragCoord.xy / max(size.x, size.y);
   vec2 p = q + vec2(0.0, 0.15 * time);
-  const float e = 0.01;
-  float h = height(p);
-  vec2 slope = vec2(height(p + vec2(e, 0.0)) - h, height(p + vec2(0.0, e)) - h) / e;
+  // Measured over a wide step, and steep parts eased off, so folds round over instead of creasing
+  const float e = 0.1;
+  vec2 slope = vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e);
+  slope /= 1.0 + 0.22 * length(slope);
   slope += rippleSlope(q);
   vec3 normal = normalize(vec3(-slope * 1.5, 1.0));
 
@@ -94,7 +95,7 @@ void main() {
   float up = 0.5 + 0.5 * dot(normal.xy, normalize(vec2(-0.45, 1.0)));
   vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.42, up));
   vec3 sky = mix(LIGHT, MID, smoothstep(0.55, 0.82, up));
-  vec3 metal = mix(ground, sky, smoothstep(0.36, 0.66, up));
+  vec3 metal = mix(ground, sky, smoothstep(0.32, 0.7, up));
 
   // Bright glints where the surface faces the light
   float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 18.0);
