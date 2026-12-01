@@ -38,6 +38,17 @@ const PULL = {
   flowBackSeconds: 1.4,
 };
 
+/** Slow, soft rings left behind by the cursor as it drags the metal. */
+const RIPPLE = {
+  strength: 0.16,
+  lifeSeconds: 3.2,
+  /** Shortest time and distance (px) between rings */
+  everyMs: 160,
+  everyPx: 18,
+};
+/** Enough that a ring has faded before its slot is needed again */
+const MAX_RIPPLES = Math.ceil((RIPPLE.lifeSeconds * 1000) / RIPPLE.everyMs) + 1;
+
 // ---------------------------------------------------------------- shader
 
 const VERTEX = `#version 300 es
@@ -55,6 +66,8 @@ uniform float time;
 uniform vec2 cursor; // as in q
 uniform vec2 drag; // how far the metal under it has been dragged
 uniform float hold; // how strongly it's held, 0 to 1
+uniform vec3 ripples[${MAX_RIPPLES}]; // where each started (as in q), and its age in seconds
+uniform int rippleCount; // how many of them are in use
 out vec4 color;
 
 const vec3 DARK = vec3(0.615, 0.641, 0.671);
@@ -76,6 +89,23 @@ vec2 unpull(vec2 q) {
   return q + near * (hold * float(${PULL.gather}) * away - drag);
 }
 
+// How the ripples tilt the surface: each is a few waves in a band that spreads out and dies away
+vec2 rippleSlope(vec2 q) {
+  vec2 slope = vec2(0.0);
+  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+    if (i >= rippleCount) break;
+    float age = ripples[i].z;
+    vec2 away = q - ripples[i].xy;
+    float r = length(away);
+    float x = r - 0.42 * age; // distance from the front of the wave
+    if (abs(x) > 0.7) continue; // too far from it to show
+    float band = exp(-11.0 * x * x) * smoothstep(0.0, 0.08, r);
+    float fade = smoothstep(0.0, 0.2, age) * exp(-0.8 * age) * (1.0 - smoothstep(0.6, 1.0, age / float(${RIPPLE.lifeSeconds})));
+    slope += fade * band * sin(17.0 * x) * away / max(r, 0.001);
+  }
+  return float(${RIPPLE.strength}) * slope;
+}
+
 void main() {
   vec2 q = 3.4 * gl_FragCoord.xy / max(size.x, size.y);
   vec2 p = unpull(q) + vec2(0.0, 0.15 * time);
@@ -83,6 +113,7 @@ void main() {
   const float e = 0.1;
   vec2 slope = vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e);
   slope /= 1.0 + 0.22 * length(slope);
+  slope += rippleSlope(q);
   vec3 normal = normalize(vec3(-slope * 1.5, 1.0));
 
   // What's reflected, from the ground (0) up to the sky (1): darkest just below the
@@ -101,7 +132,7 @@ void main() {
 
 /**
  * The silver background of every page but the art page: slowly flowing liquid metal
- * that the cursor pulls at.
+ * that the cursor pulls at and ripples.
  * Where it can't be drawn (no GPU), .splash-metal's own still chrome shows instead.
  */
 export function LiquidMetal() {
@@ -135,14 +166,25 @@ function startMetal(box: HTMLElement): () => void {
   const uCursor = gl.getUniformLocation(program, "cursor");
   const uDrag = gl.getUniformLocation(program, "drag");
   const uHold = gl.getUniformLocation(program, "hold");
+  const uRipples = gl.getUniformLocation(program, "ripples");
+  const uRippleCount = gl.getUniformLocation(program, "rippleCount");
 
   let held = false; // the cursor is over the page, or a finger is down
   let hold = 0;
   const cursor = { x: 0, y: 0 }; // px
   const metal = { x: 0, y: 0 }; // the metal it took hold of, flowing after it
+  let ripples: { x: number; y: number; born: number }[] = []; // px, oldest first
+  const places = new Float32Array(MAX_RIPPLES * 3);
+  const addRipple = (x: number, y: number) => {
+    const now = performance.now();
+    const last = ripples.at(-1);
+    if (last && (now - last.born < RIPPLE.everyMs || Math.hypot(x - last.x, y - last.y) < RIPPLE.everyPx)) return;
+    ripples.push({ x, y, born: now });
+  };
   const onPointer = (e: PointerEvent) => {
     cursor.x = e.clientX;
     cursor.y = e.clientY;
+    addRipple(cursor.x, cursor.y);
     if (!held && hold < 0.05) Object.assign(metal, cursor); // a fresh hold
     held = true;
   };
@@ -170,6 +212,10 @@ function startMetal(box: HTMLElement): () => void {
     gl.uniform2f(uCursor, cursor.x * unit, (h - cursor.y) * unit);
     gl.uniform2f(uDrag, x * ease, y * ease);
     gl.uniform1f(uHold, hold);
+    ripples = ripples.filter((r) => now - r.born < RIPPLE.lifeSeconds * 1000).slice(-MAX_RIPPLES);
+    ripples.forEach((r, i) => places.set([r.x * unit, (h - r.y) * unit, Math.max(0, now - r.born) / 1000], i * 3));
+    gl.uniform3fv(uRipples, places);
+    gl.uniform1i(uRippleCount, ripples.length);
   };
   const events: [EventTarget, string, EventListener][] = [
     [window, "pointermove", onPointer as EventListener],
