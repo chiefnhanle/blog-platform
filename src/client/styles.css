@@ -193,7 +193,8 @@ html.splash-page body {
 
 /* "Lamb" swelling out of the sheet, in the same steel. Two copies of the word: behind
    (::before), the rounded letters, shaded by the filter in Wordmark.tsx; in front, only
-   the moving shine, on its own layer so the filter isn't recomputed as it moves. */
+   the moving light, on its own layer so the filter isn't recomputed as it moves: the tone
+   of the liquid metal behind, or a shine of its own where there's none (the art page). */
 .splash-lamb {
   --lamb-chrome: linear-gradient(178deg, #f1f4f7 14%, #b9c0c8 34%, #78808a 50%, #4c545e 57%, #6d757f 65%, #99a1aa 76%, #757d87 86%, #5a626c 100%);
   position: relative;
@@ -233,6 +234,12 @@ html.splash-page body {
   background-size: 100% 300%;
   will-change: transform; /* own layer */
   animation: splash-lamb-shine 14s ease-in-out infinite alternate;
+}
+/* --tone is kept up to date by LiquidMetal.tsx */
+html.metal-flowing .splash-lamb-face {
+  background-image: var(--tone);
+  background-size: 100% 100%;
+  animation: none;
 }
 @keyframes splash-lamb-shine {
   from {

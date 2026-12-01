@@ -8,6 +8,18 @@ const SPEED = 0.45;
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
 
+/** Silver letters go light and dark with the metal behind them (toneLettering). */
+const TONE = {
+  /** How bright the metal is (0-255) where the letters are darkest and lightest */
+  from: 150,
+  to: 228,
+  /** How strongly they're darkened and lightened, at most. Lightening is less, to keep them readable. */
+  dark: 0.6,
+  light: 0.22,
+  /** Places across each word where the metal is read */
+  stops: 9,
+};
+
 /** Rings that spread from the cursor (or a finger) as it moves, and slowly while it rests. */
 const RIPPLE = {
   strength: 1.1,
@@ -173,11 +185,14 @@ function startMetal(box: HTMLElement): () => void {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let frame = 0;
   let last = 0;
+  const readMetal = createReader(gl);
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
     if (now - last < FRAME_MS - 2) return; // 2ms slack, or a 60Hz screen would drop to 20 a second
     last = now;
     draw();
+    const pixels = readMetal();
+    if (pixels) toneLettering(pixels, box);
   };
 
   const resize = () => {
@@ -197,6 +212,7 @@ function startMetal(box: HTMLElement): () => void {
     window.removeEventListener("blur", onLeave);
     document.documentElement.removeEventListener("pointerleave", onLeave);
     canvas.remove(); // the still chrome is underneath
+    document.documentElement.classList.remove("metal-flowing");
   };
   canvas.addEventListener("webglcontextlost", stop); // phones can take the GPU back
 
@@ -204,6 +220,7 @@ function startMetal(box: HTMLElement): () => void {
   resize();
   observer.observe(box);
   if (!reduceMotion) {
+    document.documentElement.classList.add("metal-flowing");
     frame = requestAnimationFrame(loop);
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("pointerdown", onPointer, { passive: true });
@@ -215,6 +232,63 @@ function startMetal(box: HTMLElement): () => void {
     stop();
     gl.getExtension("WEBGL_lose_context")?.loseContext(); // browsers only allow a few at once
   };
+}
+
+interface Pixels {
+  width: number;
+  height: number;
+  /** RGBA, rows from the bottom up */
+  data: Uint8Array;
+}
+
+/**
+ * Reads the metal back without holding up the page: each call starts copying the frame
+ * just drawn, and a later call returns it once the GPU is done. Null until then.
+ */
+function createReader(gl: WebGL2RenderingContext): () => Pixels | null {
+  const buffer = gl.createBuffer();
+  let pixels: Pixels = { width: 0, height: 0, data: new Uint8Array() };
+  let copied: WebGLSync | null = null;
+  return () => {
+    let ready: Pixels | null = null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+    if (copied && gl.getSyncParameter(copied, gl.SYNC_STATUS) === gl.SIGNALED) {
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels.data);
+      ready = pixels;
+      gl.deleteSync(copied);
+      copied = null;
+    } else if (!copied) {
+      const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+      if (width !== pixels.width || height !== pixels.height) pixels = { width, height, data: new Uint8Array(width * height * 4) };
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, pixels.data.length, gl.STREAM_READ);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      copied = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    return ready;
+  };
+}
+
+/** Gives every silver word on screen the light and dark of the metal behind it, as --tone (styles.css). */
+function toneLettering({ width, height, data }: Pixels, box: HTMLElement) {
+  const clamp = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
+  // All measured before any is changed, so the page is only laid out once
+  const words = Array.from(document.querySelectorAll<HTMLElement>(".splash-lamb-face"), (el) => ({ el, rect: el.getBoundingClientRect() }));
+  for (const { el, rect } of words) {
+    if (rect.bottom < 0 || rect.top > box.clientHeight) continue;
+    const y = clamp((1 - (rect.top + rect.bottom) / 2 / box.clientHeight) * height, height - 1);
+    const colors = Array.from({ length: TONE.stops }, (_, i) => {
+      const x = clamp(((rect.left + (i / (TONE.stops - 1)) * rect.width) / box.clientWidth) * width, width - 1);
+      return toneColor(data[(y * width + x) * 4 + 1]); // it's grey: green is as good as any
+    });
+    el.style.setProperty("--tone", `linear-gradient(90deg, ${colors.join(", ")})`);
+  }
+}
+
+/** The see-through black or white to lay over letters on metal this bright. */
+function toneColor(brightness: number): string {
+  const t = Math.min(1, Math.max(0, (brightness - TONE.from) / (TONE.to - TONE.from))) * 2 - 1; // -1 dark to 1 light
+  return t < 0 ? `rgb(18 22 28 / ${(-t * TONE.dark).toFixed(3)})` : `rgb(255 255 255 / ${(t * TONE.light).toFixed(3)})`;
 }
 
 function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
