@@ -8,6 +8,20 @@ const SPEED = 0.45;
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
 
+/** Rings that spread from the cursor (or a finger) as it moves, and slowly while it rests. */
+const RIPPLE = {
+  strength: 1.1,
+  lifeSeconds: 2.6,
+  /** Shortest time and distance (px) between rings as the cursor moves */
+  everyMs: 110,
+  everyPx: 14,
+  /** Time between the softer rings under a resting cursor */
+  restMs: 1100,
+  restStrength: 0.45,
+};
+/** Enough that a ring has faded before its slot is needed again */
+const MAX_RIPPLES = Math.ceil((RIPPLE.lifeSeconds * 1000) / RIPPLE.everyMs) + 1;
+
 // ---------------------------------------------------------------- shader
 
 const VERTEX = `#version 300 es
@@ -22,6 +36,8 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 size;
 uniform float time;
+uniform vec3 ripples[${MAX_RIPPLES}]; // where it started (as in q), and its age in seconds
+uniform float strengths[${MAX_RIPPLES}]; // 0 = no ripple
 out vec4 color;
 
 const vec3 DARK = vec3(0.561, 0.588, 0.620);
@@ -36,11 +52,29 @@ float height(vec2 p) {
   return 0.5 * (sin(p.x) + sin(p.y));
 }
 
+// How the ripples tilt the surface: each is a few waves in a band that spreads out and dies away
+vec2 rippleSlope(vec2 q) {
+  vec2 slope = vec2(0.0);
+  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+    if (strengths[i] == 0.0) continue;
+    float age = ripples[i].z;
+    vec2 away = q - ripples[i].xy;
+    float r = length(away);
+    float x = r - 0.62 * age; // distance from the front of the wave
+    float band = exp(-14.0 * x * x) * smoothstep(0.0, 0.06, r);
+    float fade = smoothstep(0.0, 0.1, age) * exp(-1.1 * age) * (1.0 - smoothstep(0.6, 1.0, age / float(${RIPPLE.lifeSeconds})));
+    slope += strengths[i] * fade * band * sin(22.0 * x) * away / max(r, 0.001);
+  }
+  return slope;
+}
+
 void main() {
-  vec2 p = 3.4 * gl_FragCoord.xy / max(size.x, size.y) + vec2(0.0, 0.15 * time);
+  vec2 q = 3.4 * gl_FragCoord.xy / max(size.x, size.y);
+  vec2 p = q + vec2(0.0, 0.15 * time);
   const float e = 0.01;
   float h = height(p);
   vec2 slope = vec2(height(p + vec2(e, 0.0)) - h, height(p + vec2(0.0, e)) - h) / e;
+  slope += rippleSlope(q);
   vec3 normal = normalize(vec3(-slope * 1.5, 1.0));
 
   // What's reflected, from the ground (0) up to the sky (1): darkest just below the
@@ -58,7 +92,8 @@ void main() {
 // ---------------------------------------------------------------- component
 
 /**
- * The silver background of every page but the art page: slowly flowing liquid metal.
+ * The silver background of every page but the art page: slowly flowing liquid metal
+ * that ripples where the cursor is.
  * Where it can't be drawn (no GPU), .splash-metal's own still chrome shows instead.
  */
 export function LiquidMetal() {
@@ -88,10 +123,49 @@ function startMetal(box: HTMLElement): () => void {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const uSize = gl.getUniformLocation(program, "size");
   const uTime = gl.getUniformLocation(program, "time");
+  const uRipples = gl.getUniformLocation(program, "ripples");
+  const uStrengths = gl.getUniformLocation(program, "strengths");
+
+  // Slots are reused in turn. Anything older than a ripple's life counts as none.
+  const ripples = Array.from({ length: MAX_RIPPLES }, () => ({ x: 0, y: 0, born: -Infinity, strength: 0 }));
+  const places = new Float32Array(MAX_RIPPLES * 3);
+  const strengths = new Float32Array(MAX_RIPPLES);
+  let slot = 0;
+  let latest = { x: -Infinity, y: -Infinity, at: -Infinity }; // the last ripple
+  let resting: { x: number; y: number } | null = null; // where a mouse is, while it's over the page
+  const ripple = (x: number, y: number, strength: number, now: number) => {
+    ripples[slot] = { x, y, born: now, strength };
+    slot = (slot + 1) % MAX_RIPPLES;
+    latest = { x, y, at: now };
+  };
+  const onPointer = (e: PointerEvent) => {
+    const now = performance.now();
+    resting = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null;
+    const near = Math.hypot(e.clientX - latest.x, e.clientY - latest.y) < RIPPLE.everyPx;
+    if (now - latest.at < RIPPLE.everyMs || (near && e.type === "pointermove")) return;
+    ripple(e.clientX, e.clientY, RIPPLE.strength, now);
+  };
+  const onLeave = () => {
+    resting = null;
+  };
+  const setRipples = (now: number) => {
+    if (resting && now - latest.at > RIPPLE.restMs) ripple(resting.x, resting.y, RIPPLE.restStrength, now);
+    const { clientWidth: w, clientHeight: h } = box;
+    const unit = 3.4 / Math.max(w, h, 1); // px to the shader's q, which counts up from the bottom left
+    ripples.forEach((r, i) => {
+      const age = Math.max(0, (now - r.born) / 1000);
+      const alive = age < RIPPLE.lifeSeconds;
+      strengths[i] = alive ? r.strength : 0;
+      places.set(alive ? [r.x * unit, (h - r.y) * unit, age] : [0, 0, 0], i * 3);
+    });
+    gl.uniform3fv(uRipples, places);
+    gl.uniform1fv(uStrengths, strengths);
+  };
 
   // The same clock for every page, so the metal doesn't jump when moving between them
   const draw = () => {
     gl.uniform2f(uSize, canvas.width, canvas.height);
+    setRipples(performance.now());
     gl.uniform1f(uTime, reduceMotion ? 0 : (performance.now() / 1000) * SPEED);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -118,6 +192,10 @@ function startMetal(box: HTMLElement): () => void {
   const stop = () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
+    window.removeEventListener("pointermove", onPointer);
+    window.removeEventListener("pointerdown", onPointer);
+    window.removeEventListener("blur", onLeave);
+    document.documentElement.removeEventListener("pointerleave", onLeave);
     canvas.remove(); // the still chrome is underneath
   };
   canvas.addEventListener("webglcontextlost", stop); // phones can take the GPU back
@@ -125,7 +203,13 @@ function startMetal(box: HTMLElement): () => void {
   box.append(canvas);
   resize();
   observer.observe(box);
-  if (!reduceMotion) frame = requestAnimationFrame(loop);
+  if (!reduceMotion) {
+    frame = requestAnimationFrame(loop);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("pointerdown", onPointer, { passive: true });
+    window.addEventListener("blur", onLeave);
+    document.documentElement.addEventListener("pointerleave", onLeave);
+  }
 
   return () => {
     stop();
