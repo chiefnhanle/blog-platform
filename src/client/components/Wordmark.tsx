@@ -42,7 +42,7 @@ export function useWordmark() {
     support: (
       <>
         <BulgeFilter id="lamb-bulge" em={em} />
-        <BulgeFilter id="echo-bulge" em={em} bend={0.07} />
+        <BulgeFilter id="echo-bulge" em={em} bend={0.035} />
         {/* Preload every image so a cut never lands on a blank frame */}
         <div hidden aria-hidden="true">
           {images.map((src) => (
@@ -100,15 +100,15 @@ function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend?: numb
       <filter id={id} x="-10%" y="-15%" width="120%" height="130%" colorInterpolationFilters="sRGB">
         <feGaussianBlur in="SourceAlpha" stdDeviation={em * 0.03} result="height" />
         {bend > 0 && bendPicture(em, bend)}
-        <feDiffuseLighting in="height" surfaceScale={em * 0.036} diffuseConstant={1.15} lightingColor="#fff">
+        <feDiffuseLighting in="height" surfaceScale={em * 0.018} diffuseConstant={1.15} lightingColor="#fff">
           {light}
         </feDiffuseLighting>
         {/* Smooths the grain the 8-bit height map leaves in the light */}
         <feGaussianBlur stdDeviation={em * 0.006} edgeMode="duplicate" result="shade" />
         <feSpecularLighting
           in="height"
-          surfaceScale={em * 0.036}
-          specularConstant={0.4}
+          surfaceScale={em * 0.018}
+          specularConstant={0.2}
           specularExponent={45}
           lightingColor="#fff"
         >
