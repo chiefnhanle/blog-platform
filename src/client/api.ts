@@ -1,5 +1,6 @@
 import type { PostLayout } from "../shared/layout";
-import { LIMITS, type About, type ArtVideo, type Category, type Comment, type MediaKind, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
+import type { TextBlock } from "../shared/richtext";
+import { LIMITS, type ArtVideo, type Category, type Comment, type MediaKind, type OwnerPage, type OwnerPageName, type Post, type PostDetail, type PostPage, type Profile, type TimelineMonth } from "../shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -24,9 +25,6 @@ export const api = {
   like: (postId: string, liked: boolean) =>
     request<{ likeCount: number }>(`/posts/${postId}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
 
-  /** The owner's text above the contact form */
-  contactText: () => request<{ text: string }>("/contact"),
-  saveContactText: (text: string) => request<{ text: string }>("/admin/contact", { method: "PUT", body: json({ text }) }),
   /** Emails the owner */
   contact: (body: { name: string; email: string; message: string; turnstileToken: string }) =>
     request<{ ok: true }>("/contact", { method: "POST", body: json(body) }),
@@ -64,18 +62,23 @@ export const api = {
   setArtVideo: (mediaId: string) => request<{ video: ArtVideo }>("/admin/art", { method: "PUT", body: json({ mediaId }) }),
   uploadArtVideo,
   removeArtVideo: () => request<{ video: null }>("/admin/art", { method: "DELETE" }),
-  about: () => request<About>("/about"),
-  /** Saves the text, plus a new image, or none (null); undefined keeps the current one */
-  updateAbout: (text: string, alt: string, image?: { blob: Blob; width: number; height: number } | null) => {
+  /** The owner's words and image on the about or contact page */
+  ownerPage: (page: OwnerPageName) => request<OwnerPage>(`/${page}`),
+  /** Saves everything, plus a new image, or none (null); undefined keeps the current one */
+  updateOwnerPage: (
+    page: OwnerPageName,
+    content: { blocks: TextBlock[]; alt: string; imageSize: number | null; image?: { blob: Blob; width: number; height: number } | null },
+  ) => {
     const form = new FormData();
-    form.set("text", text);
-    form.set("alt", alt);
-    if (image) {
-      form.set("image", image.blob);
-      form.set("width", String(image.width));
-      form.set("height", String(image.height));
-    } else if (image === null) form.set("removeImage", "1");
-    return request<About>("/admin/about", { method: "PUT", body: form });
+    form.set("rich", JSON.stringify(content.blocks));
+    form.set("alt", content.alt);
+    form.set("imageSize", content.imageSize === null ? "" : String(content.imageSize));
+    if (content.image) {
+      form.set("image", content.image.blob);
+      form.set("width", String(content.image.width));
+      form.set("height", String(content.image.height));
+    } else if (content.image === null) form.set("removeImage", "1");
+    return request<OwnerPage>(`/admin/${page}`, { method: "PUT", body: form });
   },
   updateProfile: (form: FormData) => request("/admin/profile", { method: "PUT", body: form }),
 };

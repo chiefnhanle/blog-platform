@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LIMITS, type Profile } from "../../shared/types";
 import { api } from "../api";
 import { useTurnstile } from "../components/Comments";
-import { Linkified } from "../components/PostCard";
+import { OwnerContent } from "../components/OwnerContent";
 import { Button, Spinner } from "../components/ui";
-import { SilverTitle } from "../components/SilverTitle";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 
-/** The owner's own words, then a form whose messages are emailed to the owner. */
+/** The owner's own words and image, then a form whose messages are emailed to the owner. */
 export function Contact() {
   const { profile } = useProfile();
   return (
@@ -16,12 +15,11 @@ export function Contact() {
       <div className="mb-8 flex justify-center">
         <HomeLink />
       </div>
-      <SilverTitle text="Contact" className="mb-6" />
+      <OwnerContent page="contact" title="Contact" />
       {profile ? (
-        <>
-          <ContactText isAdmin={profile.isAdmin} />
+        <div className="mt-6">
           <ContactForm profile={profile} />
-        </>
+        </div>
       ) : (
         <Spinner />
       )}
@@ -30,76 +28,6 @@ export function Contact() {
 }
 
 const field = "w-full rounded-md border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent";
-
-/** Text above the form. The owner can edit it right here; visitors see nothing if it's empty. */
-function ContactText({ isAdmin }: { isAdmin: boolean }) {
-  const [text, setText] = useState<string | null>(null); // null = loading
-  const [draft, setDraft] = useState<string | null>(null); // null = not editing
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .contactText()
-      .then((r) => setText(r.text))
-      .catch((e) => setError((e as Error).message));
-  }, []);
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      setText((await api.saveContactText(draft ?? "")).text);
-      setDraft(null);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (draft !== null) {
-    return (
-      <form onSubmit={save} className="mb-6 space-y-3">
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={LIMITS.contactText}
-          rows={8}
-          autoFocus
-          aria-label="Text above the form"
-          className={field}
-        />
-        {error && <p className="text-[14px] text-red-500">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => (setDraft(null), setError(null))}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
-          </Button>
-        </div>
-      </form>
-    );
-  }
-
-  return (
-    <>
-      {text && (
-        <p className="mb-6 text-[17px] leading-relaxed break-words whitespace-pre-wrap">
-          <Linkified text={text} />
-        </p>
-      )}
-      {error && isAdmin && <p className="mb-6 text-[14px] text-red-500">{error}</p>}
-      {isAdmin && text !== null && (
-        <Button variant="outline" onClick={() => setDraft(text)} className="mb-6 py-1.5 text-sm">
-          {text ? "Edit text" : "Add text here"}
-        </Button>
-      )}
-    </>
-  );
-}
 
 function ContactForm({ profile }: { profile: Profile }) {
   const [name, setName] = useState("");

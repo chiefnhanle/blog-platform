@@ -1,6 +1,7 @@
 // Shapes returned by /api/*, shared by the Worker and the React app.
 
 import type { PostLayout } from "./layout";
+import type { TextBlock } from "./richtext";
 
 export interface Profile {
   handle: string;
@@ -70,11 +71,16 @@ export interface ArtVideo {
   posterUrl: string | null;
 }
 
-/** The about page */
-export interface About {
+/** What the owner put on the about page, or above the form on the contact page */
+export interface OwnerPage {
+  /** The same words without their formatting */
   text: string;
-  image: { url: string; alt: string; width: number; height: number } | null;
+  blocks: TextBlock[];
+  /** size: width as a % of the column; null = its own size, up to the column */
+  image: { url: string; alt: string; width: number; height: number; size: number | null } | null;
 }
+
+export type OwnerPageName = "about" | "contact";
 
 export interface PostPage {
   posts: Post[];
@@ -96,9 +102,8 @@ export const LIMITS = {
   videoSeconds: 60, // longest video Media Transformations will output
   artVideoBytes: 500 * 1024 * 1024, // art page only: bigger or longer videos are stored and played as they are
   artPartBytes: 20 * 1024 * 1024, // ...and sent in pieces, as Cloudflare caps each request at 100 MB
-  aboutText: 10_000,
-  aboutAlt: 300,
-  contactText: 5000, // the owner's text above the form
+  pageText: { about: 10_000, contact: 5000 }, // the owner's text on those pages
+  pageAlt: 300,
   contactName: 80,
   contactEmail: 254,
   contactMessage: 5000,

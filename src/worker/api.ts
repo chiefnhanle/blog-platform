@@ -1,7 +1,8 @@
 import { Hono, type Context } from "hono";
 import { CategoryError, cleanCategories, DEFAULT_CATEGORIES } from "../shared/categories";
 import { cleanLayout } from "../shared/layout";
-import { LIMITS, type About, type ArtVideo, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
+import { cleanBlocks, cleanImageSize, fromPlainText, plainText, type TextBlock } from "../shared/richtext";
+import { LIMITS, type ArtVideo, type OwnerPage, type OwnerPageName, type PostDetail, type Profile, type TimelineMonth } from "../shared/types";
 import { endSession, isAdmin, requireAdmin, safeEqual, startSession } from "./auth";
 import { getPost, getSettings, listComments, listPosts, setSetting, type Reader } from "./db";
 import type { Env } from "./env";
@@ -94,34 +95,58 @@ api.get("/art", async (c) => {
   return c.json({ video: row ? toArtVideo(row, new URL(c.req.url).origin) : null });
 });
 
-interface AboutImage {
+interface PageImage {
   key: string;
   alt: string;
   width: number;
   height: number;
+  size?: number | null;
 }
 
-/** The about page's image: an R2 key and its details, in the about_image setting. */
-function readAboutImage(s: Record<string, string>): AboutImage | null {
-  if (!s.about_image) return null;
+// The about and contact pages: each has settings <page>_text (plain words), <page>_rich (the same
+// with formatting, as JSON; missing for text saved before there was any) and <page>_image.
+
+/** The page's image: an R2 key and its details. */
+function readPageImage(s: Record<string, string>, page: OwnerPageName): PageImage | null {
+  const value = s[`${page}_image`];
+  if (!value) return null;
   try {
-    return JSON.parse(s.about_image) as AboutImage;
+    return JSON.parse(value) as PageImage;
   } catch {
     return null;
   }
 }
 
-function toAbout(text: string, image: AboutImage | null, origin: string): About {
+function readPageBlocks(s: Record<string, string>, page: OwnerPageName): TextBlock[] {
+  try {
+    const rich = s[`${page}_rich`];
+    if (rich) return cleanBlocks(JSON.parse(rich));
+  } catch {
+    // Fall back to the plain words
+  }
+  return fromPlainText(s[`${page}_text`] ?? "");
+}
+
+function toOwnerPage(blocks: TextBlock[], image: PageImage | null, origin: string): OwnerPage {
   return {
-    text,
-    image: image && { url: mediaUrl(origin, image.key), alt: image.alt, width: image.width, height: image.height },
+    text: plainText(blocks),
+    blocks,
+    image: image && {
+      url: mediaUrl(origin, image.key),
+      alt: image.alt,
+      width: image.width,
+      height: image.height,
+      size: cleanImageSize(image.size),
+    },
   };
 }
 
-api.get("/about", async (c) => {
-  const s = await getSettings(c.env.DB);
-  return c.json(toAbout(s.about_text ?? "", readAboutImage(s), new URL(c.req.url).origin));
-});
+for (const page of ["about", "contact"] as const) {
+  api.get(`/${page}`, async (c) => {
+    const s = await getSettings(c.env.DB);
+    return c.json(toOwnerPage(readPageBlocks(s, page), readPageImage(s, page), new URL(c.req.url).origin));
+  });
+}
 
 function readCategories(s: Record<string, string>) {
   if (!s.categories) return DEFAULT_CATEGORIES;
@@ -222,11 +247,6 @@ api.post("/posts/:id/like", async (c) => {
 });
 
 // ---------------------------------------------------------------- contact
-
-api.get("/contact", async (c) => {
-  const s = await getSettings(c.env.DB);
-  return c.json({ text: s.contact_text ?? "" });
-});
 
 // Emails the owner. Nothing is stored; replying to the email answers the visitor.
 api.post("/contact", async (c) => {
@@ -468,36 +488,45 @@ api.put("/admin/profile", async (c) => {
   return c.json({ ok: true });
 });
 
-api.put("/admin/about", async (c) => {
-  const form = await c.req.formData();
-  const text = form.get("text");
-  const alt = form.get("alt");
-  if (typeof text !== "string" || typeof alt !== "string") return c.json({ error: "No text" }, 400);
-  // Browsers send line breaks in forms as CRLF
-  const cleanText = text.replace(/\r\n/g, "\n").trim();
-  if (cleanText.length > LIMITS.aboutText) return c.json({ error: "The text is too long" }, 400);
-
-  const old = readAboutImage(await getSettings(c.env.DB));
-  let image = form.get("removeImage") ? null : old;
-  const file = form.get("image");
-  if (file instanceof File && file.size > 0) {
-    const width = Number(form.get("width"));
-    const height = Number(form.get("height"));
-    if (!(width > 0 && height > 0)) return c.json({ error: "No image size" }, 400);
+for (const page of ["about", "contact"] as const) {
+  api.put(`/admin/${page}`, async (c) => {
+    const form = await c.req.formData().catch(() => null);
+    const rich = form?.get("rich");
+    const alt = form?.get("alt");
+    if (!form || typeof rich !== "string" || typeof alt !== "string") return c.json({ error: "No text" }, 400);
+    let blocks: TextBlock[];
     try {
-      image = { key: await putImage(c.env, file, "about"), alt: "", width, height };
-    } catch (e) {
-      return c.json({ error: (e as Error).message }, 400);
+      blocks = cleanBlocks(JSON.parse(rich));
+    } catch {
+      return c.json({ error: "Bad text" }, 400);
     }
-  }
-  if (image) image = { ...image, alt: alt.trim().slice(0, LIMITS.aboutAlt) };
+    const text = plainText(blocks);
+    const max = LIMITS.pageText[page];
+    if (text.length > max) return c.json({ error: `The text is too long (${text.length} of ${max} characters)` }, 400);
 
-  await setSetting(c.env.DB, "about_text", cleanText);
-  await setSetting(c.env.DB, "about_image", image ? JSON.stringify(image) : "");
-  // Only once nothing points at it
-  if (old && old.key !== image?.key) await c.env.MEDIA.delete(old.key);
-  return c.json(toAbout(cleanText, image, new URL(c.req.url).origin));
-});
+    const old = readPageImage(await getSettings(c.env.DB), page);
+    let image = form.get("removeImage") ? null : old;
+    const file = form.get("image");
+    if (file instanceof File && file.size > 0) {
+      const width = Number(form.get("width"));
+      const height = Number(form.get("height"));
+      if (!(width > 0 && height > 0)) return c.json({ error: "No image size" }, 400);
+      try {
+        image = { key: await putImage(c.env, file, page), alt: "", width, height };
+      } catch (e) {
+        return c.json({ error: (e as Error).message }, 400);
+      }
+    }
+    if (image) image = { ...image, alt: alt.trim().slice(0, LIMITS.pageAlt), size: cleanImageSize(form.get("imageSize")) };
+
+    await setSetting(c.env.DB, `${page}_text`, text);
+    await setSetting(c.env.DB, `${page}_rich`, JSON.stringify(blocks));
+    await setSetting(c.env.DB, `${page}_image`, image ? JSON.stringify(image) : "");
+    // Only once nothing points at it
+    if (old && old.key !== image?.key) await c.env.MEDIA.delete(old.key);
+    return c.json(toOwnerPage(blocks, image, new URL(c.req.url).origin));
+  });
+}
 
 // Put a video uploaded with /admin/video on the art page, replacing the current one.
 api.put("/admin/art", async (c) => {
@@ -584,14 +613,6 @@ api.delete("/admin/art", async (c) => {
   await c.env.DB.prepare("DELETE FROM settings WHERE key = 'art_media_id'").run();
   if (old) await deleteArtMedia(c.env, old);
   return c.json({ video: null });
-});
-
-api.put("/admin/contact", async (c) => {
-  const body = await c.req.json<{ text?: unknown }>().catch(() => null);
-  if (typeof body?.text !== "string") return c.json({ error: "Bad request" }, 400);
-  const text = body.text.trim().slice(0, LIMITS.contactText);
-  await setSetting(c.env.DB, "contact_text", text);
-  return c.json({ text });
 });
 
 api.put("/admin/categories", async (c) => {

@@ -88,6 +88,13 @@ const ICONS = {
   minus: "icon-[lucide--minus]",
   resize: "icon-[lucide--move-diagonal-2]",
   layout: "icon-[lucide--layout-dashboard]",
+  bold: "icon-[lucide--bold]",
+  italic: "icon-[lucide--italic]",
+  underline: "icon-[lucide--underline]",
+  alignLeft: "icon-[lucide--align-left]",
+  alignCenter: "icon-[lucide--align-center]",
+  alignRight: "icon-[lucide--align-right]",
+  clearFormat: "icon-[lucide--remove-formatting]",
 } as const;
 
 export type IconName = keyof typeof ICONS;

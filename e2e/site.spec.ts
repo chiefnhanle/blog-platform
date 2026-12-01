@@ -140,7 +140,7 @@ test.describe("visitor", () => {
     await expect(page).toHaveURL(/\/contact$/);
     const send = page.getByRole("button", { name: "Send" });
     await expect(send).toBeDisabled();
-    await expect(page.getByRole("button", { name: /text/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
     await noHorizontalScroll(page);
     await page.getByLabel("Name").fill("A visitor");
     await page.getByLabel("Your email").fill("visitor@example.com");
@@ -335,6 +335,70 @@ test.describe("owner", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Nothing here yet.")).toBeVisible();
     expect((await page.request.get(url)).status()).toBe(404);
+  });
+
+  test("text can be formatted and images sized on the about and contact pages", async ({ page }) => {
+    await signIn(page);
+    for (const [path, name] of [["/about", "About"], ["/contact", "Contact"]]) {
+      const before = await (await page.request.get(`/api${path}`)).json();
+      test.skip(before.text !== "" || before.image !== null, `would replace the local ${name} page`);
+      await page.goto(path);
+      await page.getByRole("button", { name: "Edit" }).click();
+      const box = page.getByLabel(`${name} text`);
+      const bar = page.getByRole("toolbar", { name: "Text formatting" });
+
+      // Two lines: the first bold, huge and centred, the second plain <b> that must stay as words
+      await box.click();
+      await page.keyboard.type("Title line");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("<b>not bold</b>");
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("Home");
+      await page.keyboard.press("Shift+End");
+      await bar.getByRole("button", { name: "Bold" }).click();
+      await expect(bar.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
+      await bar.getByLabel("Text size").selectOption("huge");
+      await bar.getByRole("button", { name: "Centre" }).click();
+
+      await page.getByLabel(`${name} image file`).setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png() });
+      await page.getByPlaceholder("Describe this image (alt text)").fill("A sized tile");
+      await page.getByLabel("Image size").fill("50");
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      await page.reload();
+
+      const title = page.locator(".rich-text").getByText("Title line");
+      await expect(title).toHaveCSS("font-weight", "700");
+      expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(30);
+      await expect(title).toHaveCSS("text-align", "center");
+      await expect(page.getByText("<b>not bold</b>")).toHaveCSS("font-weight", "400");
+      const img = page.getByRole("img", { name: "A sized tile" });
+      const ratio = await img.evaluate((el) => el.clientWidth / el.parentElement!.clientWidth);
+      expect(ratio).toBeCloseTo(0.5, 1);
+      await noHorizontalScroll(page);
+      const saved = await (await page.request.get(`/api${path}`)).json();
+      expect(saved.blocks).toEqual([
+        { align: "center", runs: [{ text: "Title line", bold: true, size: "huge" }] },
+        { runs: [{ text: "<b>not bold</b>" }] },
+      ]);
+
+      // Opening it again without changes keeps it all; resizing alone is a change
+      await page.getByRole("button", { name: "Edit" }).click();
+      await page.getByLabel("Image size").fill("80");
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      const again = await (await page.request.get(`/api${path}`)).json();
+      expect(again.blocks).toEqual(saved.blocks);
+      expect(again.image.size).toBe(80);
+
+      // Clean up
+      await page.getByRole("button", { name: "Edit" }).click();
+      await page.getByRole("button", { name: "Remove image" }).click();
+      await page.getByLabel(`${name} text`).fill("");
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+      expect(await (await page.request.get(`/api${path}`)).json()).toEqual({ text: "", blocks: [], image: null });
+    }
   });
 
   test("a large art video uploads in pieces, plays back byte for byte, and is deleted when removed", async ({ page }) => {
