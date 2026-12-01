@@ -4,7 +4,6 @@ import type { Category, Post, Profile, TimelineMonth } from "../../shared/types"
 import { api } from "../api";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
-import { SilverPage } from "../components/SilverPage";
 import { Button, Icon, Spinner, type IconName } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
@@ -82,7 +81,6 @@ export function Home() {
 
   return (
     <div className="relative">
-      <SilverPage />
       <Timeline
         onJump={async (month) => {
           await feed.jumpTo(month ? startOfNextMonth(month) : null);

@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useProfile } from "../profile";
 import { Composer } from "./Composer";
 import { OwnerBar } from "./OwnerBar";
+import { SilverPage } from "./SilverPage";
 import { SiteNav } from "./SiteNav";
 import { Icon } from "./ui";
 
@@ -45,6 +46,7 @@ export function Layout() {
 
   return (
     <div className={`mx-auto flex min-h-dvh max-w-[680px] flex-col px-4 ${width} ${bottom}`}>
+      <SilverPage />
       <div className="h-6 shrink-0 sm:h-10" />
       {/* The links sit at the bottom of the window when the page is short */}
       <main className={`flex-1 ${wide ? "lg:flex lg:min-h-0 lg:flex-col" : ""}`}>
