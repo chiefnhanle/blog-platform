@@ -29,8 +29,8 @@ export function Gallery({
   const withPhotos = posts.filter((p) => p.media.length > 0);
   if (withPhotos.length === 0) return <p className="p-10 text-center text-muted">No photos yet.</p>;
   return (
-    // The gap is the border between posts: it scales with the screen, from 6px on phones to 16px on wide screens
-    <div className="mt-1 flex flex-wrap items-center gap-[clamp(6px,1.1vw,16px)] [--tile:6.5rem] sm:[--tile:12rem]">
+    // The gap is the border between posts: it scales with the screen, from 12px on phones to 32px on wide screens
+    <div className="mt-1 flex flex-wrap items-center gap-[clamp(12px,2.4vw,32px)] [--tile:6.5rem] sm:[--tile:12rem]">
       {withPhotos.map((post) => {
         const layout = layouts?.[post.id] ?? post.layout;
         return edit ? (
