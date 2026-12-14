@@ -91,7 +91,8 @@ export function Home() {
   const shown = feed.posts?.filter((p) => picked.every((o) => p.tags.includes(o.tag)) && matchesTags(p, tagTerms)) ?? null;
 
   return (
-    <div className="relative">
+    // The gallery is labelled like a drawing: small spaced capitals throughout (styles.css)
+    <div className={`relative ${view === "gallery" ? "drawing-labels" : ""}`}>
       <Timeline months={months} onJump={jump} />
       {/* Single-owner site: no visible profile card, but keep a heading for screen readers */}
       <h1 className="sr-only">{profile.displayName}</h1>

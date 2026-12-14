@@ -825,3 +825,15 @@ html.art-page body {
   outline: 2px solid #ffffff;
   outline-offset: 4px;
 }
+
+/* The gallery (Home.tsx): every word in spaced capitals, like the labels on an architectural
+   drawing, the same as the Gallery and Feed tabs. What you type stays as you typed it. */
+.drawing-labels {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 500;
+}
+.drawing-labels :is(input, textarea, select) {
+  text-transform: none;
+  letter-spacing: normal;
+}
