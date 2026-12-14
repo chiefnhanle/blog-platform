@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { COMMENTS_ON } from "../src/client/features";
 import { cleanCommentStyle, PLAIN_STYLE } from "../src/shared/commentStyle";
 
 const PASSWORD = process.env.ADMIN_PASSWORD ?? "change-me";
@@ -14,6 +15,7 @@ test("comment styles that aren't on the lists become plain", () => {
 });
 
 test("visitors can comment with their own picture and style; deleting the comment deletes the picture", async ({ page, browser }) => {
+  test.skip(!COMMENTS_ON, "comments are hidden (COMMENTS_ON in src/client/features.ts)");
   test.slow(); // waits for the bot check, and loads the page twice
   const admin = page.request;
   expect((await admin.post("/api/login", { data: { password: PASSWORD } })).ok()).toBe(true);
@@ -86,6 +88,7 @@ test("visitors can comment with their own picture and style; deleting the commen
 });
 
 test("visitors can edit their own comments, and nobody else's", async ({ page, browser }) => {
+  test.skip(!COMMENTS_ON, "comments are hidden (COMMENTS_ON in src/client/features.ts)");
   test.slow(); // waits for the bot check
   const admin = page.request;
   expect((await admin.post("/api/login", { data: { password: PASSWORD } })).ok()).toBe(true);

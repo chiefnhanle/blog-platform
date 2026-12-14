@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deflateSync } from "node:zlib";
+import { COMMENTS_ON } from "../src/client/features";
 
 const PASSWORD = process.env.ADMIN_PASSWORD ?? "change-me";
 
@@ -246,23 +247,27 @@ test.describe("owner", () => {
     await card.getByRole("button", { name: "Unlike", exact: true }).click();
     await expect(card.getByRole("button", { name: "Like", exact: true })).toContainText("Like");
 
-    // Open the post and comment anonymously from a separate, signed-out browser context
-    await card.getByRole("link").first().click();
+    // Open the post
+    await card.locator('a[href^="/posts/"]').first().click();
     const postUrl = page.url();
-    const visitor = await context.browser()!.newContext();
-    const vpage = await visitor.newPage();
-    await vpage.goto(postUrl);
-    await vpage.getByPlaceholder("Leave a comment").fill("lovely shot");
-    await vpage.getByRole("button", { name: "Comment", exact: true }).click();
-    await expect(vpage.locator("article", { hasText: "lovely shot" })).toBeVisible();
-    await expect(vpage.locator("article", { hasText: "lovely shot" })).toContainText("Anonymous");
-    await visitor.close();
 
-    // Owner hides the comment
-    await page.reload();
-    const comment = page.locator("article", { hasText: "lovely shot" });
-    await comment.getByTitle("Hide").click();
-    await expect(comment).toContainText("(hidden)");
+    // Comment anonymously from a separate, signed-out browser context, then the owner hides it
+    if (COMMENTS_ON) {
+      const visitor = await context.browser()!.newContext();
+      const vpage = await visitor.newPage();
+      await vpage.goto(postUrl);
+      await vpage.getByPlaceholder("Leave a comment").fill("lovely shot");
+      await vpage.getByRole("button", { name: "Comment", exact: true }).click();
+      await expect(vpage.locator("article", { hasText: "lovely shot" })).toBeVisible();
+      await expect(vpage.locator("article", { hasText: "lovely shot" })).toContainText("Anonymous");
+      await visitor.close();
+
+      // Owner hides the comment
+      await page.reload();
+      const comment = page.locator("article", { hasText: "lovely shot" });
+      await comment.getByTitle("Hide").click();
+      await expect(comment).toContainText("(hidden)");
+    }
 
     // Delete the post
     page.once("dialog", (d) => d.accept());

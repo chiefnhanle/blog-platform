@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { COMMENTS_ON } from "../src/client/features";
 
 const PASSWORD = process.env.ADMIN_PASSWORD ?? "change-me";
 
 test("visitors and the owner, as EoL, can like and answer comments", async ({ page, browser }) => {
+  test.skip(!COMMENTS_ON, "comments are hidden (COMMENTS_ON in src/client/features.ts)");
   test.slow(); // waits for the bot check
   const admin = page.request;
   expect((await admin.post("/api/login", { data: { password: PASSWORD } })).ok()).toBe(true);

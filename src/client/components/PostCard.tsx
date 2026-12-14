@@ -6,6 +6,7 @@ import { splitTags, stripTags } from "../../shared/tags";
 import { Composer } from "./Composer";
 import { Sheet } from "./Sheet";
 import { LikeButton } from "./LikeButton";
+import { COMMENTS_ON } from "../features";
 import { Icon, fullDate, timeAgo } from "./ui";
 
 /** With `tags` (the page to filter), #tags link to its posts with that tag. */
@@ -416,11 +417,15 @@ export function PostCard({
         )}
         <MediaGrid media={post.media} detail={detail} />
         <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
-          <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
-            <Icon name="comment" size={17} />
-            {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
-          </Link>
-          <span>·</span>
+          {COMMENTS_ON && (
+            <>
+              <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
+                <Icon name="comment" size={17} />
+                {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
+              </Link>
+              <span>·</span>
+            </>
+          )}
           <LikeButton
             initiallyLiked={hasLiked(post.id)}
             initialCount={post.likeCount}
