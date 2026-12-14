@@ -172,11 +172,17 @@ html.splash-page body {
     transform 0.35s ease,
     opacity 0.35s ease;
 }
-.splash-echo:focus-visible > * {
+.splash-echo:focus-visible > *,
+.splash-echo.is-pressed > * {
   transform: scale(0.965);
 }
-.splash-echo:focus-visible .splash-lamb::after {
+.splash-echo:focus-visible .splash-lamb::after,
+.splash-echo.is-pressed .splash-lamb::after {
   opacity: 0.6;
+}
+/* Touch has no hover: the same sink while a finger is on it (Splash.tsx) */
+.splash-echo {
+  -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
   .splash-echo:hover > * {
