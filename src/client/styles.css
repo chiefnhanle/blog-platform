@@ -7,8 +7,8 @@
      Only the dark art page is, behind its video. */
   --color-black: #2b2e32;
 
-  /* The one font, everywhere. Arial is the stand-in on devices without Helvetica. */
-  --font-sans: Helvetica, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* The one font, everywhere. Plain Helvetica, then Arial, stand in on devices without Helvetica Neue. */
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: var(--font-sans);
   --font-serif: var(--font-sans);
 

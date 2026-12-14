@@ -2,7 +2,7 @@
 // stays readable on the silver pages and no CSS of theirs is ever used.
 
 export const COMMENT_FONTS = {
-  plain: { label: "Helvetica", css: "inherit" },
+  plain: { label: "Helvetica Neue", css: "inherit" },
   serif: { label: "Georgia", css: "Georgia, 'Times New Roman', serif" },
   typewriter: { label: "Typewriter", css: "'Courier New', Courier, monospace" },
   script: { label: "Handwriting", css: "'Segoe Script', 'Snell Roundhand', 'Bradley Hand', cursive" },
