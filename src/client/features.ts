@@ -4,4 +4,4 @@
  */
 
 /** Comments: the count and link under each post, and the comments and comment box on the post page. */
-export const COMMENTS_ON = false;
+export const COMMENTS_ON = true;
