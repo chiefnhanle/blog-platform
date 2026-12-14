@@ -407,7 +407,7 @@ export function PostCard({
   const content = profile.isAdmin ? post.content : stripTags(post.content);
 
   return (
-    <article className={`py-5 sm:py-6 ${detail ? "border-b border-line" : ""}`}>
+    <article className={detail ? "border-b border-line py-5 sm:py-6" : "py-10 sm:py-14" /* the feed: plenty of room between posts */}>
       <div className={detail ? undefined : "mx-auto max-sm:w-full!"} style={detail ? undefined : { width: feedWidth(post.media) }}>
         {content && (
           <p className={`whitespace-pre-wrap break-words leading-relaxed ${detail ? "text-xl" : "text-[17px]"}`}>
