@@ -836,7 +836,7 @@ html.art-page body {
   outline-offset: 4px;
 }
 
-/* The gallery (Home.tsx): every word in spaced capitals, like the labels on an architectural
+/* The gallery and feed (Home.tsx): every word in spaced capitals, like the labels on an architectural
    drawing, the same as the Gallery and Feed tabs. What you type stays as you typed it. */
 .drawing-labels {
   text-transform: uppercase;
