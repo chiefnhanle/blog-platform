@@ -69,13 +69,15 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
   const m0 = media[0];
   // The feed sizes posts to fit the window (feedWidth), so nothing needs cropping there
   const aspect = m0.width && m0.height ? { aspectRatio: `${Math.max(m0.width / m0.height, detail ? 0.75 : 0)}` } : undefined;
+  // Square corners in the feed; the open post keeps its rounded frame
+  const corners = detail ? "rounded-xl" : "";
   return (
     <>
       {media.some((m) => m.kind === "page") ? (
         <PageScroller media={media} onOpen={setOpen} detail={detail} />
       ) : media.length === 1 && m0.kind === "video" ? (
         <div
-          className="relative mt-4 overflow-hidden rounded-xl border border-line bg-black first:mt-0"
+          className={`relative mt-4 overflow-hidden ${corners} border border-line bg-black first:mt-0`}
           style={aspect}
         >
           <Video m={m0} />
@@ -86,14 +88,14 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
             e.stopPropagation();
             setOpen(0);
           }}
-          className="relative mt-4 block w-full overflow-hidden rounded-xl border border-line bg-card first:mt-0"
+          className={`relative mt-4 block w-full overflow-hidden ${corners} border border-line bg-card first:mt-0`}
           style={aspect}
         >
           <img src={m0.url} alt={m0.alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
           {m0.alt && <AltBadge />}
         </button>
       ) : (
-        <Carousel media={media} onOpen={setOpen} />
+        <Carousel media={media} onOpen={setOpen} corners={corners} />
       )}
       {open !== null && <Lightbox media={media} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />}
     </>
@@ -130,7 +132,7 @@ function AltBadge() {
  * Sized to the first image (clamped like Instagram, 4:5 to 1.91:1); every slide
  * is shown whole (object-contain) so PDF pages are never cropped.
  */
-function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) => void }) {
+function Carousel({ media, onOpen, corners }: { media: MediaItem[]; onOpen: (i: number) => void; corners: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const m0 = media[0];
@@ -144,7 +146,7 @@ function Carousel({ media, onOpen }: { media: MediaItem[]; onOpen: (i: number) =
 
   return (
     <div
-      className="group relative mt-4 overflow-hidden rounded-xl border border-line bg-card first:mt-0"
+      className={`group relative mt-4 overflow-hidden ${corners} border border-line bg-card first:mt-0`}
       role="region"
       aria-roledescription="carousel"
       aria-label={`${media.length} images`}
@@ -236,7 +238,7 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
 
   return (
     <div
-      className={`relative mx-auto mt-4 overflow-hidden rounded-xl first:mt-0 [--doc-h:75dvh] ${detail ? "lg:[--doc-h:calc(100dvh_-_20rem)]" : ""}`}
+      className={`relative mx-auto mt-4 overflow-hidden first:mt-0 [--doc-h:75dvh] ${detail ? "rounded-xl lg:[--doc-h:calc(100dvh_-_20rem)]" : ""}`}
       style={{ width: `min(100%, calc(var(--doc-h) * ${ratio}))`, aspectRatio: `${ratio}` }}
       role="region"
       aria-roledescription="document"
