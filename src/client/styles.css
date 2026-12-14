@@ -289,8 +289,9 @@ html.splash-page body {
   white-space: nowrap;
 }
 
-/* Every button: pills raised gently from the sheet, lit from the top left. Almost flat silver,
-   with the shading kept to a thin band at the edges. Pressed, or with something picked (-in), they sink into it. */
+/* Every button: see-through pills, only their bevelled edges drawn, lit from the top left, so the
+   moving metal shows through them. Pressed, or with something picked (-in), the bevel turns and
+   they sink into it. On the dark art page they're filled silver instead (below). */
 @layer components {
   .chrome-button {
     display: inline-flex;
@@ -307,13 +308,13 @@ html.splash-page body {
   border-radius: 9999px;
   color: #30343a; /* on the art page too, where --color-fg can be white */
   cursor: pointer;
-  background: linear-gradient(178deg, #c2c8cd, #b8bec4);
+  background: transparent;
   box-shadow:
-    inset 1px 1px 1px rgb(255 255 255 / 0.6),
-    inset 1px 2px 2px rgb(255 255 255 / 0.3),
-    inset -1px -1px 1px rgb(58 64 72 / 0.22),
-    inset -1px -2px 3px rgb(58 64 72 / 0.16),
-    0 0 1px rgb(58 64 72 / 0.55),
+    inset 1px 1px 1px rgb(255 255 255 / 0.75),
+    inset 1px 2px 3px rgb(255 255 255 / 0.35),
+    inset -1px -1px 1px rgb(58 64 72 / 0.3),
+    inset -1px -2px 3px rgb(58 64 72 / 0.2),
+    0 0 1px rgb(58 64 72 / 0.6),
     0 1px 2px rgb(58 64 72 / 0.25);
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
   transition:
@@ -328,13 +329,22 @@ html.splash-page body {
 .chrome-button:active,
 .chrome-button[aria-pressed="true"],
 .chrome-button-in {
-  background: linear-gradient(178deg, #abb2b9, #b3b9c0);
+  background: transparent;
   box-shadow:
     inset 1px 1px 2px rgb(58 64 72 / 0.45),
     inset 1px 2px 3px rgb(58 64 72 / 0.25),
     inset -1px -1px 2px rgb(255 255 255 / 0.3),
     0 0 1px rgb(58 64 72 / 0.5),
     1px 1px 1px rgb(255 255 255 / 0.45);
+}
+/* No metal behind them on the art page: filled silver, as they used to be everywhere */
+.art .chrome-button {
+  background: linear-gradient(178deg, #c2c8cd, #b8bec4);
+}
+.art .chrome-button:active,
+.art .chrome-button[aria-pressed="true"],
+.art .chrome-button-in {
+  background: linear-gradient(178deg, #abb2b9, #b3b9c0);
 }
 /* A photo (--photo) under the same raised edges, darkened for white text */
 .chrome-button-photo,
