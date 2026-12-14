@@ -49,14 +49,6 @@ body {
   }
 }
 
-/* Post page on desktop: the window itself doesn't scroll; the post and the
-   comments each scroll inside their own column (Instagram-style). */
-@media (min-width: 1024px) {
-  html.lock-scroll {
-    overflow: hidden;
-  }
-}
-
 /* ---------------------------------------------------------------- landing page (Splash.tsx)
    Liquid metal whatever the system theme, with "Lamb" raised out of it. The metal
    flows; the images in "Echo of" hard-cut. */
@@ -171,6 +163,23 @@ html.splash-page body {
 .splash-echo {
   display: block;
   cursor: pointer;
+}
+/* Hover: the lettering nudges up and right, to show it's a link */
+.splash-echo > * {
+  transition: transform 0.25s ease;
+}
+.splash-echo:focus-visible > * {
+  transform: translate(0.03em, -0.04em);
+}
+@media (hover: hover) {
+  .splash-echo:hover > * {
+    transform: translate(0.03em, -0.04em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-echo > * {
+    transition: none;
+  }
 }
 
 /* Swollen like "Lamb", by the filter in Wordmark.tsx, which also bends the image */
