@@ -414,10 +414,6 @@ export function PostCard({
         )}
         <MediaGrid media={post.media} detail={detail} />
         <footer className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
-          <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
-            {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
-          </Link>
-          <span>·</span>
           <Link to={`/posts/${post.id}`} className="flex items-center gap-1.5 whitespace-nowrap hover:text-fg">
             <Icon name="comment" size={17} />
             {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
@@ -442,6 +438,12 @@ export function PostCard({
               </button>
             </div>
           )}
+          {/* The date on a line of its own, under the comment and like counts */}
+          <div className="basis-full">
+            <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
+              {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}
+            </Link>
+          </div>
         </footer>
       </div>
       {editing && profile.isAdmin && (
