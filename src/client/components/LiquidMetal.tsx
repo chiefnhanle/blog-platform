@@ -58,15 +58,19 @@ uniform vec3 ripples[${MAX_RIPPLES}]; // where each started (as in q), and its a
 uniform int rippleCount; // how many of them are in use
 out vec4 color;
 
-const vec3 DARK = vec3(0.588, 0.614, 0.645);
-const vec3 MID = vec3(0.722, 0.746, 0.771);
-const vec3 LIGHT = vec3(0.826, 0.842, 0.859);
+// Chrome mirrors a bright, slightly blue sky above the horizon and a darker, warmer ground
+// below it, with a hard edge between them. DARK, just under the horizon, is as dark as
+// the text on it allows (4.5:1 with --color-muted).
+const vec3 SKY = vec3(0.735, 0.778, 0.842);
+const vec3 HORIZON = vec3(0.895, 0.910, 0.932);
+const vec3 DARK = vec3(0.575, 0.612, 0.660);
+const vec3 GROUND = vec3(0.735, 0.738, 0.735);
 
 // Each step bends the surface by the one before, which is what makes it look liquid.
 // Few and gentle, so it rolls rather than folding into creases.
 float height(vec2 p) {
   for (float i = 1.0; i < 4.0; i++) {
-    p += 0.46 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
+    p += 0.52 / i * sin(i * 1.25 * p.yx + time * vec2(0.9, 0.7) + i * vec2(1.7, 4.1));
   }
   return 0.5 * (sin(p.x) + sin(p.y));
 }
@@ -101,20 +105,23 @@ void main() {
   // Measured over a wide step, and steep parts eased off, so every fold is rounded
   const float e = 0.2;
   vec2 slope = vec2(height(p + vec2(e, 0.0)) - height(p - vec2(e, 0.0)), height(p + vec2(0.0, e)) - height(p - vec2(0.0, e))) / (2.0 * e);
-  slope /= 1.0 + 0.22 * length(slope);
+  slope /= 1.0 + 0.16 * length(slope);
   slope += rippleSlope(q);
-  vec3 normal = normalize(vec3(-slope * 1.1, 1.0));
+  vec3 normal = normalize(vec3(-slope * 1.45, 1.0));
 
-  // What's reflected, from the ground (0) up to the sky (1): darkest just below the
-  // horizon and brightest just above it, as in chrome
+  // What's reflected, from the ground (0) up to the sky (1). The horizon sits a little below
+  // flat, so the calm metal is bright and the swells dip into crisp dark bands, as in chrome
   float up = 0.5 + 0.5 * dot(normal.xy, normalize(vec2(-0.45, 1.0)));
-  vec3 ground = mix(MID, DARK, smoothstep(0.0, 0.42, up));
-  vec3 sky = mix(LIGHT, MID, smoothstep(0.58, 1.0, up));
-  vec3 metal = mix(ground, sky, smoothstep(0.29, 0.71, up));
+  float h = up - 0.48;
+  vec3 sky = mix(HORIZON, SKY, smoothstep(0.0, 0.4, h));
+  vec3 ground = mix(DARK, GROUND, smoothstep(0.0, 0.35, -h));
+  vec3 metal = mix(ground, sky, smoothstep(-0.03, 0.03, h));
 
-  // Bright glints where the surface faces the light
-  float glint = pow(max(dot(normal, normalize(vec3(-0.35, 0.55, 0.76))), 0.0), 10.0);
-  color = vec4(mix(metal, vec3(0.92), 0.45 * glint), 1.0);
+  // A tight, white-hot glint where the surface faces the light, in a softer sheen
+  vec3 light = normalize(vec3(-0.35, 0.55, 0.76));
+  float facing = max(dot(normal, light), 0.0);
+  float glint = 0.75 * pow(facing, 60.0) + 0.22 * pow(facing, 8.0);
+  color = vec4(mix(metal, vec3(0.99), min(glint, 1.0)), 1.0);
 }`;
 
 // ---------------------------------------------------------------- component
