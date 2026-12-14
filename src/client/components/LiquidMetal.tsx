@@ -28,7 +28,7 @@ const PULL = {
 
 /** Slow, soft rings left behind by the cursor as it drags the metal. */
 const RIPPLE = {
-  strength: 0.24,
+  strength: 0.18,
   lifeSeconds: 3.2,
   /** Shortest time and distance (px) between rings */
   everyMs: 160,

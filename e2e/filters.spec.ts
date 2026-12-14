@@ -39,8 +39,8 @@ test("filters open a list of silver buttons; the owner puts photos behind the se
     await visitor.getByRole("button", { name: "Filter by seasons" }).click();
     const list = visitor.getByRole("group", { name: "Seasons" });
     await expect(list.getByRole("button")).toHaveText(["Any", "Summer", "Winter"]);
-    await expect(list.getByRole("button", { name: "Summer" })).toHaveClass(/chrome-button-photo/);
-    await expect(list.getByRole("button", { name: "Winter" })).not.toHaveClass(/chrome-button-photo/);
+    await expect(list.getByRole("button", { name: "Summer" })).toHaveClass(/filter-choice-photo/);
+    await expect(list.getByRole("button", { name: "Winter" })).not.toHaveClass(/filter-choice-photo/);
     expect((await visitor.request.delete("/api/admin/option-photos/summer")).status()).toBe(401);
     await visitor.keyboard.press("ArrowDown");
     await visitor.keyboard.press("ArrowDown");

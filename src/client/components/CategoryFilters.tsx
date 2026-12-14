@@ -18,7 +18,7 @@ export function CategoryFilters({
   const usable = profile.categories.filter((c) => c.options.length > 0); // a new category shows once it has options
   if (usable.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-3 px-4 py-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 lg:grid-cols-4 lg:gap-x-10">
       {usable.map((c) => (
         <CategorySelect key={c.key} category={c} profile={profile} value={value(c.key)} onChange={(tag) => onChange(c.key, tag)} />
       ))}
@@ -27,8 +27,9 @@ export function CategoryFilters({
 }
 
 /**
- * A raised chrome button that opens a list of them. Nothing picked: raised, "Type: Any".
- * Picked: pressed in. In PHOTO_CATEGORY the choices have the owner's photos behind them.
+ * Plain text on a hairline that opens a plain list (styles: .filter-* in styles.css). Nothing picked:
+ * "TYPE  Any" in grey. Picked: the choice in full colour on a darker line. In PHOTO_CATEGORY the
+ * choices have the owner's photos behind them.
  */
 function CategorySelect({
   category: { key, label, options },
@@ -90,15 +91,14 @@ function CategorySelect({
         aria-label={`Filter by ${label.toLowerCase()}: ${current?.label ?? "Any"}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`chrome-button flex w-full items-center gap-1 px-4 py-2.5 text-left text-sm ${current || open ? "chrome-button-in" : ""}`}
+        className={`filter-trigger ${current || open ? "filter-trigger-on" : ""}`}
       >
-        <span className="min-w-0 flex-1 truncate">
-          {label}: <span className={current ? "font-semibold" : ""}>{current?.label ?? "Any"}</span>
-        </span>
-        <Icon name="chevronDown" size={16} />
+        <span className="filter-label">{label}</span>
+        <span className="min-w-0 flex-1 truncate">{current?.label ?? "Any"}</span>
+        <Icon name="chevronDown" size={14} className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div role="group" aria-label={label} className="absolute inset-x-0 top-full z-20 mt-2 space-y-2 rounded-3xl border border-line bg-card/95 p-2 shadow-lg backdrop-blur">
+        <div role="group" aria-label={label} className="filter-list">
           {[{ label: "Any", tag: "" }, ...options].map((o) => {
             const photo = hasPhotos ? profile.optionPhotos[o.tag] : undefined;
             const picked = o.tag === (current?.tag ?? "");
@@ -110,12 +110,10 @@ function CategorySelect({
                   aria-pressed={picked}
                   onClick={() => pick(o.tag)}
                   style={photo ? ({ "--photo": `url("${photo}")` } as CSSProperties) : undefined}
-                  className={`chrome-button flex w-full items-center gap-1.5 px-3 text-left text-sm ${photo ? "chrome-button-photo min-h-16" : "py-2.5"} ${
-                    picked ? "chrome-button-in font-semibold" : ""
-                  }`}
+                  className={`filter-choice ${photo ? "filter-choice-photo" : ""}`}
                 >
                   <span className="min-w-0 truncate">{o.label}</span>
-                  {picked && <Icon name="check" size={16} />}
+                  {picked && <Icon name="check" size={14} className="shrink-0" />}
                 </button>
                 {hasPhotos && profile.isAdmin && o.tag && <PhotoControls tag={o.tag} label={o.label} hasPhoto={!!photo} onError={setError} />}
               </div>

@@ -362,6 +362,99 @@ html.splash-page body {
   }
 }
 
+/* The category dropdowns above the gallery and feed (CategoryFilters.tsx): no buttons, just text on a
+   hairline, like the labels on a drawing. The list is plain rows between hairlines. */
+.filter-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.125rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.filter-trigger:hover,
+.filter-trigger-on {
+  color: var(--color-fg);
+  border-color: var(--color-fg);
+}
+.filter-trigger-on {
+  font-weight: 500;
+}
+.filter-label {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.filter-list {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 20;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.18);
+}
+.filter-choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.875rem;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+.filter-list > div + div {
+  border-top: 1px solid var(--color-line);
+}
+.filter-choice:hover,
+.filter-choice:focus-visible,
+.filter-choice[aria-pressed="true"] {
+  color: var(--color-fg);
+  background: var(--color-card);
+}
+.filter-choice[aria-pressed="true"] {
+  font-weight: 500;
+}
+.filter-choice:focus-visible,
+.filter-trigger:focus-visible {
+  outline: 1px solid var(--color-fg);
+  outline-offset: 2px;
+}
+/* A photo (--photo) behind the choice, darkened for white text */
+.filter-choice-photo,
+.filter-choice-photo:hover,
+.filter-choice-photo:focus-visible,
+.filter-choice-photo[aria-pressed="true"] {
+  min-height: 4rem;
+  color: #ffffff;
+  background:
+    linear-gradient(90deg, rgb(20 22 25 / 0.65), rgb(20 22 25 / 0.2)),
+    var(--photo) center / cover;
+}
+.filter-choice-photo:hover {
+  background:
+    linear-gradient(90deg, rgb(20 22 25 / 0.5), rgb(20 22 25 / 0.1)),
+    var(--photo) center / cover;
+}
+
 /* The owner's text and images on the about and contact pages (RichText.tsx), and where they're edited
    (DocumentEditor.tsx). The editor marks sizes with the browser's own <font size>. Big sizes shrink a
    little on phones. */

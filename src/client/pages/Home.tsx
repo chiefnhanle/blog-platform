@@ -5,7 +5,6 @@ import { api } from "../api";
 import { CategoryFilters } from "../components/CategoryFilters";
 import { Gallery } from "../components/Gallery";
 import { PostCard } from "../components/PostCard";
-import { SilverTitle } from "../components/SilverTitle";
 import { Button, Icon, Spinner } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
@@ -304,19 +303,16 @@ function LayoutBar({
   );
 }
 
-/** Silver button, pressed in while its view is showing. Just the icon on phones. */
-/** Silver title text. The view that's showing stands out; the other is fainter. */
+/** Silver button, pressed in while its view is showing. Small spaced capitals, like drawing labels. */
 function ViewTab({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
       aria-label={label}
-      className={`mb-1.5 flex h-10 cursor-pointer items-center self-end justify-self-center rounded-md px-1 transition-opacity sm:px-3 ${
-        active ? "" : "opacity-70 hover:opacity-100 focus-visible:opacity-100"
-      }`}
+      className="chrome-button mb-2.5 h-9 self-end justify-self-center px-3.5 text-[11px] font-medium tracking-[0.2em] uppercase sm:h-10 sm:px-6 sm:text-[12px]"
     >
-      <SilverTitle as="span" text={label} className="text-lg sm:text-2xl" />
+      {label}
     </button>
   );
 }
