@@ -17,7 +17,6 @@ interface PostRow {
   created_at: string;
   layout: string | null;
   comment_count: number;
-  like_count: number;
 }
 interface MediaRow {
   id: string;
@@ -42,8 +41,6 @@ interface CommentRow {
   by_owner: number;
   parent_id: string | null;
   reply_to: string | null;
-  like_count: number;
-  liked_by_owner: number;
 }
 
 /** Comments `c` visitors can see: not hidden, nor a reply to one that is. */
@@ -51,8 +48,7 @@ const SHOWN = "c.hidden = 0 AND NOT EXISTS (SELECT 1 FROM comments parent WHERE 
 
 const POST_SELECT = `
   SELECT p.id, p.content, p.created_at, p.layout,
-    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND ${SHOWN}) AS comment_count,
-    (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND ${SHOWN}) AS comment_count
   FROM posts p`;
 
 async function attachMedia(db: D1Database, origin: string, rows: PostRow[], reader: Reader): Promise<Post[]> {
@@ -84,7 +80,6 @@ async function attachMedia(db: D1Database, origin: string, rows: PostRow[], read
     createdAt: r.created_at,
     media: byPost.get(r.id) ?? [],
     commentCount: r.comment_count,
-    likeCount: r.like_count,
     layout: cleanLayout(parseJson(r.layout)),
   }));
 }
@@ -119,9 +114,7 @@ export async function getPost(db: D1Database, origin: string, reader: Reader, id
 export async function listComments(db: D1Database, origin: string, postId: string, includeHidden: boolean): Promise<Comment[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.*,
-        (SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id = c.id) AS like_count,
-        EXISTS (SELECT 1 FROM comment_likes l WHERE l.comment_id = c.id AND l.by_owner = 1) AS liked_by_owner
+      `SELECT c.*
       FROM comments c WHERE c.post_id = ? ${includeHidden ? "" : `AND ${SHOWN}`} ORDER BY c.created_at ASC`,
     )
     .bind(postId)
@@ -138,8 +131,6 @@ export async function listComments(db: D1Database, origin: string, postId: strin
     byOwner: r.by_owner === 1,
     parentId: r.parent_id,
     replyTo: r.reply_to,
-    likeCount: r.like_count,
-    likedByOwner: r.liked_by_owner === 1,
   }));
 }
 

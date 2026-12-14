@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
-import { api, hasLiked, rememberLike } from "../api";
+import { api } from "../api";
 import { splitTags, stripTags } from "../../shared/tags";
 import { Composer } from "./Composer";
 import { Sheet } from "./Sheet";
-import { LikeButton } from "./LikeButton";
 import { COMMENTS_ON } from "../features";
 import { Icon, fullDate, timeAgo } from "./ui";
 
@@ -423,18 +422,8 @@ export function PostCard({
                 <Icon name="comment" size={17} />
                 {post.commentCount > 0 ? post.commentCount : detail ? "0" : "Comment"}
               </Link>
-              <span>·</span>
             </>
           )}
-          <LikeButton
-            initiallyLiked={hasLiked(post.id)}
-            initialCount={post.likeCount}
-            like={async (liked) => {
-              const { likeCount } = await api.like(post.id, liked);
-              rememberLike(post.id, liked);
-              return likeCount;
-            }}
-          />
           {profile.isAdmin && (
             <div className="ml-auto flex gap-2">
               <button onClick={() => setEditing(true)} className="chrome-button p-2" aria-label="Edit post">
@@ -445,7 +434,7 @@ export function PostCard({
               </button>
             </div>
           )}
-          {/* The date on a line of its own, under the comment and like counts */}
+          {/* The date on a line of its own, under the comment count */}
           <div className="basis-full">
             <Link to={`/posts/${post.id}`} className="whitespace-nowrap hover:text-fg hover:underline" title={fullDate(post.createdAt)}>
               {detail ? fullDate(post.createdAt) : timeAgo(post.createdAt)}

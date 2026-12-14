@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { LIMITS, OWNER_NAME, type Comment, type Profile } from "../../shared/types";
-import { api, hasLikedComment, isOwnComment, rememberComment, rememberCommentLike } from "../api";
+import { api, isOwnComment, rememberComment } from "../api";
 import { useTurnstile } from "../turnstile";
 import { AvatarPicker, CommentInput, CommentText, loadLook, saveLook, StylePicker } from "./CommentLook";
-import { LikeButton } from "./LikeButton";
 import { Avatar, Button, Icon, fullDate, timeAgo, timeAgoInWords } from "./ui";
 
 export const commenterName = (c: Comment) => c.authorName || "Anonymous";
@@ -198,22 +197,9 @@ export function CommentItem({
         )}
         {!comment.hidden && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
-            <LikeButton
-              initiallyLiked={profile.isAdmin ? comment.likedByOwner : hasLikedComment(comment.id)}
-              initialCount={comment.likeCount}
-              like={async (liked) => {
-                const { likeCount } = await api.likeComment(comment.id, liked);
-                if (profile.isAdmin) onChange(); // shows or takes away "Liked by EoL"
-                else rememberCommentLike(comment.id, liked);
-                return likeCount;
-              }}
-              what="comment"
-              iconSize={15}
-            />
             <button onClick={onReply} aria-label={`Reply to ${name}`} aria-expanded={replying} className={`-my-1 cursor-pointer py-1 hover:text-fg ${replying ? "font-semibold text-fg" : ""}`}>
               Reply
             </button>
-            {comment.likedByOwner && <span>Liked by {OWNER_NAME}</span>}
           </div>
         )}
       </div>
