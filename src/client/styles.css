@@ -847,3 +847,7 @@ html.art-page body {
   text-transform: none;
   letter-spacing: normal;
 }
+/* "Echo of Lamb" keeps its own lettering, on the gallery and the feed alike */
+.drawing-labels .home-link {
+  text-transform: none;
+}
