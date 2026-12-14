@@ -30,29 +30,24 @@ export function Layout() {
     setTimeout(() => window.dispatchEvent(new CustomEvent("post-created", { detail: post })), 0);
   };
 
-  // A post page on desktop puts comments beside the photo, so it needs more room
-  const wide = location.pathname.startsWith("/posts/");
   // The gallery and feed fill the window on a computer: 4rem in from the left, up to
   // the timeline on the right (14rem kept for it on xl), at most 1600px wide
   // and centred once the window is wider than that.
   const gallery = location.pathname === "/echoof"; // both tabs
   const width = gallery
     ? "lg:mx-16 lg:max-w-none xl:mr-56 xl:ml-[max(4rem,calc((100vw_-_1600px_-_14rem)/2))] xl:max-w-[1600px]"
-    : wide
-      ? "lg:max-w-[1120px] lg:h-full"
-      : "";
+    : "";
   // Keeps the links clear of the floating owner bar
   const bottom = profile?.isAdmin ? "pb-20" : "pb-6 sm:pb-8";
 
   return (
-    // A post page on desktop is exactly one window tall: its columns scroll, not the page
-    <div className={`flex min-h-dvh flex-col ${wide ? "lg:h-dvh lg:min-h-0" : ""} ${bottom}`}>
+    <div className={`flex min-h-dvh flex-col ${bottom}`}>
       <SilverPage />
       {/* Takes up the spare height, so the links sit at the bottom of the window when the page is short */}
       <div className="min-h-0 flex-1">
         <div className={`mx-auto flex max-w-[680px] flex-col px-4 ${width}`}>
           <div className="h-6 shrink-0 sm:h-10" />
-          <main className={`flex-1 ${wide ? "lg:flex lg:min-h-0 lg:flex-col" : ""}`}>
+          <main className="flex-1">
             <Outlet />
           </main>
         </div>
