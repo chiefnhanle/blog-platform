@@ -114,7 +114,7 @@ export function BulgeFilter({ id, em, bend = 0 }: { id: string; em: number; bend
         </feSpecularLighting>
         <feGaussianBlur stdDeviation={em * 0.006} result="gloss" />
         {/* k2 is ambient light: it keeps the far edges grey, so they don't read as a cast side */}
-        <feComposite in={bend > 0 ? "bent" : "SourceGraphic"} in2="shade" operator="arithmetic" k1={0.82} k2={0.2} result="shaded" />
+        <feComposite in={bend > 0 ? "bent" : "SourceGraphic"} in2="shade" operator="arithmetic" k1={0.7} k2={0.36} result="shaded" />
         <feComposite in="gloss" in2="shaded" operator="over" />
         {/* Nothing outside the letters: no shadow on the page */}
         <feComposite in2="SourceAlpha" operator="in" />
@@ -143,15 +143,15 @@ export function ReliefFilter({ id, em }: { id: string; em: number }) {
           <feDistantLight azimuth={235} elevation={LAMP} />
         </feDiffuseLighting>
         <feGaussianBlur stdDeviation={edge * 0.25} edgeMode="duplicate" result="lit" />
-        {/* Brighter than flat becomes see-through white; darker, see-through near-black */}
+        {/* Brighter than flat becomes see-through white; darker, see-through dark grey */}
         <feColorMatrix in="lit" values={`0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.4 0 0 0 ${-2.4 * FLAT}`} result="light" />
-        <feColorMatrix in="lit" values={`0 0 0 0 0.07  0 0 0 0 0.085  0 0 0 0 0.11  -1.3 0 0 0 ${1.3 * FLAT}`} result="shade" />
+        <feColorMatrix in="lit" values={`0 0 0 0 0.2  0 0 0 0 0.22  0 0 0 0 0.25  -0.8 0 0 0 ${0.8 * FLAT}`} result="shade" />
         {/* The line: the letters, less themselves a little smaller */}
         <feGaussianBlur in="SourceAlpha" stdDeviation={Math.max(0.45, em * 0.006)} result="soft" />
         <feComponentTransfer in="soft" result="inside">
           <feFuncA type="linear" slope={2} intercept={-1} />
         </feComponentTransfer>
-        <feFlood floodColor="#12161c" floodOpacity={em < 48 ? 0.8 : 0.5} />
+        <feFlood floodColor="#3b424c" floodOpacity={em < 48 ? 0.5 : 0.28} />
         <feComposite in2="SourceAlpha" operator="in" />
         <feComposite in2="inside" operator="out" result="line" />
         <feMerge result="relief">
