@@ -7,6 +7,8 @@ const SPEED = 0.25;
 /** Drawn small and stretched to fit: it's smooth, so it looks the same and costs far less. */
 const MAX_PIXELS_ACROSS = 640;
 const FRAME_MS = 1000 / 30;
+/** How strong the metal's light and dark are: 1 is full contrast, lower is softer. */
+const INTENSITY = 0.8;
 
 /**
  * The cursor (or a finger) pulls the metal: gathered in towards it, dragged along as it
@@ -120,8 +122,10 @@ void main() {
   // A tight, white-hot glint where the surface faces the light, in a softer sheen
   vec3 light = normalize(vec3(-0.35, 0.55, 0.76));
   float facing = max(dot(normal, light), 0.0);
-  float glint = 0.75 * pow(facing, 60.0) + 0.22 * pow(facing, 8.0);
-  color = vec4(mix(metal, vec3(0.99), min(glint, 1.0)), 1.0);
+  float glint = 0.6 * pow(facing, 60.0) + 0.18 * pow(facing, 8.0);
+  vec3 lit = mix(metal, vec3(0.99), min(glint, 1.0));
+  // Toned down: everything drawn a little towards an even, mid silver
+  color = vec4(mix(vec3(0.79, 0.81, 0.84), lit, float(${INTENSITY})), 1.0);
 }`;
 
 // ---------------------------------------------------------------- component
