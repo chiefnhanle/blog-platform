@@ -164,20 +164,31 @@ html.splash-page body {
   display: block;
   cursor: pointer;
 }
-/* Hover: the lettering nudges up and right, to show it's a link */
-.splash-echo > * {
-  transition: transform 0.25s ease;
+/* Hover: the lettering sinks a little into the metal, to show it's a link. It shrinks, and the
+   relief that raises it softens, so it sits lower */
+.splash-echo > *,
+.splash-echo .splash-lamb::after {
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease;
 }
 .splash-echo:focus-visible > * {
-  transform: translate(0.03em, -0.04em);
+  transform: scale(0.965);
+}
+.splash-echo:focus-visible .splash-lamb::after {
+  opacity: 0.6;
 }
 @media (hover: hover) {
   .splash-echo:hover > * {
-    transform: translate(0.03em, -0.04em);
+    transform: scale(0.965);
+  }
+  .splash-echo:hover .splash-lamb::after {
+    opacity: 0.6;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-echo > * {
+  .splash-echo > *,
+  .splash-echo .splash-lamb::after {
     transition: none;
   }
 }
