@@ -399,7 +399,7 @@ html.splash-page body {
 }
 .filter-label {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: inherit; /* the same size as the choice beside it */
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
