@@ -222,7 +222,7 @@ test.describe("visitor", () => {
 });
 
 test.describe("owner", () => {
-  test("post a photo, get an anonymous comment, moderate, delete", async ({ page, context }) => {
+  test("post a photo, like it, get an anonymous comment, moderate, delete", async ({ page, context }) => {
     const caption = `e2e post ${Date.now()}`;
     await signIn(page);
 
@@ -240,8 +240,12 @@ test.describe("owner", () => {
     await expect(card).toBeVisible();
     await expect(card.locator('img[alt="a blue rectangle"]')).toBeVisible();
 
-    // No likes
-    await expect(card.getByRole("button", { name: /like/i })).toHaveCount(0);
+    // Like / unlike
+    // exact: a plain "Like" name would also match the "Unlike" button
+    await card.getByRole("button", { name: "Like", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Unlike", exact: true })).toContainText("1");
+    await card.getByRole("button", { name: "Unlike", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Like", exact: true })).toContainText("Like");
 
     // Open the post
     await card.locator('a[href^="/posts/"]').first().click();

@@ -27,9 +27,13 @@ export const api = {
     body: { name?: string; body: string; avatar?: string; style: CommentStyle; replyTo?: string; turnstileToken?: string },
   ) =>
     request<Comment>(`/posts/${postId}/comments`, { method: "POST", body: json({ ...body, visitorId: visitorId() }) }),
+  likeComment: (id: string, liked: boolean) =>
+    request<{ likeCount: number }>(`/comments/${id}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
   editComment: (id: string, body: string) =>
     request(`/comments/${id}`, { method: "PATCH", body: json({ body, visitorId: visitorId() }) }),
 
+  like: (postId: string, liked: boolean) =>
+    request<{ likeCount: number }>(`/posts/${postId}/like`, { method: "POST", body: json({ visitorId: visitorId(), liked }) }),
 
   /** Emails the owner */
   contact: (body: { name: string; email: string; message: string; turnstileToken: string }) =>
@@ -168,8 +172,8 @@ export async function prepareAvatar(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.86);
 }
 
-// ---------------------------------------------------------------- own comments
-// Anonymous: the browser keeps a random id, and remembers which comments are its own.
+// ---------------------------------------------------------------- likes and own comments
+// Anonymous: the browser keeps a random id, and remembers which posts it liked and which comments are its own.
 
 function store<T>(key: string, fallback: T): T {
   try {
@@ -204,5 +208,9 @@ function remember(key: string, id: string, on: boolean) {
   } catch {}
 }
 
+export const hasLiked = (postId: string) => remembers("liked-posts", postId);
+export const rememberLike = (postId: string, liked: boolean) => remember("liked-posts", postId, liked);
+export const hasLikedComment = (id: string) => remembers("liked-comments", id);
+export const rememberCommentLike = (id: string, liked: boolean) => remember("liked-comments", id, liked);
 export const isOwnComment = (id: string) => remembers("own-comments", id);
 export const rememberComment = (id: string) => remember("own-comments", id, true);

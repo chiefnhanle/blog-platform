@@ -55,7 +55,7 @@ export function PageHeader({ title, back }: { title: string; back?: () => void }
   );
 }
 
-// Icons come from Iconify (Lucide set) via the
+// Icons come from Iconify (Lucide set, plus Phosphor's filled heart) via the
 // Tailwind plugin: compiled into CSS at build time, no runtime requests.
 // Class names must stay literal strings so Tailwind can find them.
 const ICONS = {
@@ -64,6 +64,8 @@ const ICONS = {
   logout: "icon-[lucide--log-out]",
   back: "icon-[lucide--arrow-left]",
   comment: "icon-[lucide--message-circle]",
+  heart: "icon-[lucide--heart]",
+  heartFilled: "icon-[ph--heart-fill]",
   image: "icon-[lucide--image]",
   trash: "icon-[lucide--trash-2]",
   edit: "icon-[lucide--pencil]",

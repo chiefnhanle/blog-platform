@@ -52,6 +52,7 @@ export interface Post {
   createdAt: string;
   media: MediaItem[];
   commentCount: number;
+  likeCount: number;
   /** Its tile in the gallery: shape and relative size */
   layout: PostLayout;
 }
@@ -70,6 +71,8 @@ export interface Comment {
   /** Replies: the comment this is under, and the reply it answers, if it answers one */
   parentId: string | null;
   replyTo: string | null;
+  likeCount: number;
+  likedByOwner: boolean;
 }
 
 /** Who the owner is in the comments */
