@@ -196,7 +196,8 @@ html.splash-page body {
   cursor: pointer;
 }
 /* Hover: the lettering sinks a little into the metal, to show it's a link. It shrinks, and the
-   relief that raises it softens, so it sits lower */
+   relief that raises it softens a little, so it sits lower (not so much that the dark
+   rim stops being readable) */
 .splash-echo > *,
 .splash-echo .splash-lamb::after {
   transition:
@@ -209,7 +210,7 @@ html.splash-page body {
 }
 .splash-echo:focus-visible .splash-lamb::after,
 .splash-echo.is-pressed .splash-lamb::after {
-  opacity: 0.6;
+  opacity: 0.85;
 }
 /* Touch has no hover: the same sink while a finger is on it (Splash.tsx) */
 .splash-echo {
@@ -220,7 +221,7 @@ html.splash-page body {
     transform: scale(0.965);
   }
   .splash-echo:hover .splash-lamb::after {
-    opacity: 0.6;
+    opacity: 0.85;
   }
 }
 @media (prefers-reduced-motion: reduce) {
