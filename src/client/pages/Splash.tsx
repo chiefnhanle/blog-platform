@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { SITE } from "../../shared/site";
 import { LiquidMetal } from "../components/LiquidMetal";
 import { Lettering, SiteNav } from "../components/SiteNav";
-import { BulgeFilter, LETTERING_GLOSS, useFontSize, useWordmark } from "../components/Wordmark";
+import { ReliefFilter, useFontSize, useWordmark } from "../components/Wordmark";
 import { usePageTitle } from "../title";
 
 const GALLERY_URL = "/echoof";
@@ -53,7 +53,7 @@ function Credit() {
   return (
     <p ref={credit} className="splash-credit">
       <Lettering text={SITE.credit} />
-      <BulgeFilter id="credit-bulge" em={em} gloss={LETTERING_GLOSS} />
+      <ReliefFilter id="credit-relief" em={em} />
     </p>
   );
 }
