@@ -111,13 +111,14 @@ test.describe("visitor", () => {
     }
   });
 
-  test("About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
+  test("Work, About, Contact and Shop are in bold at the bottom of every page", async ({ page }) => {
     const { posts } = await (await page.request.get("/api/posts")).json();
     for (const path of ["/", "/art", "/echoof", "/echoof?view=feed", "/about", "/contact", "/login", `/posts/${posts[0].id}`]) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "Site" });
-      await expect(nav.getByRole("link")).toHaveText(["About", "Contact", "Shop"]);
+      await expect(nav.getByRole("link")).toHaveText(["Work", "About", "Contact", "Shop"]);
       await expect(nav.getByRole("link").first()).toHaveCSS("font-weight", "700");
+      await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("href", "/echoof");
       await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
       await expect(nav.getByRole("link", { name: "Shop" })).toHaveAttribute("href", "https://echo-of-lamb.square.site/");
       await nav.scrollIntoViewIfNeeded();

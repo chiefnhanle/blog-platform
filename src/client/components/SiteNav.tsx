@@ -13,6 +13,9 @@ export function SiteNav() {
   // The lettering draws each word twice: aria-label keeps it from being read twice
   return (
     <nav ref={nav} className="site-nav" aria-label="Site">
+      <Link to="/echoof" aria-label="Work">
+        <Lettering text="Work" />
+      </Link>
       <Link to="/about" aria-label="About">
         <Lettering text="About" />
       </Link>
