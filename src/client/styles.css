@@ -164,21 +164,13 @@ html.splash-page body {
   display: block;
   cursor: pointer;
 }
-/* Hover: the lettering sinks a little into the metal, to show it's a link. It shrinks, and the
-   relief that raises it softens, so it sits lower */
-.splash-echo > *,
-.splash-echo .splash-lamb::after {
-  transition:
-    transform 0.35s ease,
-    opacity 0.35s ease;
+/* Hover: the lettering sinks a little into the metal, to show it's a link: it shrinks */
+.splash-echo > * {
+  transition: transform 0.35s ease;
 }
 .splash-echo:focus-visible > *,
 .splash-echo.is-pressed > * {
   transform: scale(0.965);
-}
-.splash-echo:focus-visible .splash-lamb::after,
-.splash-echo.is-pressed .splash-lamb::after {
-  opacity: 0.6;
 }
 /* Touch has no hover: the same sink while a finger is on it (Splash.tsx) */
 .splash-echo {
@@ -188,13 +180,9 @@ html.splash-page body {
   .splash-echo:hover > * {
     transform: scale(0.965);
   }
-  .splash-echo:hover .splash-lamb::after {
-    opacity: 0.6;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-echo > *,
-  .splash-echo .splash-lamb::after {
+  .splash-echo > * {
     transition: none;
   }
 }
@@ -217,42 +205,36 @@ html.splash-page body {
   background-clip: text;
 }
 
-/* "Lamb", the titles and the bottom links: pressed up out of the silver they're on. The letters
-   are see-through, so they're exactly the silver behind them, as it moves; the filter
-   (ReliefFilter in Wordmark.tsx) draws only their edges. */
+/* "Lamb", the titles and the bottom links: dark gunmetal, swollen like "Echo of" by the bulge
+   filter (BulgeFilter in Wordmark.tsx), each sized for its text through --bulge.
+   For people with low vision: measured pixel by pixel, every part of the letters, even the
+   lightest band (#2b2f35) where the swell catches the light, is at least 4.5:1 against the
+   darkest the moving silver behind gets (DARK in LiquidMetal.tsx), most of it 5:1 or more:
+   WCAG AA for text of any size. Keep it this dark, and the sheen faint (LETTERING_GLOSS). */
 .splash-lamb {
+  --bulge: url(#lamb-bulge);
   position: relative;
   display: block;
 }
-.splash-lamb::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  filter: url(#lamb-relief);
-}
-.splash-lamb::after,
 .splash-lamb-face {
+  display: block;
   /* Room for the last letter, which tight letter-spacing pushes past the box */
   margin-right: -0.06em;
   padding-right: 0.06em;
-}
-.splash-lamb-face {
-  display: block;
-  color: transparent;
-}
-/* No silver behind them on the art page: filled with the landing page's */
-.art .splash-lamb-face {
+  color: #2a2e34; /* where gradients on text aren't drawn */
   -webkit-text-fill-color: transparent;
+  background: linear-gradient(100deg, #212428 0%, #282b31 18%, #2b2f35 30%, #23262a 46%, #282b31 62%, #212428 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: var(--bulge);
+}
+/* On the black art page: silver, 9:1 against the black, swollen the same way */
+.art .splash-lamb-face {
   background: linear-gradient(100deg, #a5abb3 0%, #babfc5 12%, #cdd1d6 22%, #9fa6ae 36%, #b3b8be 50%) 0 0 / 200% 100%;
   background-repeat: repeat;
   -webkit-background-clip: text;
   background-clip: text;
   animation: splash-lamb-shine 14s ease-in-out infinite alternate;
-}
-/* On black, shade as strong as on silver would eat the letters away */
-.art .splash-lamb::after {
-  opacity: 0.45;
 }
 @keyframes splash-lamb-shine {
   from {
@@ -272,10 +254,8 @@ html.splash-page body {
   .splash-echo-text {
     filter: none;
   }
-  .splash-lamb::after {
-    content: none;
-  }
   .splash-lamb-face {
+    filter: none;
     color: LinkText;
     -webkit-text-fill-color: LinkText;
     background: none;
@@ -703,15 +683,15 @@ html.splash-page body {
   letter-spacing: -0.03em;
 }
 /* Lettered like "Lamb", with the filter sized for this text */
-.site-nav .splash-lamb::after {
-  filter: url(#nav-relief);
+.site-nav .splash-lamb {
+  --bulge: url(#nav-bulge);
 }
-/* Headings (SilverTitle.tsx) */
+/* Headings (SilverTitle.tsx), each with its own filter: --bulge is set on the heading */
 .silver-title {
   letter-spacing: -0.03em;
 }
-.silver-title .splash-lamb::after {
-  filter: var(--relief);
+.silver-title .splash-lamb {
+  --bulge: inherit;
 }
 .splash .site-nav {
   padding-top: 0;

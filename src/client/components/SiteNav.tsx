@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router";
-import { ReliefFilter, useFontSize } from "./Wordmark";
+import { BulgeFilter, LETTERING_GLOSS, useFontSize } from "./Wordmark";
 
 /** Links at the bottom of every page, lettered like "Lamb". */
 const LINKS = [
@@ -10,7 +10,6 @@ const LINKS = [
 export function SiteNav() {
   const nav = useRef<HTMLElement>(null);
   const em = useFontSize(nav);
-  // The lettering draws each word twice: aria-label keeps it from being read twice
   return (
     <nav ref={nav} className="site-nav" aria-label="Site">
       <Link to="/echoof" aria-label="Work">
@@ -27,15 +26,18 @@ export function SiteNav() {
           <Lettering text={l.label} />
         </a>
       ))}
-      <ReliefFilter id="nav-relief" em={em} />
+      <BulgeFilter id="nav-bulge" em={em} gloss={LETTERING_GLOSS} />
     </nav>
   );
 }
 
-/** Letters raised from the silver, like "Lamb". The text it's in picks the filter for its size (styles.css). */
+/**
+ * Letters in dark metal, swollen like "Echo of" (BulgeFilter). Dark enough to read on the
+ * darkest the moving silver gets (styles.css). The text it's in picks the filter for its size.
+ */
 export function Lettering({ text }: { text: string }) {
   return (
-    <span className="splash-lamb" data-text={text}>
+    <span className="splash-lamb">
       <span className="splash-lamb-face">{text}</span>
     </span>
   );
