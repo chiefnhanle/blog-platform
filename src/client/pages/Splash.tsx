@@ -36,17 +36,17 @@ export function Splash() {
             {lamb}
           </SinkLink>
         </h1>
-        <Credit />
       </main>
 
       <SiteNav />
+      <Credit />
 
       {support}
     </div>
   );
 }
 
-/** "Design by Kate Agnew" under the headline, lettered like the links at the bottom. */
+/** "Design by Kate Agnew" in the bottom right corner, lettered like the links at the bottom. */
 function Credit() {
   const credit = useRef<HTMLParagraphElement>(null);
   const em = useFontSize(credit);

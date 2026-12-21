@@ -129,23 +129,35 @@ html.splash-page body {
 .splash-main {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 0;
 }
 
-/* "Design by Kate Agnew" under the headline: a quiet line, lettered like the links at the bottom */
+/* "Design by Kate Agnew": a quiet line in the bottom right corner, level with the links at the
+   bottom and lettered like them. Its box is as tall as theirs, so the two sit on one line. */
+.splash {
+  position: relative;
+}
 .splash-credit {
-  margin: 0.75em 0 0;
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(32px, env(safe-area-inset-bottom));
+  margin: 0;
   font-size: 1rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.5rem; /* the links' line: 1.25rem × 1.2 */
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .splash-credit .splash-lamb {
   --bulge: url(#credit-bulge);
+}
+/* Narrower windows: the links fill the width, so it sits in the corner just above them */
+@media (max-width: 719px) {
+  .splash-credit {
+    bottom: calc(max(32px, env(safe-area-inset-bottom)) + 1.5rem + 12px);
+  }
 }
 
 .splash-headline {
