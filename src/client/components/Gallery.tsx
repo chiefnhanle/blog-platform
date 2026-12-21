@@ -6,11 +6,10 @@ import type { MediaItem, Post } from "../../shared/types";
 import { Icon } from "./ui";
 
 /**
- * The gallery: tiles of different shapes and sizes in rows that always fill the
- * full width (a justified layout, done with flexbox so it reflows by itself on
- * any screen). Each tile's flex-basis and flex-grow are its width-per-height
- * times its size, so a size-2 tile stays twice as tall as its size-1 neighbours
- * however the row stretches.
+ * The gallery: an even grid, three columns on laptops and two on phones, whatever
+ * each post's shape or size. Each tile keeps its own shape and sits in the middle
+ * of its cell; its size sets how much of the cell's width it takes (see tileStyle),
+ * so a size-1 tile fills most of its column and a smaller one sits inside it.
  *
  * With `edit`, tiles stop being links and get controls to change their shape
  * and size (changes go to onChange; the caller saves them).
@@ -30,8 +29,9 @@ export function Gallery({
   const withPhotos = posts.filter((p) => p.media.length > 0);
   if (withPhotos.length === 0) return <p className="p-10 text-center text-muted">No photos yet.</p>;
   return (
-    // The gap is the border between posts: it scales with the screen, from 12px on phones to 32px on wide screens
-    <div className="mt-1 flex flex-wrap items-center gap-[clamp(12px,2.4vw,32px)] [--tile:6.5rem] sm:[--tile:12rem]">
+    // Two columns on phones, three from 640px up. The gaps scale with the screen: across, 24px on
+    // phones up to 72px on wide screens; down, a little more, 40px up to 112px, so each post has room
+    <div className="mt-1 grid grid-cols-2 items-center justify-items-center gap-x-[clamp(24px,5vw,72px)] gap-y-[clamp(40px,7vw,112px)] sm:grid-cols-3">
       {withPhotos.map((post) => {
         const layout = layouts?.[post.id] ?? post.layout;
         return edit ? (
@@ -51,8 +51,6 @@ export function Gallery({
           </Link>
         );
       })}
-      {/* Soaks up space in the last row so a lone tile there isn't blown up to full width */}
-      <div aria-hidden style={{ flexGrow: 3, flexBasis: 0 }} />
     </div>
   );
 }
@@ -70,11 +68,14 @@ function tileLabel(post: Post): string {
   return what + more;
 }
 
-/** Flex sizing for a tile; see Gallery. */
+/**
+ * A tile's shape, and its width as a share of its grid cell: size 0.5 is half the cell, size 1
+ * three quarters, and 1.5 or more the whole cell (a grid column is as wide as a tile can get).
+ */
 export function tileStyle(layout: PostLayout, cover: Pick<MediaItem, "width" | "height"> | undefined): React.CSSProperties {
   const aspect = frameAspect(layout.frame, cover);
-  const weight = aspect * layout.size;
-  return { flexGrow: weight, flexBasis: `calc(var(--tile) * ${weight})`, aspectRatio: String(aspect), maxWidth: "100%" };
+  const share = Math.min(100, 25 + 50 * layout.size);
+  return { width: `${share}%`, aspectRatio: String(aspect) };
 }
 
 export function roundness(frame: Frame) {
