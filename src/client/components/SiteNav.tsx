@@ -1,10 +1,11 @@
 import { useRef } from "react";
 import { Link } from "react-router";
+import { SITE } from "../../shared/site";
 import { BulgeFilter, LETTERING_GLOSS, useFontSize } from "./Wordmark";
 
 /** Links at the bottom of every page, lettered like "Lamb". */
 const LINKS = [
-  { label: "Shop", href: "https://echo-of-lamb.square.site/", external: true },
+  { label: "Shop", href: SITE.shop, external: true },
 ];
 
 export function SiteNav() {

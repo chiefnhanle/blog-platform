@@ -129,9 +129,23 @@ html.splash-page body {
 .splash-main {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 0;
+}
+
+/* "Design by Kate Agnew" under the headline: a quiet line, lettered like the links at the bottom */
+.splash-credit {
+  margin: 0.75em 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.splash-credit .splash-lamb {
+  --bulge: url(#credit-bulge);
 }
 
 .splash-headline {

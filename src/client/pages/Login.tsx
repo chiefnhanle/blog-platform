@@ -3,8 +3,11 @@ import { useNavigate } from "react-router";
 import { api } from "../api";
 import { Button, PageHeader } from "../components/ui";
 import { useProfile } from "../profile";
+import { PAGE_TITLES } from "../../shared/site";
+import { usePageTitle } from "../title";
 
 export function Login() {
+  usePageTitle(PAGE_TITLES.login);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

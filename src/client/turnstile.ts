@@ -19,6 +19,17 @@ const WAIT_MS = 45_000;
 /** Mistakes in our setup, which trying again can't fix. 1106xx are timeouts, which it can. */
 const isPermanent = (code: string) => /^(110(?!6)|400)/.test(code);
 
+const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+/** Fetches Turnstile the first time a form needs it, so pages without one don't load it. */
+function loadScript() {
+  if (window.turnstile || document.querySelector(`script[src="${SCRIPT}"]`)) return;
+  const script = document.createElement("script");
+  script.src = SCRIPT;
+  script.async = true;
+  document.head.appendChild(script);
+}
+
 /** The invisible bot check; put `ref` on an empty div in the form. */
 export function useTurnstile(siteKey: string) {
   const ref = useRef<HTMLDivElement>(null);
@@ -35,6 +46,7 @@ export function useTurnstile(siteKey: string) {
   useEffect(() => {
     let timer = 0;
     let tries = 0;
+    loadScript();
 
     const render = (visible: boolean) => {
       const el = ref.current;

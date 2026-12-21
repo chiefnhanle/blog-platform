@@ -7,9 +7,12 @@ import { Button, Spinner } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
 import { useTurnstile } from "../turnstile";
+import { PAGE_TITLES } from "../../shared/site";
+import { usePageTitle } from "../title";
 
 /** The owner's own words and image, then a form whose messages are emailed to the owner. */
 export function Contact() {
+  usePageTitle(PAGE_TITLES.contact);
   const { profile } = useProfile();
   return (
     <>

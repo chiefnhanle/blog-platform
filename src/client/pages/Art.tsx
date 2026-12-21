@@ -6,9 +6,12 @@ import { SiteNav } from "../components/SiteNav";
 import { Icon } from "../components/ui";
 import { HomeLink } from "../components/Wordmark";
 import { useProfile } from "../profile";
+import { PAGE_TITLES } from "../../shared/site";
+import { usePageTitle } from "../title";
 
 /** The art page: a looping video in the dark, seen through a circle that follows the cursor or finger. */
 export function Art() {
+  usePageTitle(PAGE_TITLES.art);
   const { profile } = useProfile();
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);

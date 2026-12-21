@@ -8,6 +8,7 @@ import { About } from "./pages/About";
 import { Art } from "./pages/Art";
 import { Contact } from "./pages/Contact";
 import { Login } from "./pages/Login";
+import { NotFound } from "./pages/NotFound";
 import { PostPage } from "./pages/PostPage";
 import { Settings } from "./pages/Settings";
 import { Splash } from "./pages/Splash";
@@ -37,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="contact" element={<Contact />} />
             <Route path="login" element={<Login />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </ProfileProvider>

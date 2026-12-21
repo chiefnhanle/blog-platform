@@ -1,3 +1,5 @@
+import { PAGE_TITLES } from "../../shared/site";
+import { usePageTitle } from "../title";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Post, Profile, TimelineMonth } from "../../shared/types";
@@ -14,6 +16,7 @@ import type { PostLayout } from "../../shared/layout";
 type View = "feed" | "gallery";
 
 export function Home() {
+  usePageTitle(PAGE_TITLES.gallery);
   const { profile, refresh } = useProfile();
   const [params, setParams] = useSearchParams();
   const view: View = params.get("view") === "feed" ? "feed" : "gallery"; // gallery is the main view

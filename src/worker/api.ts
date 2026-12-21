@@ -147,7 +147,7 @@ function parseSetting(value: string | undefined): unknown {
   }
 }
 
-function readPageBlocks(s: Record<string, string>, page: OwnerPageName): Block[] {
+export function readPageBlocks(s: Record<string, string>, page: OwnerPageName): Block[] {
   const rich = parseSetting(s[`${page}_rich`]);
   const blocks = rich ? cleanBlocks(rich) : fromPlainText(s[`${page}_text`] ?? "");
   const first = parseSetting(s[`${page}_image`]) as Record<string, unknown> | null;
@@ -162,7 +162,7 @@ for (const page of ["about", "contact"] as const) {
   api.get(`/${page}`, async (c) => c.json(toOwnerPage(readPageBlocks(await getSettings(c.env.DB), page))));
 }
 
-function readSocials(s: Record<string, string>) {
+export function readSocials(s: Record<string, string>) {
   if (!s.socials) return NO_SOCIALS;
   try {
     return cleanSocials(JSON.parse(s.socials));

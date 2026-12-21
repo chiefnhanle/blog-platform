@@ -8,7 +8,9 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/media/*"]
+    // Pages go through the Worker too, which writes each one's title, description and words in
+    // for search engines (src/worker/seo.ts). Only the built files and fixed images skip it.
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg", "!/logos/*"]
   },
   "vars": {
     // Shown as @<HANDLE> on your profile

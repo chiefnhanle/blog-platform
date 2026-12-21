@@ -8,6 +8,8 @@ import { COMMENTS_ON } from "../features";
 import { PostCard } from "../components/PostCard";
 import { PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
+import { PAGE_TITLES, postTitle } from "../../shared/site";
+import { usePageTitle } from "../title";
 
 export function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +34,8 @@ export function PostPage() {
   const added = (c: Comment) => {
     setDetail((d) => d && { ...d, comments: [...d.comments, c], post: { ...d.post, commentCount: d.post.commentCount + 1 } });
   };
+
+  usePageTitle(error ? PAGE_TITLES.notFound : detail ? postTitle(detail.post) : null);
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/echoof"));
 

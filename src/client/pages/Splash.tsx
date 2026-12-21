@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { SITE } from "../../shared/site";
 import { LiquidMetal } from "../components/LiquidMetal";
-import { SiteNav } from "../components/SiteNav";
-import { useWordmark } from "../components/Wordmark";
+import { Lettering, SiteNav } from "../components/SiteNav";
+import { BulgeFilter, LETTERING_GLOSS, useFontSize, useWordmark } from "../components/Wordmark";
+import { usePageTitle } from "../title";
 
 const GALLERY_URL = "/echoof";
 const ART_URL = "/lamb";
@@ -13,16 +15,13 @@ const ART_URL = "/lamb";
 export function Splash() {
   const { echo, lamb, support } = useWordmark();
 
+  usePageTitle();
+
   // Silver page background, including overscroll, only while this page is up
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add("splash-page");
-    const title = document.title;
-    document.title = "Echo of Lamb";
-    return () => {
-      root.classList.remove("splash-page");
-      document.title = title;
-    };
+    return () => root.classList.remove("splash-page");
   }, []);
 
   return (
@@ -37,12 +36,25 @@ export function Splash() {
             {lamb}
           </SinkLink>
         </h1>
+        <Credit />
       </main>
 
       <SiteNav />
 
       {support}
     </div>
+  );
+}
+
+/** "Design by Kate Agnew" under the headline, lettered like the links at the bottom. */
+function Credit() {
+  const credit = useRef<HTMLParagraphElement>(null);
+  const em = useFontSize(credit);
+  return (
+    <p ref={credit} className="splash-credit">
+      <Lettering text={SITE.credit} />
+      <BulgeFilter id="credit-bulge" em={em} gloss={LETTERING_GLOSS} />
+    </p>
   );
 }
 

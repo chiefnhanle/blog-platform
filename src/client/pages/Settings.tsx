@@ -6,8 +6,11 @@ import { api } from "../api";
 import { SilverTitle } from "../components/SilverTitle";
 import { Button, Icon, PageHeader, Spinner } from "../components/ui";
 import { useProfile } from "../profile";
+import { PAGE_TITLES } from "../../shared/site";
+import { usePageTitle } from "../title";
 
 export function Settings() {
+  usePageTitle(PAGE_TITLES.settings);
   const { profile, refresh } = useProfile();
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState("");
