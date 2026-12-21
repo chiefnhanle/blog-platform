@@ -146,7 +146,7 @@ html.splash-page body {
    Placed within .splash, which is fixed to the window. */
 .splash-credit {
   position: absolute;
-  right: max(24px, env(safe-area-inset-right));
+  right: max(48px, env(safe-area-inset-right));
   bottom: max(32px, env(safe-area-inset-bottom));
   margin: 0;
   font-size: 1rem;
@@ -159,7 +159,7 @@ html.splash-page body {
   filter: url(#credit-relief);
 }
 /* Narrower windows: the links fill the width, so it sits in the corner just above them */
-@media (max-width: 719px) {
+@media (max-width: 799px) {
   .splash-credit {
     bottom: calc(max(32px, env(safe-area-inset-bottom)) + 1.5rem + 12px);
   }
