@@ -103,16 +103,19 @@ html.silver-page body {
   background: transparent;
 }
 
-/* Exactly one screen tall, and never scrolls */
+/* Exactly the window, and never scrolls: pinned to it (fixed, inset 0) rather than sized in vh, so a
+   phone's toolbars showing or hiding can't leave it too tall or move it. Nothing is left in the
+   page's flow, so there's nothing to scroll. */
 html.splash-page,
 html.splash-page body {
   overflow: hidden;
   overscroll-behavior: none;
 }
 .splash {
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
   overflow: hidden;
   padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom))
     max(24px, env(safe-area-inset-left));
@@ -139,10 +142,8 @@ html.splash-page body {
 }
 
 /* "Design by Kate Agnew": a quiet line in the bottom right corner, level with the links at the
-   bottom and lettered like them. Its box is as tall as theirs, so the two sit on one line. */
-.splash {
-  position: relative;
-}
+   bottom and lettered like them. Its box is as tall as theirs, so the two sit on one line.
+   Placed within .splash, which is fixed to the window. */
 .splash-credit {
   position: absolute;
   right: max(24px, env(safe-area-inset-right));
@@ -769,6 +770,15 @@ html.splash-page body {
 @media (max-width: 640px) {
   .site-nav {
     gap: 24px;
+  }
+}
+/* The four links are 292px across: on phones narrower than 340px (older small phones, a folded
+   Galaxy Fold) they and their gaps shrink together to fit, rather than running off the sides.
+   From 360px wide they're as above. */
+@media (max-width: 359px) {
+  .site-nav {
+    font-size: min(1.25rem, calc((100vw - 48px) * 0.066));
+    gap: min(24px, calc((100vw - 48px) * 0.078));
   }
 }
 
