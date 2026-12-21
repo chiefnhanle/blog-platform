@@ -39,9 +39,10 @@ export function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
+          aria-label="Password"
           autoFocus
           autoComplete="current-password"
-          className="w-full rounded-md border border-line bg-transparent px-3 py-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+          className="w-full rounded-md border border-field bg-transparent px-3 py-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent"
         />
         {error && <p className="text-[14px] text-red-500">{error}</p>}
         <Button type="submit" disabled={busy || !password} className="w-full py-3">

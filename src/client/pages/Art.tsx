@@ -18,6 +18,7 @@ export function Art() {
   const [art, setArt] = useState<ArtVideo | null | undefined>(undefined); // undefined = loading
   const [error, setError] = useState<string | null>(null);
   const [needsPlay, setNeedsPlay] = useState(false); // it didn't start by itself
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     api
@@ -34,7 +35,8 @@ export function Art() {
   }, []);
 
   // Start by itself, unless the visitor asked for less motion. Browsers can also refuse,
-  // e.g. iOS low power mode. Only then is there a play button; there's no pausing after.
+  // e.g. iOS low power mode. There's always a play/pause button: a video that loops forever must
+  // be possible to stop (WCAG 2.2.2).
   const play = useCallback(
     () =>
       void video.current?.play().catch((e: DOMException) => {
@@ -68,7 +70,11 @@ export function Art() {
             disablePictureInPicture
             preload="auto"
             aria-label="Art video"
-            onPlay={() => setNeedsPlay(false)}
+            onPlay={() => {
+              setNeedsPlay(false);
+              setPlaying(true);
+            }}
+            onPause={() => setPlaying(false)}
             onError={() => setError("The video couldn't be played.")}
           />
         )}
@@ -84,9 +90,14 @@ export function Art() {
       )}
 
       <div className="art-controls">
-        {art && needsPlay && (
-          <button type="button" onClick={play} aria-label="Play video" className="chrome-button">
-            <Icon name="play" size={16} />
+        {art && (
+          <button
+            type="button"
+            onClick={playing ? () => video.current?.pause() : play}
+            aria-label={playing ? "Pause video" : "Play video"}
+            className="chrome-button"
+          >
+            <Icon name={playing ? "pause" : "play"} size={16} />
           </button>
         )}
         {profile?.isAdmin && art !== undefined && (

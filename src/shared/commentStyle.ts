@@ -12,14 +12,14 @@ export const COMMENT_FONTS = {
 
 export const COMMENT_COLORS = {
   charcoal: { label: "Charcoal", css: "#30343a" },
-  red: { label: "Red", css: "#9b1515" },
-  orange: { label: "Orange", css: "#7f3206" },
-  gold: { label: "Gold", css: "#5f4300" },
-  green: { label: "Green", css: "#0f5127" },
-  teal: { label: "Teal", css: "#0b4d52" },
-  blue: { label: "Blue", css: "#173f9c" },
-  purple: { label: "Purple", css: "#5a1c97" },
-  pink: { label: "Pink", css: "#921253" },
+  red: { label: "Red", css: "#761010" },
+  orange: { label: "Orange", css: "#642705" },
+  gold: { label: "Gold", css: "#4d3600" },
+  green: { label: "Green", css: "#0c4320" },
+  teal: { label: "Teal", css: "#094146" },
+  blue: { label: "Blue", css: "#133481" },
+  purple: { label: "Purple", css: "#511988" },
+  pink: { label: "Pink", css: "#720e41" },
 } as const;
 
 export const COMMENT_SIZES = {

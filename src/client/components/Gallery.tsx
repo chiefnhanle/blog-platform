@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 import { cleanSize, FRAME_LABELS, FRAMES, frameAspect, SIZE, type Frame, type PostLayout } from "../../shared/layout";
+import { stripTags } from "../../shared/tags";
 import type { MediaItem, Post } from "../../shared/types";
 import { Icon } from "./ui";
 
@@ -39,6 +40,7 @@ export function Gallery({
           <Link
             key={post.id}
             to={`/posts/${post.id}`}
+            aria-label={tileLabel(post)}
             data-created={post.createdAt}
             style={tileStyle(layout, post.media[0])}
             className={`group relative overflow-hidden bg-card ${roundness(layout.frame)}`}
@@ -53,6 +55,19 @@ export function Gallery({
       <div aria-hidden style={{ flexGrow: 3, flexBasis: 0 }} />
     </div>
   );
+}
+
+/**
+ * What a screen reader says for a tile: the photo's description, else the start of the caption,
+ * else its date, so no tile is just "link". Then what's behind it: a video, or several items.
+ */
+function tileLabel(post: Post): string {
+  const cover = post.media[0];
+  const caption = stripTags(post.content ?? "").trim().split(/\s+/);
+  const words = cover.alt?.trim() || (caption[0] ? caption.slice(0, 12).join(" ") + (caption.length > 12 ? "…" : "") : "");
+  const what = words || `Post from ${new Date(post.createdAt).toLocaleDateString(undefined, { dateStyle: "long" })}`;
+  const more = post.media.length > 1 ? `, ${post.media.length} items` : cover.kind === "video" ? ", video" : "";
+  return what + more;
 }
 
 /** Flex sizing for a tile; see Gallery. */
@@ -74,7 +89,7 @@ function TileImage({ cover, hoverZoom }: { cover: MediaItem; hoverZoom?: boolean
       alt={cover.alt ?? ""}
       loading="lazy"
       draggable={false}
-      className={`h-full w-full object-cover ${hoverZoom ? "transition-transform duration-300 group-hover:scale-105" : ""}`}
+      className={`h-full w-full object-cover ${hoverZoom ? "motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" : ""}`}
     />
   );
 }

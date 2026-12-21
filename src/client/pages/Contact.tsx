@@ -32,7 +32,7 @@ export function Contact() {
   );
 }
 
-const field = "w-full rounded-md border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent";
+const field = "w-full rounded-md border border-field bg-bg px-3 py-2 text-base outline-none focus:border-accent focus:ring-1 focus:ring-accent";
 
 function ContactForm({ profile }: { profile: Profile }) {
   const [name, setName] = useState("");
@@ -42,6 +42,7 @@ function ContactForm({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const turnstile = useTurnstile(profile.turnstileSiteKey);
+  const incomplete = !name.trim() || !email.trim() || !message.trim();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,12 +102,18 @@ function ContactForm({ profile }: { profile: Profile }) {
         </p>
       )}
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={busy || !name.trim() || !email.trim() || !message.trim()}>
+        <Button type="submit" disabled={busy || incomplete} aria-describedby={incomplete && !sent ? "contact-hint" : undefined}>
           {busy ? "Sending…" : "Send"}
         </Button>
         <span role="status" className="text-[15px]">
           {sent && "Thank you, your message has been sent."}
         </span>
+        {/* Why Send is greyed out: a disabled button can't say so itself */}
+        {incomplete && !sent && (
+          <span id="contact-hint" className="text-[14px] text-muted">
+            All fields are needed.
+          </span>
+        )}
       </div>
     </form>
   );

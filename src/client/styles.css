@@ -17,6 +17,8 @@
   --color-fg: #30343a;
   --color-muted: #737373;
   --color-line: #e5e5e5;
+  /* Form field borders: 3:1 against what's around them (WCAG 1.4.11), where hairlines needn't be */
+  --color-field: #8a8a8a;
   --color-link: #64748b;
   --color-accent: #475569;
   --color-accent-hover: #334155;
@@ -29,6 +31,7 @@
     --color-fg: #f5f5f5;
     --color-muted: #a1a1a1;
     --color-line: #474b51;
+    --color-field: #7a7f86;
     --color-link: #94a3b8;
     --color-accent: #64748b;
     --color-accent-hover: #94a3b8;
@@ -87,10 +90,11 @@ html.silver-page {
   --color-fg: #30343a;
   --color-muted: #30343a;
   --color-line: #7b8189;
+  --color-field: #5f656d; /* 3.4:1 on the form's #bfc5ca */
   --color-link: #29323f;
   --color-accent: #3c4858;
   --color-accent-hover: #2f3a4a;
-  --color-red-500: #7a1010;
+  --color-red-500: #761010; /* 4.6:1 on the darkest of the metal */
   --color-rose-500: #860f33;
   background: #aeb3b9;
   color-scheme: light;
@@ -358,14 +362,15 @@ html.splash-page body {
 .art .chrome-button-in {
   background: linear-gradient(178deg, #abb2b9, #b3b9c0);
 }
-/* A photo (--photo) under the same raised edges, darkened for white text */
+/* A photo (--photo) under the same raised edges, darkened for white text: evenly, so the text is
+   4.5:1 or more wherever it falls, even on a white photo */
 .chrome-button-photo,
 .chrome-button-photo:active {
   color: #ffffff;
   text-shadow: 0 1px 3px rgb(20 22 25 / 0.8);
   border-radius: 1rem;
   background:
-    linear-gradient(90deg, rgb(20 22 25 / 0.6), rgb(20 22 25 / 0.25)),
+    linear-gradient(90deg, rgb(20 22 25 / 0.7), rgb(20 22 25 / 0.6)),
     var(--photo) center / cover;
 }
 .chrome-button:disabled {
@@ -460,7 +465,8 @@ html.splash-page body {
   outline: 1px solid var(--color-fg);
   outline-offset: 2px;
 }
-/* A photo (--photo) behind the choice, darkened for white text */
+/* A photo (--photo) behind the choice, darkened for white text: never under 60%, so the text is
+   4.5:1 or more even on a white photo */
 .filter-choice-photo,
 .filter-choice-photo:hover,
 .filter-choice-photo:focus-visible,
@@ -468,12 +474,12 @@ html.splash-page body {
   min-height: 4rem;
   color: #ffffff;
   background:
-    linear-gradient(90deg, rgb(20 22 25 / 0.65), rgb(20 22 25 / 0.2)),
+    linear-gradient(90deg, rgb(20 22 25 / 0.72), rgb(20 22 25 / 0.62)),
     var(--photo) center / cover;
 }
 .filter-choice-photo:hover {
   background:
-    linear-gradient(90deg, rgb(20 22 25 / 0.5), rgb(20 22 25 / 0.1)),
+    linear-gradient(90deg, rgb(20 22 25 / 0.65), rgb(20 22 25 / 0.6)),
     var(--photo) center / cover;
 }
 
@@ -672,7 +678,7 @@ html.splash-page body {
   }
 }
 .comment-rainbow {
-  background-image: linear-gradient(90deg, #9b1515, #7f3206, #5f4300, #0f5127, #173f9c, #5a1c97);
+  background-image: linear-gradient(90deg, #761010, #642705, #4d3600, #0c4320, #133481, #511988);
 }
 @media (prefers-reduced-motion: reduce) {
   .comment-glitter {
@@ -733,6 +739,11 @@ html.splash-page body {
 }
 .art .site-nav a {
   pointer-events: auto;
+}
+/* Over the lit video the silver letters could fade into it: a soft black glow keeps them apart.
+   On the black around the circle it can't be seen. */
+.art .site-nav .splash-lamb {
+  filter: drop-shadow(0 0 2px #000000) drop-shadow(0 0 8px #000000);
 }
 
 @media (max-width: 640px) {

@@ -79,6 +79,7 @@ const ICONS = {
   multiple: "icon-[lucide--copy]",
   plus: "icon-[lucide--plus]",
   play: "icon-[lucide--play]",
+  pause: "icon-[lucide--pause]",
   chevronDown: "icon-[lucide--chevron-down]",
   minus: "icon-[lucide--minus]",
   resize: "icon-[lucide--move-diagonal-2]",

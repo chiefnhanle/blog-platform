@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MediaItem, Post, Profile } from "../../shared/types";
 import { api, hasLiked, rememberLike } from "../api";
@@ -8,6 +8,9 @@ import { Sheet } from "./Sheet";
 import { LikeButton } from "./LikeButton";
 import { COMMENTS_ON } from "../features";
 import { Icon, fullDate, timeAgo } from "./ui";
+
+/** Glides to the next image, or jumps there for people who asked their device for less motion. */
+const scrollBehavior = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** With `tags` (the page to filter), #tags link to its posts with that tag. */
 export function Linkified({ text, tags }: { text: string; tags?: "gallery" | "feed" }) {
@@ -89,6 +92,7 @@ export function MediaGrid({ media, detail = false }: { media: MediaItem[]; detai
             e.stopPropagation();
             setOpen(0);
           }}
+          aria-label={m0.alt ? `Open photo: ${m0.alt}` : "Open photo"}
           className={`relative mt-4 block w-full overflow-hidden ${corners} border border-line bg-card first:mt-0`}
           style={aspect}
         >
@@ -141,7 +145,7 @@ function Carousel({ media, onOpen, corners }: { media: MediaItem[]; onOpen: (i: 
 
   const go = (i: number) => {
     const el = track.current;
-    if (el) el.scrollTo({ left: Math.max(0, Math.min(i, media.length - 1)) * el.clientWidth, behavior: "smooth" });
+    if (el) el.scrollTo({ left: Math.max(0, Math.min(i, media.length - 1)) * el.clientWidth, behavior: scrollBehavior() });
   };
   const arrow = "chrome-button absolute top-1/2 hidden -translate-y-1/2 p-1.5 sm:flex";
 
@@ -190,7 +194,7 @@ function Carousel({ media, onOpen, corners }: { media: MediaItem[]; onOpen: (i: 
         )}
       </div>
 
-      <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
+      <span className="absolute top-2 right-2 rounded-full bg-black/75 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
         {index + 1} / {media.length}
       </span>
       {index > 0 && (
@@ -206,7 +210,7 @@ function Carousel({ media, onOpen, corners }: { media: MediaItem[]; onOpen: (i: 
       {media.length <= MAX_DOTS && (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
           {media.map((m, i) => (
-            <span key={m.id} className={`h-1.5 w-1.5 rounded-full shadow ${i === index ? "bg-white" : "bg-white/50"}`} />
+            <span key={m.id} className={`h-1.5 w-1.5 rounded-full shadow ring-1 ring-black/40 ${i === index ? "bg-white" : "bg-white/50"}`} />
           ))}
         </div>
       )}
@@ -233,7 +237,7 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
 
   const go = (i: number) => {
     const el = track.current;
-    if (el) el.scrollTo({ top: Math.max(0, Math.min(i, media.length - 1)) * el.clientHeight, behavior: "smooth" });
+    if (el) el.scrollTo({ top: Math.max(0, Math.min(i, media.length - 1)) * el.clientHeight, behavior: scrollBehavior() });
   };
   const btn = "chrome-button p-1.5";
 
@@ -276,7 +280,7 @@ function PageScroller({ media, onOpen, detail }: { media: MediaItem[]; onOpen: (
         )}
       </div>
 
-      <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
+      <span className="absolute top-2 right-2 rounded-full bg-black/75 px-2 py-0.5 text-[12px] font-semibold text-white tabular-nums">
         {index + 1} / {media.length}
       </span>
       {media.length > 1 && (
@@ -306,8 +310,18 @@ function Lightbox({
 }) {
   const m = media[index];
   const touchX = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Focus moves into the viewer, and back to the photo that opened it when it closes
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    box.current?.focus();
+    return () => opener?.focus();
+  }, []);
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
       className="fixed inset-0 z-50 flex touch-pan-y items-center justify-center bg-black/90"
       // Swipe left/right to move between photos on touch screens
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
@@ -327,9 +341,23 @@ function Lightbox({
         if (e.key === "Escape") onClose();
         if (e.key === "ArrowRight" && index < media.length - 1) onIndex(index + 1);
         if (e.key === "ArrowLeft" && index > 0) onIndex(index - 1);
+        // Tab stays inside the viewer, rather than wandering to the page behind it
+        if (e.key === "Tab") {
+          const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("button, video[controls]")];
+          const [first, last] = [stops[0], stops.at(-1)];
+          if (!first || !last) return;
+          const at = document.activeElement;
+          if (e.shiftKey && (at === first || at === e.currentTarget)) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && at === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }}
       tabIndex={-1}
-      ref={(el) => el?.focus()}
+      ref={box}
     >
       <button className="chrome-button absolute top-4 left-4 p-2" aria-label="Close">
         <Icon name="close" />
@@ -358,7 +386,8 @@ function Lightbox({
         </span>
       )}
       {media.length > 1 && media.length <= MAX_DOTS && (
-        <div className="absolute bottom-3 flex gap-1.5">
+        <div className="absolute bottom-1">
+          {/* Each dot is a 24px target (WCAG 2.5.8), the dot itself still small */}
           {media.map((_, i) => (
             <button
               key={i}
@@ -366,9 +395,12 @@ function Lightbox({
                 e.stopPropagation();
                 onIndex(i);
               }}
-              className={`h-2 w-2 rounded-full ${i === index ? "bg-white" : "bg-white/40"}`}
+              className="inline-flex size-6 items-center justify-center"
               aria-label={`Image ${i + 1}`}
-            />
+              aria-current={i === index ? "true" : undefined}
+            >
+              <span className={`h-2 w-2 rounded-full ring-1 ring-black/40 ${i === index ? "bg-white" : "bg-white/40"}`} />
+            </button>
           ))}
         </div>
       )}
