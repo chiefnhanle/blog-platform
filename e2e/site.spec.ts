@@ -83,7 +83,9 @@ test.describe("visitor", () => {
     await page.mouse.move(120, 200);
     const x = () => page.locator(".art-stage").evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
     await expect.poll(x).toBe(120);
-    await expect(page.getByRole("button", { name: /video$/ })).toHaveCount(0); // no pause, and no owner controls
+    // Visitors can always stop the looping video (WCAG 2.2.2), but get no owner controls
+    await expect(page.getByRole("button", { name: /^(Play|Pause) video$/ })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^(Add|Change) video$|^Remove$/ })).toHaveCount(0);
     await noHorizontalScroll(page);
     await page.goto("/art"); // the old address still works
     await expect(page).toHaveURL(/\/lamb$/);
